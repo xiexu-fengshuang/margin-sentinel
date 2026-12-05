@@ -1,0 +1,209 @@
+"""Thin wrapper around the lceda-pro desktop CLI (headless)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+class EdaError(RuntimeError):
+    """Raised when the lceda-pro CLI fails or returns ok:false."""
+
+
+@dataclass
+class ExportResult:
+    project: dict[str, Any]
+    pages: list[dict[str, Any]]
+    out_dir: Path
+
+
+def _chown_tree(path: Path, uid: int, gid: int) -> None:
+    for root, dirs, files in os.walk(path):
+        os.chown(root, uid, gid)
+        for name in dirs:
+            os.chown(os.path.join(root, name), uid, gid)
+        for name in files:
+            os.chown(os.path.join(root, name), uid, gid)
+
+
+class EdaClient:
+    def __init__(
+        self,
+        binary: str = "lceda-pro",
+        user: str | None = "user",
+        display: str = ":1",
+        home: str = "/home/user",
+        timeout_s: int = 300,
+    ):
+        self.binary = binary
+        self.user = user
+        self.display = display
+        self.home = home
+        self.timeout_s = timeout_s
+        self._version: str | None = None
+
+    # -- process helpers ---------------------------------------------------
+    def _command(self, args: list[str]) -> list[str]:
+        if os.geteuid() == 0 and self.user:
+            return [
+                "runuser",
+                "-u",
+                self.user,
+                "--",
+                "env",
+                f"DISPLAY={self.display}",
+                f"HOME={self.home}",
+                "PATH=/usr/local/bin:/usr/bin:/bin",
+                self.binary,
+                *args,
+            ]
+        return [self.binary, *args]
+
+    def _run(self, args: list[str], timeout: int | None = None) -> subprocess.CompletedProcess:
+        cmd = self._command(args)
+        try:
+            return subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout or self.timeout_s,
+            )
+        except FileNotFoundError as exc:
+            raise EdaError(f"lceda-pro not found: {exc}") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise EdaError(f"lceda-pro timed out after {timeout or self.timeout_s}s: {' '.join(args)}") from exc
+
+    @staticmethod
+    def _parse_json(stdout: str) -> dict[str, Any]:
+        last = None
+        for line in stdout.splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                last = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+        if last is None:
+            raise EdaError(f"no JSON envelope in stdout: {stdout[-500:]}")
+        return last
+
+    def _call(self, args: list[str], timeout: int | None = None) -> dict[str, Any]:
+        proc = self._run(args, timeout)
+        if not proc.stdout.strip():
+            raise EdaError(f"empty stdout (exit {proc.returncode}): {proc.stderr[-800:]}")
+        envelope = self._parse_json(proc.stdout)
+        if not envelope.get("ok"):
+            raise EdaError(f"lceda-pro {args[0]} failed: {envelope.get('error')}")
+        return envelope.get("value")
+
+    # -- commands ----------------------------------------------------------
+    def doctor(self) -> dict[str, Any]:
+        return self._call(["doctor"], timeout=90)
+
+    def version(self) -> str:
+        if self._version is not None:
+            return self._version
+        proc = self._run(["--help"], timeout=90)
+        for line in proc.stdout.splitlines():
+            line = line.strip()
+            if line:
+                self._version = line
+                break
+        if not self._version:
+            raise EdaError("could not read version from --help")
+        return self._version
+
+    def open_editor(self) -> str:
+        value = self._call(["open", "--headless", "true"], timeout=180)
+        return str(value["sessionId"])
+
+    def open_project(self, project_path: Path) -> str:
+        value = self._call(
+            ["open", "--path", str(project_path), "--headless", "true"],
+            timeout=180,
+        )
+        return str(value["sessionId"])
+
+    def close_session(self, session_id: str) -> None:
+        try:
+            self._call(["session", "close", "--session", session_id, "--destroy"], timeout=60)
+        except EdaError:
+            pass
+
+    def invoke(self, session_id: str, code_file: Path, args: dict[str, Any], timeout_s: int = 300) -> Any:
+        return self._call(
+            [
+                "invoke",
+                "--session",
+                session_id,
+                "--code-file",
+                str(code_file),
+                "--args",
+                json.dumps(args, ensure_ascii=False),
+                "--timeout",
+                str(timeout_s * 1000),
+            ],
+            timeout=timeout_s + 60,
+        )
+
+    # -- high level --------------------------------------------------------
+    def export_project(self, project_path: Path, out_dir: Path) -> ExportResult:
+        session_id = self.open_project(project_path)
+        try:
+            js = Path(__file__).parent / "js" / "export.js"
+            value = self.invoke(session_id, js, {"outDir": str(out_dir)})
+        finally:
+            self.close_session(session_id)
+
+        pages = []
+        for page in value.get("boards", []):
+            if page.get("skipped"):
+                pages.append(page)
+                continue
+            if not page.get("netlist") or not page["netlist"].get("saved"):
+                page["skipped"] = "netlist export failed"
+                pages.append(page)
+                continue
+            if not Path(page["netlist"]["file"]).exists():
+                page["skipped"] = "netlist file missing on disk"
+                pages.append(page)
+                continue
+            pages.append(page)
+        return ExportResult(project=value.get("project", {}), pages=pages, out_dir=out_dir)
+
+
+def prepare_workdir(project: Path, work_root: Path | None = None) -> tuple[Path, Path]:
+    """Copy a project to a user-writable working directory.
+
+    Returns (copied_project, exports_dir). The editor may write lock/index files,
+    so the source project in the repo is never opened directly.
+    """
+    project = project.resolve()
+    root = work_root
+    if root is None:
+        root = Path("/home/user/margin-work") if os.geteuid() == 0 else Path(tempfile.mkdtemp(prefix="margin-"))
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+
+    run_dir = root / f"{project.stem}-{uuid.uuid4().hex[:8]}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    target = run_dir / project.name
+    shutil.copytree(project, target)
+
+    exports = run_dir / "exports"
+    exports.mkdir(parents=True, exist_ok=True)
+
+    if os.geteuid() == 0 and shutil.os.path.exists("/home/user"):
+        import pwd
+
+        pw = pwd.getpwnam("user")
+        _chown_tree(run_dir, pw.pw_uid, pw.pw_gid)
+    return target, exports

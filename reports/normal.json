@@ -1,0 +1,287 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-05T03:38:02+00:00",
+  "project": {
+    "path": "/data/shared/oshw-margin-agent/cases/normal/MarginNormal1205033104.eprj3",
+    "name": "MarginNormal1205033104",
+    "boards": [
+      "Board1",
+      "Panel1"
+    ],
+    "pages": [
+      {
+        "board": "Board1",
+        "page": "P1",
+        "skipped": null
+      }
+    ]
+  },
+  "eda": {
+    "version": "JLCEDA Pro 4.1.126.e878aa07"
+  },
+  "config": {
+    "name": "default",
+    "severity": {
+      "violation_at": 1.0,
+      "critical_at": 0.8
+    },
+    "checks": {
+      "voltage": true,
+      "power": true,
+      "current": true
+    },
+    "rails": {
+      "GND": 0.0,
+      "VCC_5V": 5.0,
+      "VIN_40V": 40.0,
+      "VIN_48V": 48.0
+    },
+    "part_ratings": {}
+  },
+  "llm": {
+    "mode": "none",
+    "extractions": [],
+    "request_file": null
+  },
+  "summary": {
+    "total": 5,
+    "by_severity": {
+      "violation": 0,
+      "critical": 0,
+      "pass": 5,
+      "unknown": 0
+    },
+    "by_rule": {
+      "voltage": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 3,
+        "unknown": 0
+      },
+      "power": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 2,
+        "unknown": 0
+      }
+    },
+    "verdict": "pass"
+  },
+  "components": [
+    {
+      "component_id": "gge1",
+      "designator": "C1",
+      "part": "CC0603KRX7R9BB104",
+      "value": "100nF",
+      "footprint": "C0603",
+      "manufacturer": "YAGEO(国巨)",
+      "supplier_part": "C14663",
+      "kind": "capacitor",
+      "voltage_limit_v": 50.0,
+      "voltage_limit_source": "property Voltage Rating=50V",
+      "power_limit_w": null,
+      "power_limit_source": "",
+      "current_limit_a": null,
+      "current_limit_source": "",
+      "resistance_ohm": null,
+      "capacitance_f": 1.0000000000000001e-07,
+      "pins": {
+        "1": "GND",
+        "2": "VCC_5V"
+      }
+    },
+    {
+      "component_id": "gge2",
+      "designator": "R1",
+      "part": "0603WAF1001T5E",
+      "value": "1kΩ",
+      "footprint": "R0603",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "supplier_part": "C21190",
+      "kind": "resistor",
+      "voltage_limit_v": 75.0,
+      "voltage_limit_source": "property Voltage-Supply(Max)=75V",
+      "power_limit_w": 0.1,
+      "power_limit_source": "property Power(Watts)=100mW",
+      "current_limit_a": null,
+      "current_limit_source": "",
+      "resistance_ohm": 1000.0,
+      "capacitance_f": null,
+      "pins": {
+        "1": "GND",
+        "2": "VCC_5V"
+      }
+    },
+    {
+      "component_id": "gge3",
+      "designator": "R2",
+      "part": "0603WAF1002T5E",
+      "value": "10kΩ",
+      "footprint": "R0603",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "supplier_part": "C25804",
+      "kind": "resistor",
+      "voltage_limit_v": 75.0,
+      "voltage_limit_source": "property Voltage-Supply(Max)=75V",
+      "power_limit_w": 0.1,
+      "power_limit_source": "property Power(Watts)=100mW",
+      "current_limit_a": null,
+      "current_limit_source": "",
+      "resistance_ohm": 10000.0,
+      "capacitance_f": null,
+      "pins": {
+        "1": "GND",
+        "2": "VCC_5V"
+      }
+    }
+  ],
+  "nets": {
+    "GND": [
+      {
+        "designator": "C1",
+        "pin": "1",
+        "component_id": "gge1"
+      },
+      {
+        "designator": "R1",
+        "pin": "1",
+        "component_id": "gge2"
+      },
+      {
+        "designator": "R2",
+        "pin": "1",
+        "component_id": "gge3"
+      }
+    ],
+    "VCC_5V": [
+      {
+        "designator": "C1",
+        "pin": "2",
+        "component_id": "gge1"
+      },
+      {
+        "designator": "R1",
+        "pin": "2",
+        "component_id": "gge2"
+      },
+      {
+        "designator": "R2",
+        "pin": "2",
+        "component_id": "gge3"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "voltage:C1",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "C1",
+      "part": "CC0603KRX7R9BB104",
+      "value": "100nF",
+      "footprint": "C0603",
+      "supplier_part": "C14663",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "GND=0 mV, VCC_5V=5 V",
+      "limit": "50 V",
+      "limit_source": "property Voltage Rating=50V",
+      "ratio": 0.1,
+      "ratio_text": "10.0%",
+      "severity": "pass",
+      "severity_label": "通过",
+      "basis": "施加电压 5 V / 额定 50 V = 10.0%，阈值 80%",
+      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "power:R1",
+      "rule": "power",
+      "rule_label": "功率裕量",
+      "designator": "R1",
+      "part": "0603WAF1001T5E",
+      "value": "1kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C21190",
+      "parameter": "额定功率",
+      "measured": "25 mW",
+      "measured_source": "P = U²/R = 5 V² / 1000 Ω",
+      "limit": "100 mW",
+      "limit_source": "property Power(Watts)=100mW",
+      "ratio": 0.25,
+      "ratio_text": "25.0%",
+      "severity": "pass",
+      "severity_label": "通过",
+      "basis": "估算功耗 25 mW / 额定 100 mW = 25.0%，阈值 80%",
+      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:R1",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "R1",
+      "part": "0603WAF1001T5E",
+      "value": "1kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C21190",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "GND=0 mV, VCC_5V=5 V",
+      "limit": "75 V",
+      "limit_source": "property Voltage-Supply(Max)=75V",
+      "ratio": 0.0667,
+      "ratio_text": "6.7%",
+      "severity": "pass",
+      "severity_label": "通过",
+      "basis": "施加电压 5 V / 额定 75 V = 6.7%，阈值 80%",
+      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "power:R2",
+      "rule": "power",
+      "rule_label": "功率裕量",
+      "designator": "R2",
+      "part": "0603WAF1002T5E",
+      "value": "10kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C25804",
+      "parameter": "额定功率",
+      "measured": "2.5 mW",
+      "measured_source": "P = U²/R = 5 V² / 10000 Ω",
+      "limit": "100 mW",
+      "limit_source": "property Power(Watts)=100mW",
+      "ratio": 0.025,
+      "ratio_text": "2.5%",
+      "severity": "pass",
+      "severity_label": "通过",
+      "basis": "估算功耗 2.5 mW / 额定 100 mW = 2.5%，阈值 80%",
+      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:R2",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "R2",
+      "part": "0603WAF1002T5E",
+      "value": "10kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C25804",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "GND=0 mV, VCC_5V=5 V",
+      "limit": "75 V",
+      "limit_source": "property Voltage-Supply(Max)=75V",
+      "ratio": 0.0667,
+      "ratio_text": "6.7%",
+      "severity": "pass",
+      "severity_label": "通过",
+      "basis": "施加电压 5 V / 额定 75 V = 6.7%，阈值 80%",
+      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
+      "suggestion_source": "rule-template"
+    }
+  ],
+  "warnings": []
+}

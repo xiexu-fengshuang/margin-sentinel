@@ -1,0 +1,11 @@
+SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET
+Part: C14663 (CC0603KRX7R9BB104, 100 nF, 0603, X7R)
+Purpose: offline fixture for MarginSentinel tests. Do not use for design.
+
+Absolute Maximum Ratings
+  DC voltage ........................ 50 V
+  Operating temperature ............. -55 °C to +125 °C
+
+Electrical Characteristics
+  Capacitance ....................... 100 nF ±10 %
+  Rated voltage ..................... 50 V

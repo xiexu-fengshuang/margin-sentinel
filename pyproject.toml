@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "margin-sentinel"
+version = "0.1.0"
+description = "MarginSentinel: schematic electrical safety margin review agent for JLCEDA Pro .eprj3 projects"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+margin-sentinel = "margin_sentinel.cli:main"
+
+[tool.setuptools]
+packages = ["margin_sentinel", "margin_sentinel.js"]
+
+[tool.setuptools.package-data]
+"margin_sentinel.js" = ["*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "e2e: end-to-end tests that run the headless lceda-pro editor (needs Xvfb on :1)",
+]

@@ -1,0 +1,289 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-05T03:38:20+00:00",
+  "project": {
+    "path": "/data/shared/oshw-margin-agent/cases/violation/MarginViolation1205033104.eprj3",
+    "name": "MarginViolation1205033104",
+    "boards": [
+      "Board1",
+      "Panel1"
+    ],
+    "pages": [
+      {
+        "board": "Board1",
+        "page": "P1",
+        "skipped": null
+      }
+    ]
+  },
+  "eda": {
+    "version": "JLCEDA Pro 4.1.126.e878aa07"
+  },
+  "config": {
+    "name": "default",
+    "severity": {
+      "violation_at": 1.0,
+      "critical_at": 0.8
+    },
+    "checks": {
+      "voltage": true,
+      "power": true,
+      "current": true
+    },
+    "rails": {
+      "GND": 0.0,
+      "VCC_5V": 5.0,
+      "VIN_40V": 40.0,
+      "VIN_48V": 48.0
+    },
+    "part_ratings": {}
+  },
+  "llm": {
+    "mode": "none",
+    "extractions": [],
+    "request_file": null
+  },
+  "summary": {
+    "total": 5,
+    "by_severity": {
+      "violation": 1,
+      "critical": 1,
+      "pass": 1,
+      "unknown": 2
+    },
+    "by_rule": {
+      "power": {
+        "violation": 1,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 1
+      },
+      "voltage": {
+        "violation": 0,
+        "critical": 1,
+        "pass": 1,
+        "unknown": 1
+      }
+    },
+    "verdict": "fail"
+  },
+  "components": [
+    {
+      "component_id": "gge1",
+      "designator": "C1",
+      "part": "CC0603KRX7R9BB104",
+      "value": "100nF",
+      "footprint": "C0603",
+      "manufacturer": "YAGEO(国巨)",
+      "supplier_part": "C14663",
+      "kind": "capacitor",
+      "voltage_limit_v": 50.0,
+      "voltage_limit_source": "property Voltage Rating=50V",
+      "power_limit_w": null,
+      "power_limit_source": "",
+      "current_limit_a": null,
+      "current_limit_source": "",
+      "resistance_ohm": null,
+      "capacitance_f": 1.0000000000000001e-07,
+      "pins": {
+        "1": "GND",
+        "2": "VIN_48V"
+      }
+    },
+    {
+      "component_id": "gge2",
+      "designator": "R1",
+      "part": "0603WAF1001T5E",
+      "value": "1kΩ",
+      "footprint": "R0603",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "supplier_part": "C21190",
+      "kind": "resistor",
+      "voltage_limit_v": 75.0,
+      "voltage_limit_source": "property Voltage-Supply(Max)=75V",
+      "power_limit_w": 0.1,
+      "power_limit_source": "property Power(Watts)=100mW",
+      "current_limit_a": null,
+      "current_limit_source": "",
+      "resistance_ohm": 1000.0,
+      "capacitance_f": null,
+      "pins": {
+        "1": "GND",
+        "2": "VIN_48V"
+      }
+    },
+    {
+      "component_id": "gge3",
+      "designator": "R3",
+      "part": "0603WAF1003T5E",
+      "value": "100kΩ",
+      "footprint": "R0603",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "supplier_part": "C25803",
+      "kind": "resistor",
+      "voltage_limit_v": 75.0,
+      "voltage_limit_source": "property Voltage-Supply(Max)=75V",
+      "power_limit_w": 0.1,
+      "power_limit_source": "property Power(Watts)=100mW",
+      "current_limit_a": null,
+      "current_limit_source": "",
+      "resistance_ohm": 100000.0,
+      "capacitance_f": null,
+      "pins": {
+        "1": "GND",
+        "2": "$1N5"
+      }
+    }
+  ],
+  "nets": {
+    "$1N5": [
+      {
+        "designator": "R3",
+        "pin": "2",
+        "component_id": "gge3"
+      }
+    ],
+    "GND": [
+      {
+        "designator": "C1",
+        "pin": "1",
+        "component_id": "gge1"
+      },
+      {
+        "designator": "R1",
+        "pin": "1",
+        "component_id": "gge2"
+      },
+      {
+        "designator": "R3",
+        "pin": "1",
+        "component_id": "gge3"
+      }
+    ],
+    "VIN_48V": [
+      {
+        "designator": "C1",
+        "pin": "2",
+        "component_id": "gge1"
+      },
+      {
+        "designator": "R1",
+        "pin": "2",
+        "component_id": "gge2"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "power:R1",
+      "rule": "power",
+      "rule_label": "功率裕量",
+      "designator": "R1",
+      "part": "0603WAF1001T5E",
+      "value": "1kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C21190",
+      "parameter": "额定功率",
+      "measured": "2.3 W",
+      "measured_source": "P = U²/R = 48 V² / 1000 Ω",
+      "limit": "100 mW",
+      "limit_source": "property Power(Watts)=100mW",
+      "ratio": 23.04,
+      "ratio_text": "2304.0%",
+      "severity": "violation",
+      "severity_label": "违规",
+      "basis": "估算功耗 2.3 W / 额定 100 mW = 2304.0%，阈值 80%",
+      "suggestion": "已超出额定值，必须更换额定功率不低于 2.88 W 的器件，或降低网络电压/负载。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:C1",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "C1",
+      "part": "CC0603KRX7R9BB104",
+      "value": "100nF",
+      "footprint": "C0603",
+      "supplier_part": "C14663",
+      "parameter": "最大额定电压",
+      "measured": "48 V",
+      "measured_source": "GND=0 mV, VIN_48V=48 V",
+      "limit": "50 V",
+      "limit_source": "property Voltage Rating=50V",
+      "ratio": 0.96,
+      "ratio_text": "96.0%",
+      "severity": "critical",
+      "severity_label": "临界",
+      "basis": "施加电压 48 V / 额定 50 V = 96.0%，阈值 80%",
+      "suggestion": "裕量低于目标，建议将耐压提升到至少 60 V，或降低该网络电压/负载。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:R1",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "R1",
+      "part": "0603WAF1001T5E",
+      "value": "1kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C21190",
+      "parameter": "最大额定电压",
+      "measured": "48 V",
+      "measured_source": "GND=0 mV, VIN_48V=48 V",
+      "limit": "75 V",
+      "limit_source": "property Voltage-Supply(Max)=75V",
+      "ratio": 0.64,
+      "ratio_text": "64.0%",
+      "severity": "pass",
+      "severity_label": "通过",
+      "basis": "施加电压 48 V / 额定 75 V = 64.0%，阈值 80%",
+      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "power:R3",
+      "rule": "power",
+      "rule_label": "功率裕量",
+      "designator": "R3",
+      "part": "0603WAF1003T5E",
+      "value": "100kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C25803",
+      "parameter": "额定功率",
+      "measured": "无法判定",
+      "measured_source": "pin 2 net $1N5 未配置 rail 电压",
+      "limit": "100 mW",
+      "limit_source": "property Power(Watts)=100mW",
+      "ratio": null,
+      "ratio_text": null,
+      "severity": "unknown",
+      "severity_label": "待确认",
+      "basis": "pin 2 net $1N5 未配置 rail 电压",
+      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:R3",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "R3",
+      "part": "0603WAF1003T5E",
+      "value": "100kΩ",
+      "footprint": "R0603",
+      "supplier_part": "C25803",
+      "parameter": "最大额定电压",
+      "measured": "无法判定",
+      "measured_source": "pin 2 net $1N5 未配置 rail 电压",
+      "limit": "75 V",
+      "limit_source": "property Voltage-Supply(Max)=75V",
+      "ratio": null,
+      "ratio_text": null,
+      "severity": "unknown",
+      "severity_label": "待确认",
+      "basis": "pin 2 net $1N5 未配置 rail 电压",
+      "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
+      "suggestion_source": "rule-template"
+    }
+  ],
+  "warnings": []
+}

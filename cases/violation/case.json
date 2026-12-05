@@ -1,0 +1,12 @@
+{
+  "key": "violation",
+  "friendly": "MarginViolation1205033104",
+  "rail": "VIN_48V",
+  "description": "48V rail with 50V capacitor and 1k/100mW resistor, plus an unmapped sense net",
+  "expected": {
+    "verdict": "fail",
+    "violation": 1,
+    "critical": 1,
+    "unknown": 2
+  }
+}

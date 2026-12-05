@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from margin_sentinel.normalize import normalize_components
+from margin_sentinel.report import build_report, render_markdown, write_json
+from margin_sentinel.rules import evaluate
+
+CFG = {
+    "name": "test",
+    "severity": {"violation_at": 1.0, "critical_at": 0.8},
+    "checks": {"voltage": True, "power": True, "current": True},
+    "rails": {"VIN_48V": 48.0},
+}
+
+
+def _report():
+    raw = {
+        "cid-r1": {
+            "props": {
+                "Designator": "R1",
+                "Value": "1kΩ",
+                "Voltage-Supply(Max)": "75V",
+                "Power(Watts)": "100mW",
+            },
+            "pinInfoMap": {"1": {"net": "GND"}, "2": {"net": "VIN_48V"}},
+        },
+        "cid-r3": {
+            "props": {"Designator": "R3", "Value": "100kΩ", "Voltage-Supply(Max)": "75V"},
+            "pinInfoMap": {"1": {"net": "GND"}, "2": {"net": "$1N5"}},
+        },
+    }
+    components = normalize_components(raw, [], {})
+    findings = evaluate(components, CFG)
+    pages = [{"board": "Board1", "page": "P1", "skipped": None}]
+    return build_report(
+        project_path=Path("/tmp/demo.eprj3"),
+        project_meta={"friendlyName": "Demo", "boards": ["Board1"]},
+        pages=pages,
+        components=components,
+        findings=findings,
+        cfg={"name": "test", "severity": CFG["severity"]},
+        eda_version="JLCEDA Pro test",
+        llm_meta={"mode": "none", "extractions": [], "request_file": None},
+        warnings=[],
+        net_index={"GND": [], "VIN_48V": []},
+    )
+
+
+def test_markdown_has_required_sections_and_honest_unknowns():
+    report = _report()
+    markdown = render_markdown(report)
+    assert "## 结论" in markdown
+    assert "## 违规 / 临界项" in markdown
+    assert "## 待人工确认" in markdown
+    assert "## 通过项" in markdown
+    assert "## 说明与限制" in markdown
+    assert "R1" in markdown
+    assert "2304.0%" in markdown
+    assert "未静默放过" in markdown
+    assert "R3" in markdown
+    assert "待确认" in markdown
+    assert "不替代器件手册" in markdown
+
+
+def test_json_roundtrip_keeps_findings_and_sources(tmp_path):
+    report = _report()
+    assert report["summary"]["verdict"] == "fail"
+    target = tmp_path / "report.json"
+    write_json(report, target)
+    loaded = json.loads(target.read_text(encoding="utf-8"))
+    assert loaded["summary"]["by_severity"]["violation"] == 1
+    assert loaded["summary"]["by_severity"]["unknown"] == 2
+    assert loaded["findings"][0]["severity"] == "violation"
+    assert loaded["components"][0]["pins"] == {"1": "GND", "2": "VIN_48V"}

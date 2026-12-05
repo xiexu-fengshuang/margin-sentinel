@@ -1,0 +1,9 @@
+{
+  "fixture": true,
+  "note": "Synthetic offline fixture for tests; this is not model output and not a real datasheet.",
+  "voltage_max_v": 50,
+  "power_w": null,
+  "current_rating_a": null,
+  "evidence": "DC voltage 50 V",
+  "confidence": 0.99
+}

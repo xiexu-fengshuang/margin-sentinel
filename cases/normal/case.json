@@ -1,0 +1,12 @@
+{
+  "key": "normal",
+  "friendly": "MarginNormal1205033104",
+  "rail": "VCC_5V",
+  "description": "5V rail, 1k/10k bleeder resistors and 100nF decoupling capacitor",
+  "expected": {
+    "verdict": "pass",
+    "violation": 0,
+    "critical": 0,
+    "unknown": 0
+  }
+}

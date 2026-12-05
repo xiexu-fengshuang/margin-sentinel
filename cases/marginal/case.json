@@ -1,0 +1,12 @@
+{
+  "key": "marginal",
+  "friendly": "MarginMarginal1205033104",
+  "rail": "VIN_40V",
+  "description": "40V rail with a 50V capacitor exactly at the 80% derating threshold",
+  "expected": {
+    "verdict": "warn",
+    "violation": 0,
+    "critical": 1,
+    "unknown": 0
+  }
+}

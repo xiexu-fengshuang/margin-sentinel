@@ -1,0 +1,22 @@
+{
+  "name": "default",
+  "severity": {
+    "violation_at": 1.0,
+    "critical_at": 0.8
+  },
+  "checks": {
+    "voltage": true,
+    "power": true,
+    "current": true
+  },
+  "rails": {
+    "GND": 0.0,
+    "VCC_5V": 5.0,
+    "VIN_40V": 40.0,
+    "VIN_48V": 48.0
+  },
+  "part_ratings": {},
+  "llm": {
+    "mode": "none"
+  }
+}
