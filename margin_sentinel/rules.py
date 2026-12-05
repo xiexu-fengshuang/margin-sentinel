@@ -29,13 +29,14 @@ UNKNOWN_REASON_LABEL = {
     "current_stress_unavailable": "无法推算工作电流",
 }
 
-# A two-pin load is stressed by the voltage across its own pins; devices with
-# more pins are referenced to ground, because max-min on an IC would mix
-# unrelated supply/signal domains. Pin count decides for unrecognized
-# two-terminal parts, but connectors and switches are contact devices: one
-# voltage rating covers any contact/terminal potential, not just the difference
-# between the two pins in this netlist. Buzzers and fuses are two-terminal
-# loads, so their rating is still the voltage across their own terminals.
+# A two-terminal load is stressed by the voltage across the two pins that are
+# actually connected; devices with more connected pins are referenced to
+# ground, because max-min on an IC would mix unrelated supply/signal domains.
+# Unused package lands do not change that; only connected pins count. Connectors
+# and switches are contact devices: one voltage rating covers any
+# contact/terminal potential, not just the difference between two pins in this
+# netlist. Buzzers and fuses are two-terminal loads, so their rating is still
+# the voltage across their own terminals.
 CONTACT_KINDS = {"connector", "switch"}
 
 # A single voltage rating on these kinds may describe one supply domain rather
@@ -228,7 +229,7 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
         comp.pins[k] or k: sources[k] for k in known if k in sources
     }
     two_pin_load = (
-        len(comp.pins) == 2
+        connected == 2
         and len(known) == 2
         and not unknown
         and comp.kind not in CONTACT_KINDS

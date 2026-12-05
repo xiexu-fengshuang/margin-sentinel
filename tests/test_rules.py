@@ -448,6 +448,75 @@ def test_two_pin_buzzer_uses_terminal_differential():
     assert finding["inputs"]["stress_mode"] == "differential"
 
 
+@pytest.mark.parametrize(
+    "kind",
+    ["resistor", "capacitor", "inductor", "diode", "led", "fuse", "other"],
+)
+@pytest.mark.parametrize("package_pins", [3, 4])
+def test_spare_package_pins_do_not_change_two_terminal_stress(kind, package_pins):
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 48.0, "B": 33.0}
+    pins = {"1": "A", "2": "B"}
+    for number in range(3, package_pins + 1):
+        pins[str(number)] = "<unconnected>"
+    comp = make_comp(
+        designator="X5",
+        component_id="x5",
+        kind=kind,
+        voltage_limit_v=40.0,
+        voltage_limit_class="operating",
+        pins=pins,
+    )
+    finding = [f for f in evaluate({"x5": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "pass"
+    assert finding["measured"] == "15 V"
+    assert finding["ratio"] == pytest.approx(0.375)
+    assert finding["inputs"]["stress_mode"] == "differential"
+
+
+def test_three_pin_connector_with_spare_pin_stays_ground_referenced():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 48.0, "B": 33.0}
+    comp = make_comp(
+        designator="J3",
+        component_id="j3",
+        kind="connector",
+        voltage_limit_v=40.0,
+        voltage_limit_class="operating",
+        pins={"1": "A", "2": "B", "3": "<unconnected>"},
+    )
+    finding = [f for f in evaluate({"j3": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "violation"
+    assert finding["measured"] == "48 V"
+    assert finding["ratio"] == pytest.approx(1.2)
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
+@pytest.mark.parametrize("kind", ["capacitor", "other"])
+@pytest.mark.parametrize(
+    "pins",
+    [
+        {"1": "A", "2": "<unconnected>"},
+        {"1": "A", "2": "<unconnected>", "3": "<unconnected>"},
+        {"1": None, "2": None},
+    ],
+)
+def test_fewer_than_two_connected_terminals_is_insufficient(kind, pins):
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 5.0}
+    comp = make_comp(
+        designator="X6",
+        component_id="x6",
+        kind=kind,
+        voltage_limit_v=6.0,
+        pins=pins,
+    )
+    finding = [f for f in evaluate({"x6": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "insufficient_pins"
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
 @pytest.mark.parametrize("kind", ["ic", "module", "mosfet", "other"])
 def test_multi_pin_devices_use_ground_reference(kind):
     cfg = dict(CFG)

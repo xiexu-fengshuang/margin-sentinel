@@ -3,7 +3,7 @@
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。全部 172 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；DeepSeek `deepseek-chat` 完成真实 API 运行（`ok=true`，`voltage_max_v=6.0`）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。OpenAI / Anthropic / Google 真实 API 运行待 Key。
+- 结论：**通过（带已知限制）**。全部 193 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；DeepSeek `deepseek-chat` 完成真实 API 运行（`ok=true`，`voltage_max_v=6.0`）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。OpenAI / Anthropic / Google 真实 API 运行待 Key。
 
 ## 1. 功能验收
 
@@ -16,7 +16,7 @@
 | A4 | 归一化器件属性 | `normalize.py`：按电容/电阻/电感/MOSFET/二极管/LED/IC/模组/连接器/开关/保险丝等分别维护别名；SI 单位、RKM 码、电压区间 | `tests/test_normalize.py` 全部通过；真实工程暴露的 `Overload Voltage (Max)`、`Voltage-Supply(Max)`、`Drain Source Voltage (Vdss)` 等已覆盖 | 通过 |
 | A5 | 解析 nets/pins | `.enet` 的 `pinInfoMap` → `Component.pins`；`net_index` | `tests/test_netlist.py`、报告 `nets` 字段 | 通过 |
 | A6 | 可配置降额规则 | `configs/default.json`：`severity`、`rails`、`checks`、`part_ratings`、`current_estimates` | e2e 三个案例使用同一配置；真实工程使用 `configs/eda-pager.json` | 通过 |
-| A7 | 耐压裕量 | 两脚负载按引脚间电压差；连接器/开关等触点类及多脚器件按最高引脚对地电压，再除以最大额定电压；绝对最大值默认 80%，工作上限仅 >100%；同网/零电位差判 `unknown`；多电源域单限值只在通过边界与其 50% 下界之间判 `multi_rail_understated`，超限判 `multi_rail_ambiguous`，低于下界按正常通过 | marginal：C1 40/50 = 80.0% → `critical`；violation：C1 48/50 = 96.0% → `critical`；真实 U6 5/6 = 83.3% → `critical`；Q1 5/30 = 16.7% → pass；U2 5/6.5 = 76.9% → `unknown` | 通过 |
+| A7 | 耐压裕量 | 两个已连接端子的负载按引脚间电压差；连接器/开关等触点类及更多已连接引脚器件按最高引脚对地电压（封装空置引脚不计），再除以最大额定电压；绝对最大值默认 80%，工作上限仅 >100%；同网/零电位差判 `unknown`；多电源域单限值只在通过边界与其 50% 下界之间判 `multi_rail_understated`，超限判 `multi_rail_ambiguous`，低于下界按正常通过 | marginal：C1 40/50 = 80.0% → `critical`；violation：C1 48/50 = 96.0% → `critical`；真实 U6 5/6 = 83.3% → `critical`；Q1 5/30 = 16.7% → pass；U2 5/6.5 = 76.9% → `unknown` | 通过 |
 | A8 | 功率裕量 | `P = U²/R` / 额定功率；仅电阻，R 必须 >0 | violation：R1 2.304 W / 0.1 W = 2304% → `violation`；0Ω 回归测试判 `zero_resistance` | 通过 |
 | A9 | 电流裕量（按需） | 仅当器件有 `current_limit_a` 时计算 `I = U/R`，或用 `current_estimates`；0Ω 不除零 | `tests/test_rules.py` 电流/0Ω/估算优先级用例 | 通过 |
 | A10 | 缺失字段不静默通过 | 缺少额定值/网络未映射/引脚不足/电流无法推算/多电源域单一额定值 → `unknown`，带结构化原因 | violation：R3 两项 `unknown`；真实工程 52 个 `unknown` 按原因分组 | 通过 |
@@ -29,7 +29,7 @@
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 172 passed；缺少 EDA 时 168 passed + 4 skipped | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 193 passed；缺少 EDA 时 189 passed + 4 skipped | 通过 |
 | A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
 | A23 | 已知限制 | README 第「已知限制」节，20 条 | `README.md` | 通过 |
@@ -44,7 +44,7 @@
 | A32 | 0Ω 不崩溃 | 功率/电流在 R≤0 时判 `zero_resistance`，不执行除法 | `tests/test_rules.py`；原 ZeroDivisionError 复现后修复 | 通过 |
 | A33 | finding 唯一标识 | `id = rule:component_id`，不再用位号；多 Board 同位号不冲突 | `tests/test_rules.py::test_finding_id_uses_component_id_not_designator` | 通过 |
 | A34 | 限值入参校验 | 额定值必须 >0；非数值/负数/NaN 给结构化 `RatingInputError`，写入 `llm.errors`；`"6 V"` 可解析 | `tests/test_normalize.py` 参数化用例；`tests/test_report.py` | 通过 |
-| A35 | 多电源域保守判定 | 单额定值 + 多电位：超限 → `multi_rail_ambiguous`；通过边界与 50% 下界之间 → `multi_rail_understated`；低于下界 → 正常通过。两脚负载按压差，连接器/开关等触点类及多脚器件按对地电压 | `tests/test_rules.py` 多电源域回归、下界与按引脚数选模式用例 | 通过 |
+| A35 | 多电源域保守判定 | 单额定值 + 多电位：超限 → `multi_rail_ambiguous`；通过边界与 50% 下界之间 → `multi_rail_understated`；低于下界 → 正常通过。两个已连接端子的负载按压差，连接器/开关等触点类及更多已连接引脚器件按对地电压 | `tests/test_rules.py` 多电源域回归、下界与按已连接引脚数选模式用例 | 通过 |
 | A36 | 编码与合并 | 无 BOM UTF-16LE/BE 按 NUL 字节识别；多页器件合并引脚；BOM 去重策略统一为首行 | `tests/test_netlist.py` 三个用例 | 通过 |
 | A37 | 四值 verdict 与脱敏 | `fail/warn/incomplete/pass`；`--redact` 省略器件表/网络引脚/未映射清单/rail 映射 | `tests/test_rules.py`、`tests/test_report.py`；真实工程报告脱敏 | 通过 |
 | A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.4.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
@@ -117,11 +117,11 @@ B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）
 
 ```text
 $ python3 -m pytest
-172 passed in 41.32s
+193 passed in 142.26s
 $ python3 -m pytest -m "not e2e"
-168 passed, 4 deselected in 4.74s
+189 passed, 4 deselected in 4.71s
 $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
-168 passed, 4 skipped in 4.70s
+189 passed, 4 skipped in 4.71s
 ```
 
 端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"` 并额外执行一次离线示例。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。
@@ -139,7 +139,7 @@ $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
 9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。
 10. 端到端测试依赖本机 `/home/user/margin-work` 与 `user` 用户；不同部署需通过 `--eda-user` / `--display` / 工作目录调整。
 11. 同网两脚、不同网络但声明电压相同、0Ω 电阻一律判 `unknown`，可能把确实无应力的项目也列入待确认；这是有意的保守策略。
-12. 多电源域器件只有一个额定值：最高电位超过它时判 `multi_rail_ambiguous`；通过边界（绝对最大值按降额线，工作上限为 100%）与其 50% 下界之间判 `multi_rail_understated`；更低的比值按正常通过。绝对最大值 80%–100% 区间仍按单一限值判 `critical`，不按单引脚限值细分，需要人工按引脚复核。两脚负载按引脚间压差；连接器/开关等触点类按触点对地最高电位，3 脚及以上也按最高引脚对地电压；其余按网表引脚数而非识别类型选择。蜂鸣器、保险丝是两端负载，仍按压差；连接器/开关/保险丝等单一触点额定值通常不触发多电源域守卫。
+12. 多电源域器件只有一个额定值：最高电位超过它时判 `multi_rail_ambiguous`；通过边界（绝对最大值按降额线，工作上限为 100%）与其 50% 下界之间判 `multi_rail_understated`；更低的比值按正常通过。绝对最大值 80%–100% 区间仍按单一限值判 `critical`，不按单引脚限值细分，需要人工按引脚复核。两个已连接端子的负载按引脚间压差；连接器/开关等触点类按触点对地最高电位，已连接 3 脚及以上也按最高引脚对地电压；其余按已连接引脚数而非识别类型选择，封装空置引脚不计。蜂鸣器、保险丝是两端负载，仍按压差；连接器/开关/保险丝等单一触点额定值通常不触发多电源域守卫。
 13. 公开真实工程报告已脱敏，不能从仓库重建上游 64 器件/50 网络的完整连接；复现需自行下载 `.epro2`。
 14. 所有厂商 API 模式都会把 finding（含位号、料号、网络名）发往第三方端点；README 已披露，保密设计应使用 `host` 模式。
 15. 离线模式只读取已导出的 `.enet`/BOM，不重新打开工程，也没有 EDA 版本、页面和导出警告；工程变更后必须重新导出。

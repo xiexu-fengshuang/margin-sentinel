@@ -63,7 +63,7 @@ Exit codes: `0` normal, `1` when `--fail-on` is triggered, `2` on environment/pi
 
 Rules:
 
-- voltage: two-terminal loads use `max(pin voltage) - min(pin voltage)`; connectors and switches are contact devices and use `max(abs(pin voltage))` to ground even with two pins; multi-pin devices also use `max(abs(pin voltage))`; divide by `voltage_limit_v`. Buzzers and fuses remain two-terminal loads. Same-net or zero-differential inputs and a single limit covering multiple rail domains become `unknown`, never `pass`.
+- voltage: two-terminal loads (exactly two connected pins) use `max(pin voltage) - min(pin voltage)`; connectors and switches are contact devices and use `max(abs(pin voltage))` to ground even with two pins; devices with more connected pins also use `max(abs(pin voltage))`; spare/unconnected package pins are ignored. Divide by `voltage_limit_v`. Buzzers and fuses remain two-terminal loads. Same-net or zero-differential inputs and a single limit covering multiple rail domains become `unknown`, never `pass`.
 - power: `U² / R` / `power_limit_w`, resistors only, with `R > 0`; `R <= 0` is `zero_resistance`.
 - current: `U / R` or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists. `R <= 0` is `zero_resistance`.
 
