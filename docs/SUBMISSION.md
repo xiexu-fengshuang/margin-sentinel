@@ -13,7 +13,7 @@
 | 真实公开工程验证 | 完成 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`（已脱敏） |
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
 | 单元 + 端到端测试 | 完成 | 本机 `119 passed`；无 EDA 环境 `115 passed, 4 skipped` |
-| GitHub Actions（非 e2e） | 已添加，待推送生效 | `.github/workflows/ci.yml`，Python 3.10 / 3.12 |
+| GitHub Actions（非 e2e） | 已生效 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run 47483447173 success |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.3.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
 | 分镜 / 旁白 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
