@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "generated_at": "2026-12-05T03:38:02+00:00",
+  "schema_version": "1.1",
+  "generated_at": "2026-12-05T05:16:10+00:00",
   "project": {
     "path": "/data/shared/oshw-margin-agent/cases/normal/MarginNormal1205033104.eprj3",
     "name": "MarginNormal1205033104",
@@ -17,7 +17,7 @@
     ]
   },
   "eda": {
-    "version": "JLCEDA Pro 4.1.126.e878aa07"
+    "version": "4.1.126.e878aa07"
   },
   "config": {
     "name": "default",
@@ -36,11 +36,13 @@
       "VIN_40V": 40.0,
       "VIN_48V": 48.0
     },
-    "part_ratings": {}
+    "part_ratings": {},
+    "current_estimates": {}
   },
   "llm": {
     "mode": "none",
     "extractions": [],
+    "errors": [],
     "request_file": null
   },
   "summary": {
@@ -67,6 +69,16 @@
     },
     "verdict": "pass"
   },
+  "diagnostics": {
+    "unknown_reasons": {},
+    "limit_source_counts": {
+      "器件属性": 5
+    },
+    "limit_class_counts": {
+      "absolute": 5
+    },
+    "unmapped_nets": {}
+  },
   "components": [
     {
       "component_id": "gge1",
@@ -76,15 +88,21 @@
       "footprint": "C0603",
       "manufacturer": "YAGEO(国巨)",
       "supplier_part": "C14663",
+      "tolerance_pct": 10.0,
+      "tolerance_source": "property Tolerance=±10%",
       "kind": "capacitor",
       "voltage_limit_v": 50.0,
       "voltage_limit_source": "property Voltage Rating=50V",
+      "voltage_limit_class": "absolute",
       "power_limit_w": null,
       "power_limit_source": "",
       "current_limit_a": null,
       "current_limit_source": "",
+      "current_estimate_a": null,
+      "current_estimate_source": "",
       "resistance_ohm": null,
       "capacitance_f": 1.0000000000000001e-07,
+      "inductance_h": null,
       "pins": {
         "1": "GND",
         "2": "VCC_5V"
@@ -98,15 +116,21 @@
       "footprint": "R0603",
       "manufacturer": "UNI-ROYAL(厚声)",
       "supplier_part": "C21190",
+      "tolerance_pct": 1.0,
+      "tolerance_source": "property Tolerance=±1%",
       "kind": "resistor",
       "voltage_limit_v": 75.0,
       "voltage_limit_source": "property Voltage-Supply(Max)=75V",
+      "voltage_limit_class": "absolute",
       "power_limit_w": 0.1,
       "power_limit_source": "property Power(Watts)=100mW",
       "current_limit_a": null,
       "current_limit_source": "",
+      "current_estimate_a": null,
+      "current_estimate_source": "",
       "resistance_ohm": 1000.0,
       "capacitance_f": null,
+      "inductance_h": null,
       "pins": {
         "1": "GND",
         "2": "VCC_5V"
@@ -120,15 +144,21 @@
       "footprint": "R0603",
       "manufacturer": "UNI-ROYAL(厚声)",
       "supplier_part": "C25804",
+      "tolerance_pct": 1.0,
+      "tolerance_source": "property Tolerance=±1%",
       "kind": "resistor",
       "voltage_limit_v": 75.0,
       "voltage_limit_source": "property Voltage-Supply(Max)=75V",
+      "voltage_limit_class": "absolute",
       "power_limit_w": 0.1,
       "power_limit_source": "property Power(Watts)=100mW",
       "current_limit_a": null,
       "current_limit_source": "",
+      "current_estimate_a": null,
+      "current_estimate_source": "",
       "resistance_ohm": 10000.0,
       "capacitance_f": null,
+      "inductance_h": null,
       "pins": {
         "1": "GND",
         "2": "VCC_5V"
@@ -173,7 +203,7 @@
   },
   "findings": [
     {
-      "id": "voltage:C1",
+      "id": "voltage:gge1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C1",
@@ -181,21 +211,37 @@
       "value": "100nF",
       "footprint": "C0603",
       "supplier_part": "C14663",
+      "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
       "measured_source": "GND=0 mV, VCC_5V=5 V",
       "limit": "50 V",
       "limit_source": "property Voltage Rating=50V",
+      "limit_class": "absolute",
       "ratio": 0.1,
       "ratio_text": "10.0%",
       "severity": "pass",
       "severity_label": "通过",
-      "basis": "施加电压 5 V / 额定 50 V = 10.0%，阈值 80%",
+      "basis": "施加电压 5 V / 额定 50 V = 10.0%，阈值 80%；应力模式 differential",
+      "unknown_reason": null,
+      "unknown_reason_label": null,
+      "inputs": {
+        "pins": {
+          "GND": 0.0,
+          "VCC_5V": 5.0
+        },
+        "rail_sources": {
+          "GND": "config rails",
+          "VCC_5V": "config rails"
+        },
+        "stress_mode": "differential",
+        "distinct_potentials": 1
+      },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R1",
+      "id": "power:gge2",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R1",
@@ -203,21 +249,39 @@
       "value": "1kΩ",
       "footprint": "R0603",
       "supplier_part": "C21190",
+      "kind": "resistor",
       "parameter": "额定功率",
       "measured": "25 mW",
       "measured_source": "P = U²/R = 5 V² / 1000 Ω",
       "limit": "100 mW",
       "limit_source": "property Power(Watts)=100mW",
+      "limit_class": "absolute",
       "ratio": 0.25,
       "ratio_text": "25.0%",
       "severity": "pass",
       "severity_label": "通过",
       "basis": "估算功耗 25 mW / 额定 100 mW = 25.0%，阈值 80%",
+      "unknown_reason": null,
+      "unknown_reason_label": null,
+      "inputs": {
+        "voltage_v": 5.0,
+        "resistance_ohm": 1000.0,
+        "pins": {
+          "GND": 0.0,
+          "VCC_5V": 5.0
+        },
+        "rail_sources": {
+          "GND": "config rails",
+          "VCC_5V": "config rails"
+        },
+        "stress_mode": "differential",
+        "distinct_potentials": 1
+      },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R1",
+      "id": "voltage:gge2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R1",
@@ -225,21 +289,37 @@
       "value": "1kΩ",
       "footprint": "R0603",
       "supplier_part": "C21190",
+      "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "5 V",
       "measured_source": "GND=0 mV, VCC_5V=5 V",
       "limit": "75 V",
       "limit_source": "property Voltage-Supply(Max)=75V",
+      "limit_class": "absolute",
       "ratio": 0.0667,
       "ratio_text": "6.7%",
       "severity": "pass",
       "severity_label": "通过",
-      "basis": "施加电压 5 V / 额定 75 V = 6.7%，阈值 80%",
+      "basis": "施加电压 5 V / 额定 75 V = 6.7%，阈值 80%；应力模式 differential",
+      "unknown_reason": null,
+      "unknown_reason_label": null,
+      "inputs": {
+        "pins": {
+          "GND": 0.0,
+          "VCC_5V": 5.0
+        },
+        "rail_sources": {
+          "GND": "config rails",
+          "VCC_5V": "config rails"
+        },
+        "stress_mode": "differential",
+        "distinct_potentials": 1
+      },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R2",
+      "id": "power:gge3",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R2",
@@ -247,21 +327,39 @@
       "value": "10kΩ",
       "footprint": "R0603",
       "supplier_part": "C25804",
+      "kind": "resistor",
       "parameter": "额定功率",
       "measured": "2.5 mW",
       "measured_source": "P = U²/R = 5 V² / 10000 Ω",
       "limit": "100 mW",
       "limit_source": "property Power(Watts)=100mW",
+      "limit_class": "absolute",
       "ratio": 0.025,
       "ratio_text": "2.5%",
       "severity": "pass",
       "severity_label": "通过",
       "basis": "估算功耗 2.5 mW / 额定 100 mW = 2.5%，阈值 80%",
+      "unknown_reason": null,
+      "unknown_reason_label": null,
+      "inputs": {
+        "voltage_v": 5.0,
+        "resistance_ohm": 10000.0,
+        "pins": {
+          "GND": 0.0,
+          "VCC_5V": 5.0
+        },
+        "rail_sources": {
+          "GND": "config rails",
+          "VCC_5V": "config rails"
+        },
+        "stress_mode": "differential",
+        "distinct_potentials": 1
+      },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R2",
+      "id": "voltage:gge3",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R2",
@@ -269,16 +367,32 @@
       "value": "10kΩ",
       "footprint": "R0603",
       "supplier_part": "C25804",
+      "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "5 V",
       "measured_source": "GND=0 mV, VCC_5V=5 V",
       "limit": "75 V",
       "limit_source": "property Voltage-Supply(Max)=75V",
+      "limit_class": "absolute",
       "ratio": 0.0667,
       "ratio_text": "6.7%",
       "severity": "pass",
       "severity_label": "通过",
-      "basis": "施加电压 5 V / 额定 75 V = 6.7%，阈值 80%",
+      "basis": "施加电压 5 V / 额定 75 V = 6.7%，阈值 80%；应力模式 differential",
+      "unknown_reason": null,
+      "unknown_reason_label": null,
+      "inputs": {
+        "pins": {
+          "GND": 0.0,
+          "VCC_5V": 5.0
+        },
+        "rail_sources": {
+          "GND": "config rails",
+          "VCC_5V": "config rails"
+        },
+        "stress_mode": "differential",
+        "distinct_potentials": 1
+      },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     }

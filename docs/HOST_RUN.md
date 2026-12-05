@@ -115,7 +115,8 @@ python3 -m margin_sentinel.cli scan \
   --work-root /home/user/margin-work \
   --llm host \
   --llm-responses docs/host-run/ip5306-responses.json \
-  --llm-requests-out docs/host-run/ip5306-requests.json
+  --llm-requests-out docs/host-run/ip5306-requests.json \
+  --redact
 ```
 
 耗时 11.24 s（含 headless 打开工程、导出网表/BOM、规则计算和写报告）。
@@ -158,10 +159,10 @@ U6 的最终 finding 关键字段：
 
 | 运行 | 总项 | 违规 | 临界 | 通过 | 待确认 | 未知原因分布 |
 | --- | --- | --- | --- | --- | --- | --- |
-| B：仅 rail 映射，无手册 | 95 | 0 | 0 | 68 | 27 | 缺耐压 14，电流无法推算 13 |
-| C：B + 宿主提取 IP5306 | 95 | 0 | 1 | 68 | 26 | 缺耐压 13，电流无法推算 13 |
+| B：仅 rail 映射，无手册 | 95 | 0 | 0 | 43 | 52 | 缺耐压 14，电位差为 0 26，电流无法推算 12 |
+| C：B + 宿主提取 IP5306 | 95 | 0 | 1 | 43 | 51 | 缺耐压 13，电位差为 0 26，电流无法推算 12 |
 
-即：1 个「缺耐压」待确认被真实手册值消除，转为可判定的临界项，没有新增误报。
+即：1 个「缺耐压」待确认被真实手册值消除，转为可判定的临界项，没有新增误报；总待确认从 52 降到 51。
 
 ## 7. 校验边界与限制
 
@@ -197,7 +198,8 @@ python3 -m margin_sentinel.cli scan \
   --out real-cases/eda-pager/reports --report-name eda-pager-host \
   --llm host \
   --llm-responses docs/host-run/ip5306-responses.json \
-  --llm-requests-out docs/host-run/ip5306-requests.json
+  --llm-requests-out docs/host-run/ip5306-requests.json \
+  --redact
 ```
 
 真实工程本身的获取与 `.epro2` → `.eprj3` 转换见 `docs/REAL_CASE.md` 和 `scripts/fetch_real_case.sh`。

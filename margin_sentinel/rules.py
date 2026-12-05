@@ -22,8 +22,16 @@ UNKNOWN_REASON_LABEL = {
     "rail_unmapped": "网络电压未映射",
     "insufficient_pins": "已连接引脚不足",
     "missing_resistance": "电阻值无法解析",
+    "zero_resistance": "电阻值为 0 或无效",
+    "zero_voltage_differential": "引脚间电位差为 0",
+    "multi_rail_ambiguous": "多个电源域，单一额定值无法判定",
     "current_stress_unavailable": "无法推算工作电流",
 }
+
+# Two-terminal passives are stressed by the voltage across their own pins.
+# Multi-pin devices are referenced to ground instead; using max-min on an IC
+# would mix unrelated supply/signal domains.
+TWO_TERMINAL_KINDS = {"resistor", "capacitor", "inductor", "diode", "led", "fuse"}
 
 
 @dataclass
@@ -34,36 +42,55 @@ class StressResult:
     reason_text: str = ""
     pins: dict[str, float] = field(default_factory=dict)
     unmapped: list[str] = field(default_factory=list)
+    rail_sources: dict[str, str] = field(default_factory=dict)
+    stress_mode: str = "differential"
+    distinct_potentials: int = 0
 
     @property
     def inputs(self) -> dict[str, Any]:
-        data: dict[str, Any] = {"pins": self.pins}
+        data: dict[str, Any] = {
+            "pins": self.pins,
+            "rail_sources": self.rail_sources,
+            "stress_mode": self.stress_mode,
+        }
         if self.unmapped:
             data["unmapped_nets"] = self.unmapped
+        if self.distinct_potentials:
+            data["distinct_potentials"] = self.distinct_potentials
         return data
 
 
-def parse_rail_voltage(net: str | None, cfg: dict[str, Any]) -> float | None:
+def rail_voltage(net: str | None, cfg: dict[str, Any]) -> tuple[float | None, str]:
+    """Return (voltage, source) for a net.
+
+    ``source`` is one of ``config rails``, ``ground alias``, ``rail name`` or
+    ``""``. A rail value is a declared upper bound, not a measurement; reports
+    keep the source so a reviewer can tell explicit mappings from name guesses.
+    """
     if not net:
-        return None
+        return None, ""
     rails = cfg.get("rails") or {}
     if net in rails:
         try:
-            return float(rails[net])
+            return float(rails[net]), "config rails"
         except (TypeError, ValueError):
-            return None
+            return None, ""
     upper = net.strip().upper().replace(" ", "")
     if upper in {"GND", "AGND", "DGND", "VSS", "0V", "0"}:
-        return 0.0
+        return 0.0, "ground alias"
     for pattern in cfg.get("rail_name_patterns") or []:
         match = re.match(pattern, upper)
         if not match:
             continue
         groups = match.groups()
         if len(groups) == 2:
-            return float(f"{groups[0]}.{groups[1]}")
-        return float(groups[0])
-    return None
+            return float(f"{groups[0]}.{groups[1]}"), "rail name"
+        return float(groups[0]), "rail name"
+    return None, ""
+
+
+def parse_rail_voltage(net: str | None, cfg: dict[str, Any]) -> float | None:
+    return rail_voltage(net, cfg)[0]
 
 
 def classify(ratio: float, cfg: dict[str, Any], limit_class: str = "absolute") -> str:
@@ -131,7 +158,7 @@ def _finding(
     limit_class: str = "absolute",
 ) -> dict[str, Any]:
     return {
-        "id": f"{rule}:{comp.designator}",
+        "id": f"{rule}:{comp.component_id}",
         "rule": rule,
         "rule_label": RULE_LABEL[rule],
         "designator": comp.designator,
@@ -159,25 +186,33 @@ def _finding(
     }
 
 
-def _pin_voltages(comp: Component, cfg: dict[str, Any]) -> tuple[dict[str, float], list[str], int]:
+def _pin_voltages(
+    comp: Component, cfg: dict[str, Any]
+) -> tuple[dict[str, float], list[str], int, dict[str, str]]:
     known: dict[str, float] = {}
+    sources: dict[str, str] = {}
     unknown: list[str] = []
     connected = 0
     for number, net in comp.pins.items():
         if not net or net == "<unconnected>":
             continue
         connected += 1
-        voltage = parse_rail_voltage(net, cfg)
+        voltage, source = rail_voltage(net, cfg)
         if voltage is None:
             unknown.append(f"pin {number} net {net}")
         else:
             known[number] = voltage
-    return known, unknown, connected
+            sources[number] = source
+    return known, unknown, connected, sources
 
 
 def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
-    known, unknown, connected = _pin_voltages(comp, cfg)
+    known, unknown, connected, sources = _pin_voltages(comp, cfg)
     pins = {comp.pins[k] or k: v for k, v in known.items()}
+    rail_sources = {
+        comp.pins[k] or k: sources[k] for k in known if k in sources
+    }
+    mode = "differential" if comp.kind in TWO_TERMINAL_KINDS else "to_ground"
     if unknown:
         return StressResult(
             None,
@@ -186,6 +221,8 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
             "；".join(unknown) + " 未配置 rail 电压",
             pins,
             unknown,
+            rail_sources,
+            mode,
         )
     if len(known) < 2:
         return StressResult(
@@ -194,22 +231,65 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
             "insufficient_pins",
             f"已连接 {connected} 个引脚，其中仅 {len(known)} 个可解析电压；至少需要两个",
             pins,
+            rail_sources=rail_sources,
+            stress_mode=mode,
         )
+
     values = list(known.values())
-    stress = max(values) - min(values)
+    nets = [comp.pins[k] or k for k in known]
+    distinct_nets = len(set(nets))
+    distinct_potentials = len({round(v, 9) for v in values if v != 0})
     detail = ", ".join(f"{net}={_fmt_v(v)}" for net, v in pins.items())
-    return StressResult(stress, detail, pins=pins)
+
+    if distinct_nets < 2:
+        return StressResult(
+            None,
+            detail,
+            "zero_voltage_differential",
+            f"所有已连接引脚都在同一网络 {nets[0]}；无法据此确定器件承受的电压",
+            pins,
+            rail_sources=rail_sources,
+            stress_mode=mode,
+            distinct_potentials=distinct_potentials,
+        )
+
+    differential = max(values) - min(values)
+    if mode == "differential" and differential == 0:
+        return StressResult(
+            None,
+            detail,
+            "zero_voltage_differential",
+            "不同网络的声明电压相同，电位差为 0；若该器件是串联元件，"
+            "需要工作电流或实际压降才能判定",
+            pins,
+            rail_sources=rail_sources,
+            stress_mode=mode,
+            distinct_potentials=distinct_potentials,
+        )
+
+    stress = differential if mode == "differential" else max(abs(v) for v in values)
+    if stress == 0:
+        return StressResult(
+            None,
+            detail,
+            "zero_voltage_differential",
+            "所有已连接引脚的声明电压均为 0；无法确定器件是否真的无应力",
+            pins,
+            rail_sources=rail_sources,
+            stress_mode=mode,
+            distinct_potentials=distinct_potentials,
+        )
+    return StressResult(
+        stress,
+        detail,
+        pins=pins,
+        rail_sources=rail_sources,
+        stress_mode=mode,
+        distinct_potentials=distinct_potentials,
+    )
 
 
 def _current_stress(comp: Component, stress: StressResult) -> tuple[float | None, str, str, str]:
-    if stress.value is not None and comp.resistance_ohm:
-        current = stress.value / comp.resistance_ohm
-        return (
-            current,
-            f"I = U/R = {_fmt_v(stress.value)} / {comp.resistance_ohm:g} Ω",
-            "",
-            "",
-        )
     if comp.current_estimate_a is not None:
         return (
             comp.current_estimate_a,
@@ -219,11 +299,26 @@ def _current_stress(comp: Component, stress: StressResult) -> tuple[float | None
         )
     if stress.value is None:
         return None, stress.detail, stress.reason, stress.reason_text
+    if comp.resistance_ohm is None:
+        return (
+            None,
+            "无法由网络电压推算该器件电流",
+            "current_stress_unavailable",
+            f"{comp.kind} 器件无电阻值且未配置 current_estimates",
+        )
+    if comp.resistance_ohm <= 0:
+        return (
+            None,
+            "电阻值为 0 或无效，无法由 U/R 推算电流",
+            "zero_resistance",
+            f"配置电阻值 {comp.resistance_ohm:g} Ω，不能作为电流推算的分母",
+        )
+    current = stress.value / comp.resistance_ohm
     return (
-        None,
-        "无法由网络电压推算该器件电流",
-        "current_stress_unavailable",
-        f"{comp.kind} 器件无电阻值且未配置 current_estimates",
+        current,
+        f"I = U/R = {_fmt_v(stress.value)} / {comp.resistance_ohm:g} Ω",
+        "",
+        "",
     )
 
 
@@ -283,29 +378,56 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
             else:
                 ratio = stress.value / comp.voltage_limit_v
                 severity = classify(ratio, cfg, limit_class)
-                findings.append(
-                    _finding(
-                        "voltage",
-                        comp,
-                        "最大额定电压",
-                        _fmt_v(stress.value),
-                        stress.detail,
-                        _fmt_v(comp.voltage_limit_v),
-                        comp.voltage_limit_source,
-                        ratio,
-                        severity,
-                        f"施加电压 {_fmt_v(stress.value)} / 额定 {_fmt_v(comp.voltage_limit_v)} = {_fmt_ratio(ratio)}，{threshold_text}",
-                        _suggestion(
+                if (
+                    stress.stress_mode == "to_ground"
+                    and stress.distinct_potentials > 1
+                    and ratio > 1.0
+                ):
+                    findings.append(
+                        _finding(
                             "voltage",
-                            severity,
-                            "耐压",
-                            stress.value,
-                            1.0 if limit_class == "operating" else critical_at,
-                        ),
-                        inputs=stress.inputs,
-                        limit_class=limit_class,
+                            comp,
+                            "最大额定电压",
+                            _fmt_v(stress.value),
+                            stress.detail,
+                            _fmt_v(comp.voltage_limit_v),
+                            comp.voltage_limit_source,
+                            None,
+                            "unknown",
+                            f"器件存在 {stress.distinct_potentials} 个不同电位，"
+                            f"最高 {_fmt_v(stress.value)} 超过单一额定值 {_fmt_v(comp.voltage_limit_v)}；"
+                            "无法确认该额定值适用于哪个引脚，不能据此判违规。",
+                            "按引脚分别提供额定值，或确认最高电位引脚对应的手册限值后复核。",
+                            unknown_reason="multi_rail_ambiguous",
+                            inputs=stress.inputs,
+                            limit_class=limit_class,
+                        )
                     )
-                )
+                else:
+                    findings.append(
+                        _finding(
+                            "voltage",
+                            comp,
+                            "最大额定电压",
+                            _fmt_v(stress.value),
+                            stress.detail,
+                            _fmt_v(comp.voltage_limit_v),
+                            comp.voltage_limit_source,
+                            ratio,
+                            severity,
+                            f"施加电压 {_fmt_v(stress.value)} / 额定 {_fmt_v(comp.voltage_limit_v)} = {_fmt_ratio(ratio)}，"
+                            f"{threshold_text}；应力模式 {stress.stress_mode}",
+                            _suggestion(
+                                "voltage",
+                                severity,
+                                "耐压",
+                                stress.value,
+                                1.0 if limit_class == "operating" else critical_at,
+                            ),
+                            inputs=stress.inputs,
+                            limit_class=limit_class,
+                        )
+                    )
 
         # ---- power derating (resistors only) ----------------------------------
         if checks.get("power", True) and comp.kind == "resistor":
@@ -327,11 +449,13 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                         inputs=stress.inputs,
                     )
                 )
-            elif stress.value is None or comp.resistance_ohm is None:
-                if stress.value is None:
-                    reason, reason_text = stress.reason, stress.reason_text
-                else:
-                    reason, reason_text = "missing_resistance", "电阻值无法解析"
+            elif comp.resistance_ohm is None or comp.resistance_ohm <= 0:
+                reason = "missing_resistance" if comp.resistance_ohm is None else "zero_resistance"
+                reason_text = (
+                    "电阻值无法解析"
+                    if comp.resistance_ohm is None
+                    else f"电阻值为 {comp.resistance_ohm:g} Ω，不能作为功率计算的分母"
+                )
                 findings.append(
                     _finding(
                         "power",
@@ -344,8 +468,26 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                         None,
                         "unknown",
                         reason_text,
-                        "补充网络电压映射或电阻值后复核。",
+                        "补充可解析且大于 0 的电阻值后复核。",
                         unknown_reason=reason,
+                        inputs={**stress.inputs, "resistance_ohm": comp.resistance_ohm},
+                    )
+                )
+            elif stress.value is None:
+                findings.append(
+                    _finding(
+                        "power",
+                        comp,
+                        "额定功率",
+                        "无法判定",
+                        stress.reason_text,
+                        _fmt_w(comp.power_limit_w),
+                        comp.power_limit_source,
+                        None,
+                        "unknown",
+                        stress.reason_text,
+                        "补充网络电压映射或确认串联元件的实际压降后复核。",
+                        unknown_reason=stress.reason,
                         inputs={**stress.inputs, "resistance_ohm": comp.resistance_ohm},
                     )
                 )
@@ -440,5 +582,13 @@ def summarize(findings: list[dict[str, Any]]) -> dict[str, Any]:
         "total": len(findings),
         "by_severity": by_severity,
         "by_rule": by_rule,
-        "verdict": "fail" if by_severity["violation"] else ("warn" if by_severity["critical"] or by_severity["unknown"] else "pass"),
+        "verdict": (
+            "fail"
+            if by_severity["violation"]
+            else (
+                "warn"
+                if by_severity["critical"]
+                else ("incomplete" if by_severity["unknown"] else "pass")
+            )
+        ),
     }

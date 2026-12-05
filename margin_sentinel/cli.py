@@ -43,6 +43,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         report_name=args.report_name,
         rewrite_suggestions=args.rewrite_suggestions,
         rail_overrides=_parse_rails(args.rail),
+        redact=args.redact,
     )
     report = result["report"]
     summary = report["summary"]
@@ -64,7 +65,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         return 1
     if fail_on == "critical" and (summary["by_severity"]["violation"] or summary["by_severity"]["critical"]):
         return 1
-    if fail_on == "unknown" and summary["by_severity"]["unknown"]:
+    if fail_on in ("unknown", "incomplete") and summary["by_severity"]["unknown"]:
         return 1
     return 0
 
@@ -113,6 +114,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="let the adapter rewrite remediation text for non-pass findings",
     )
+    scan.add_argument(
+        "--redact",
+        action="store_true",
+        help="omit component table, net map, unmapped nets and config rail mappings (for projects that forbid reprinting)",
+    )
     scan.add_argument("--eda-user", default="user", help="OS user that runs lceda-pro (default: user)")
     scan.add_argument("--display", default=":1", help="X display for the headless editor (default: :1)")
     scan.add_argument("--work-root", help="directory for temporary project copies")
@@ -121,8 +127,12 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument(
         "--fail-on",
         default="never",
-        choices=["never", "violation", "critical", "unknown"],
-        help="exit code policy for CI (default: never)",
+        choices=["never", "violation", "critical", "unknown", "incomplete"],
+        help=(
+            "exit code policy (default: never). violation: any violation; critical: violation or critical; "
+            "unknown/incomplete: any unknown item. Note that incomplete designs are common when library "
+            "ratings are missing, so unknown is intentionally opt-in."
+        ),
     )
     scan.set_defaults(func=_cmd_scan)
 

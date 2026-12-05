@@ -68,4 +68,5 @@ python3 -m margin_sentinel.cli scan \
   --config "$ROOT/configs/eda-pager.json" \
   --out "$ROOT/real-cases/eda-pager/reports" \
   --report-name eda-pager-mapped \
-  --work-root /home/user/margin-work
+  --work-root /home/user/margin-work \
+  --redact

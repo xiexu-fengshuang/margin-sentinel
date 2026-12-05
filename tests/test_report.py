@@ -15,7 +15,7 @@ CFG = {
 }
 
 
-def _report():
+def _report(redact: bool = False):
     raw = {
         "cid-r1": {
             "props": {
@@ -40,11 +40,12 @@ def _report():
         pages=pages,
         components=components,
         findings=findings,
-        cfg={"name": "test", "severity": CFG["severity"]},
+        cfg=CFG,
         eda_version="JLCEDA Pro test",
         llm_meta={"mode": "none", "extractions": [], "request_file": None},
         warnings=[],
         net_index={"GND": [], "VIN_48V": []},
+        redact=redact,
     )
 
 
@@ -88,3 +89,24 @@ def test_json_roundtrip_keeps_findings_and_sources(tmp_path):
     assert all(f.get("unknown_reason") for f in unknown)
     assert any(f["inputs"].get("unmapped_nets") for f in unknown)
     assert loaded["diagnostics"]["unknown_reasons"]
+
+
+def test_redacted_report_keeps_findings_but_drops_component_and_net_maps():
+    report = _report(redact=True)
+    assert report["components"] == []
+    assert report["nets"] == {}
+    assert report["redaction"]["components_omitted"] == 2
+    assert report["redaction"]["nets_omitted"] == 2
+    assert report["redaction"]["rails_omitted"] == 1
+    assert report["project"]["path"] == "（已脱敏）"
+    assert report["config"]["rails"] == {}
+    assert report["config"]["part_ratings"] == {}
+    assert report["config"]["current_estimates"] == {}
+    assert report["summary"]["total"] == 4
+    assert all("pins" not in f["inputs"] for f in report["findings"])
+    text = json.dumps(report, ensure_ascii=False)
+    assert "VIN_48V" not in text
+    assert "$1N5" not in text
+    markdown = render_markdown(report)
+    assert "已脱敏" in markdown
+    assert "VIN_48V" not in markdown

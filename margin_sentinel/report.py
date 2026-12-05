@@ -16,7 +16,17 @@ UNKNOWN_REMEDIATION = {
     "rail_unmapped": "用 `--rail NET=VOLT` 或配置 `rails` 映射网络；`$1Nx` 自动网络名需按原理图确定电压上限。",
     "insufficient_pins": "检查网表引脚连接；至少需要两个已连接且可解析的引脚。",
     "missing_resistance": "检查器件 Value 是否为可解析的电阻值。",
+    "zero_resistance": "0Ω/0 值电阻不能做 U²/R 或 U/R 计算；请按实际工作电流或压降人工确认。",
+    "zero_voltage_differential": "确认器件是否真的无电位差；若是串联元件，请提供工作电流或实际压降，不要用上游轨电压代替测量。",
+    "multi_rail_ambiguous": "按引脚提供各自的手册限值，或确认最高电位引脚对应的额定值后复核。",
     "current_stress_unavailable": "在配置 `current_estimates` 中按位号提供工作电流，或补充可解析电阻值。",
+}
+
+VERDICT_LABEL = {
+    "fail": "不通过",
+    "warn": "需复核",
+    "incomplete": "数据不全",
+    "pass": "通过",
 }
 
 
@@ -72,6 +82,21 @@ def _diagnostics(findings: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _redact_finding(item: dict[str, Any]) -> dict[str, Any]:
+    clean = dict(item)
+    inputs = dict(clean.get("inputs") or {})
+    for key in ("pins", "unmapped_nets", "rail_sources"):
+        inputs.pop(key, None)
+    clean["inputs"] = inputs
+    if clean.get("measured_source"):
+        clean["measured_source"] = "（输入网络明细已脱敏）"
+    if clean.get("basis"):
+        clean["basis"] = str(clean["basis"]).split("；应力模式")[0]
+    if clean.get("unknown_reason") == "rail_unmapped":
+        clean["basis"] = "存在未映射电压的网络（网络名已脱敏）"
+    return clean
+
+
 def build_report(
     project_path: Path,
     project_meta: dict[str, Any],
@@ -83,13 +108,15 @@ def build_report(
     llm_meta: dict[str, Any],
     warnings: list[str],
     net_index: dict[str, list[dict[str, str]]],
+    redact: bool = False,
 ) -> dict[str, Any]:
     summary = summarize(findings)
-    return {
-        "schema_version": "1.0",
+    component_list = [comp.to_dict() for comp in components.values()]
+    report = {
+        "schema_version": "1.1",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "project": {
-            "path": str(project_path),
+            "path": "（已脱敏）" if redact else str(project_path),
             "name": project_meta.get("friendlyName") or project_path.stem,
             "boards": project_meta.get("boards", []),
             "pages": [
@@ -102,15 +129,28 @@ def build_report(
             ],
         },
         "eda": {"version": eda_version},
-        "config": cfg,
+        "config": (
+            {**cfg, "rails": {}, "part_ratings": {}, "current_estimates": {}}
+            if redact
+            else cfg
+        ),
         "llm": llm_meta,
         "summary": summary,
         "diagnostics": _diagnostics(findings),
-        "components": [comp.to_dict() for comp in components.values()],
-        "nets": {name: pins for name, pins in sorted(net_index.items())},
-        "findings": findings,
+        "components": [] if redact else component_list,
+        "nets": {} if redact else {name: pins for name, pins in sorted(net_index.items())},
+        "findings": [_redact_finding(item) for item in findings] if redact else findings,
         "warnings": warnings,
     }
+    if redact:
+        report["diagnostics"]["unmapped_nets"] = {}
+        report["redaction"] = {
+            "components_omitted": len(component_list),
+            "nets_omitted": len(net_index),
+            "rails_omitted": len((cfg.get("rails") or {})),
+            "note": "上游工程禁止转载：只保留结论、统计与 findings，省略完整器件表、网络引脚、未映射网络清单和配置中的 rail 映射。",
+        }
+    return report
 
 
 def write_json(report: dict[str, Any], path: Path) -> None:
@@ -155,10 +195,17 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "## 结论",
         "",
-        f"**{'不通过' if summary['verdict'] == 'fail' else ('需复核' if summary['verdict'] == 'warn' else '通过')}**："
+        f"**{VERDICT_LABEL.get(summary['verdict'], summary['verdict'])}**："
         f"违规 {sev['violation']} 项，临界 {sev['critical']} 项，待确认 {sev['unknown']} 项，通过 {sev['pass']} 项（共 {summary['total']} 项）。",
         "",
     ]
+    if report.get("redaction"):
+        lines += [
+            f"> 已脱敏：省略 {report['redaction']['components_omitted']} 个器件明细、"
+            f"{report['redaction']['nets_omitted']} 个网络的完整引脚连接和 "
+            f"{report['redaction'].get('rails_omitted', 0)} 条 rail 映射，仅保留结论与 findings。",
+            "",
+        ]
     if project.get("pages"):
         lines.append("已审查页面：" + "、".join(
             f"{p['board']}/{p['page']}" + ("（跳过：" + p["skipped"] + "）" if p.get("skipped") else "")
@@ -176,8 +223,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "| 规则 | 计算式 | 判定阈值 |",
         "| --- | --- | --- |",
-        f"| 耐压裕量 | \\|最高引脚电压 − 最低引脚电压\\| / 最大额定电压 | 绝对最大值：临界 {report['config']['severity']['critical_at'] * 100:.0f}%，违规 100%；工作上限：>100% 违规 |",
-        "| 功率裕量 | U² / R / 额定功率（仅电阻） | 临界 80%，违规 100% |",
+        f"| 耐压裕量 | 两脚无源件：\\|最高引脚电压 − 最低引脚电压\\|；多脚器件：\\|最高引脚对地电压\\|；再除以最大额定电压 | 绝对最大值：临界 {report['config']['severity']['critical_at'] * 100:.0f}%，违规 100%；工作上限：>100% 违规；电位差为 0 或多电源域超出单一限值时判待确认 |",
+        "| 功率裕量 | U² / R / 额定功率（仅电阻；R 必须大于 0） | 临界 80%，违规 100% |",
         "| 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 80%，违规 100% |",
         "",
     ]
@@ -263,10 +310,12 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines += [
         "## 说明与限制",
         "",
-        "- 网络电压来自 `rails` 显式映射、`--rail` 或网络名解析（如 `VCC_5V`、`+3.9V`）；未映射网络按“无法判定”处理。",
+        "- 网络电压来自 `rails` 显式映射、`--rail` 或网络名解析（如 `VCC_5V`、`+3.9V`）；这些是声明的电压上限，不是实测值。未映射网络按“无法判定”处理。",
+        "- 两脚无源件按引脚间电位差计算；多脚器件按最高引脚对地电压计算。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。",
         "- 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Overload Voltage (Max)`、MOSFET `Vdss`、电感 `Rated Current` 等）。",
         "- 绝对最大值按 80% 降额；`Voltage - Supply` 等工作上限只检查是否超出 100%，避免把 3.3V 供电的 3.6V 上限误报为临界。",
-        "- 功率按 `P = U²/R` 估算，仅对可解析阻值的电阻执行；电流按 `I = U/R` 或 `current_estimates` 估算。",
+        "- 功率按 `P = U²/R` 估算，仅对可解析且大于 0 的阻值执行；电流按 `I = U/R` 或 `current_estimates` 估算。0Ω 电阻判“待确认”。",
+        "- 多电源域器件只有一个额定值时，若最高电位超过该值且存在多个不同电位，判“待确认”而不是违规；需要按引脚提供限值。",
         "- 网表/BOM 由 lceda-pro headless 导出；导出仅对已打开并激活的页面有效。",
         "- 本报告是规则计算结果，不替代器件手册与工程评审；待确认项必须人工复核。",
         "",
@@ -277,9 +326,3 @@ def render_markdown(report: dict[str, Any]) -> str:
 def write_markdown(report: dict[str, Any], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_markdown(report), encoding="utf-8")
-
-
-def report_paths(out_dir: Path, project_name: str) -> tuple[Path, Path]:
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    base = f"{project_name}-{stamp}"
-    return out_dir / f"{base}.json", out_dir / f"{base}.md"

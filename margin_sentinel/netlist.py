@@ -24,6 +24,15 @@ def read_netlist(path: Path) -> dict[str, Any]:
 def _decode_csv_bytes(raw: bytes) -> str:
     if raw.startswith(b"\xff\xfe") or raw.startswith(b"\xfe\xff"):
         return raw.decode("utf-16")
+    # BOM-less UTF-16 is common when a script rewrites an exported BOM. A NUL
+    # byte is not valid in a tab-delimited CSV, so use it to detect wide text
+    # before trying the single-byte fallbacks (gb18030 otherwise accepts the
+    # NULs and silently produces an empty/garbled table).
+    if b"\x00" in raw:
+        even_nuls = raw[0::2].count(0)
+        odd_nuls = raw[1::2].count(0)
+        encoding = "utf-16-be" if even_nuls > odd_nuls else "utf-16-le"
+        return raw.decode(encoding)
     for encoding in ("utf-8-sig", "utf-8", "gb18030"):
         try:
             return raw.decode(encoding)
@@ -52,27 +61,47 @@ def merge_netlists(netlists: list[dict[str, Any]]) -> tuple[dict[str, Any], list
     """Merge per-page netlists into one component map.
 
     Returns (merged_components, warnings). Net names are kept as-is; identical
-    names from different pages are treated as the same net.
+    names from different pages are treated as the same net. A component that
+    appears on several pages has its pin map merged instead of being dropped,
+    so a multi-page part does not lose pins.
     """
     components: dict[str, Any] = {}
     warnings: list[str] = []
     for netlist in netlists:
         for cid, comp in netlist.get("components", {}).items():
-            if cid in components:
-                warnings.append(f"duplicate component id {cid} across pages; keeping first")
+            if cid not in components:
+                components[cid] = comp
                 continue
-            components[cid] = comp
+            warnings.append(f"duplicate component id {cid} across pages; merging pins and keeping first properties")
+            existing = components[cid]
+            existing.setdefault("props", {})
+            for key, value in (comp.get("props") or {}).items():
+                existing["props"].setdefault(key, value)
+            pins = existing.setdefault("pinInfoMap", {})
+            for number, pin in (comp.get("pinInfoMap") or {}).items():
+                pins.setdefault(str(number), pin)
     return {"components": components}, warnings
 
 
-def merge_boms(boms: list[list[dict[str, str]]]) -> list[dict[str, str]]:
-    """Merge BOM rows from multiple pages, de-duplicating by designator."""
+def merge_boms(
+    boms: list[list[dict[str, str]]], warnings: list[str] | None = None
+) -> list[dict[str, str]]:
+    """Merge BOM rows from multiple pages, de-duplicating by designator.
+
+    The first row wins, matching :func:`normalize_components`; conflicting
+    later rows are reported instead of silently replacing an earlier one.
+    """
     merged: dict[str, dict[str, str]] = {}
     for rows in boms:
         for row in rows:
             key = row.get("Designator", "")
-            if key and key not in merged:
-                merged[key] = row
+            if not key:
+                continue
+            if key in merged:
+                if warnings is not None and merged[key] != row:
+                    warnings.append(f"duplicate BOM designator {key}; keeping first row")
+                continue
+            merged[key] = row
     return list(merged.values())
 
 

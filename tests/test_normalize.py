@@ -4,11 +4,13 @@ import pytest
 
 from margin_sentinel.normalize import (
     Component,
+    RatingInputError,
     lookup_prop,
     normalize_components,
     parse_capacitance,
     parse_current,
     parse_inductance,
+    parse_positive_rating,
     parse_power,
     parse_resistance,
     parse_tolerance,
@@ -222,3 +224,54 @@ def test_current_estimates_fill_missing_stress_input():
     assert comp.current_limit_a == 2.8
     assert comp.current_estimate_a == 1.5
     assert comp.current_estimate_source == "config current_estimates"
+
+
+@pytest.mark.parametrize(
+    ("value", "field", "expected"),
+    [
+        (None, "voltage_max_v", None),
+        (6, "voltage_max_v", 6.0),
+        ("6", "voltage_max_v", 6.0),
+        ("6 V", "voltage_max_v", 6.0),
+        ("100mW", "power_w", 0.1),
+        ("2A", "current_rating_a", 2.0),
+    ],
+)
+def test_parse_positive_rating_accepts_numbers_and_units(value, field, expected):
+    assert parse_positive_rating(value, field, "U1") == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "field"),
+    [
+        (-5.0, "voltage_max_v"),
+        (0, "voltage_max_v"),
+        ("abc", "voltage_max_v"),
+        (float("nan"), "power_w"),
+        (True, "current_rating_a"),
+    ],
+)
+def test_parse_positive_rating_rejects_invalid_input_with_structured_error(value, field):
+    with pytest.raises(RatingInputError) as excinfo:
+        parse_positive_rating(value, field, "U1")
+    assert field in str(excinfo.value)
+    assert "大于 0" in str(excinfo.value)
+
+
+def test_invalid_part_rating_in_config_is_rejected(tmp_path):
+    from margin_sentinel.config import load_config
+
+    path = tmp_path / "bad.json"
+    path.write_text('{"part_ratings": {"C1": {"voltage_max_v": -5}}}', encoding="utf-8")
+    with pytest.raises(ValueError, match="greater than 0"):
+        load_config(path)
+
+
+def test_invalid_model_rating_is_not_applied():
+    from margin_sentinel.pipeline import _apply_extraction
+
+    comp = Component(component_id="u1", designator="U1", supplier_part="C1")
+    with pytest.raises(RatingInputError):
+        _apply_extraction(comp, {"voltage_max_v": "6 V", "power_w": "oops"})
+    assert comp.voltage_limit_v is None
+    assert comp.power_limit_w is None

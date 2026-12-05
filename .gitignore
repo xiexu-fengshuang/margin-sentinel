@@ -10,3 +10,4 @@ real-cases/downloads/
 real-cases/*/*.eprj3/
 docs/host-run/*.pdf
 docs/host-run/*_datasheet.txt
+demo/out/

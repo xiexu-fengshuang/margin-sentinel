@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ class ExportResult:
     project: dict[str, Any]
     pages: list[dict[str, Any]]
     out_dir: Path
+    warnings: list[str] = field(default_factory=list)
 
 
 def _chown_tree(path: Path, uid: int, gid: int) -> None:
@@ -112,11 +114,16 @@ class EdaClient:
         if self._version is not None:
             return self._version
         proc = self._run(["--help"], timeout=90)
-        for line in proc.stdout.splitlines():
-            line = line.strip()
-            if line:
-                self._version = line
-                break
+        text = "\n".join(part for part in (proc.stdout, proc.stderr) if part)
+        match = re.search(r"\b\d+\.\d+\.\d+(?:[.\w-]+\w)?\b", text)
+        if match:
+            self._version = match.group(0)
+        else:
+            for line in text.splitlines():
+                line = line.strip()
+                if line:
+                    self._version = line
+                    break
         if not self._version:
             raise EdaError("could not read version from --help")
         return self._version
@@ -132,11 +139,13 @@ class EdaClient:
         )
         return str(value["sessionId"])
 
-    def close_session(self, session_id: str) -> None:
+    def close_session(self, session_id: str) -> str | None:
+        """Close an editor session; return an error string instead of hiding it."""
         try:
             self._call(["session", "close", "--session", session_id, "--destroy"], timeout=60)
-        except EdaError:
-            pass
+        except EdaError as exc:
+            return str(exc)
+        return None
 
     def invoke(self, session_id: str, code_file: Path, args: dict[str, Any], timeout_s: int = 300) -> Any:
         return self._call(
@@ -156,12 +165,15 @@ class EdaClient:
 
     # -- high level --------------------------------------------------------
     def export_project(self, project_path: Path, out_dir: Path) -> ExportResult:
+        warnings: list[str] = []
         session_id = self.open_project(project_path)
         try:
             js = Path(__file__).parent / "js" / "export.js"
             value = self.invoke(session_id, js, {"outDir": str(out_dir)})
         finally:
-            self.close_session(session_id)
+            close_error = self.close_session(session_id)
+            if close_error:
+                warnings.append(f"editor session {session_id} close failed: {close_error}")
 
         pages = []
         for page in value.get("boards", []):
@@ -177,7 +189,7 @@ class EdaClient:
                 pages.append(page)
                 continue
             pages.append(page)
-        return ExportResult(project=value.get("project", {}), pages=pages, out_dir=out_dir)
+        return ExportResult(project=value.get("project", {}), pages=pages, out_dir=out_dir, warnings=warnings)
 
 
 def prepare_workdir(project: Path, work_root: Path | None = None) -> tuple[Path, Path]:

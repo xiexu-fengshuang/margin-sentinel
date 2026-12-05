@@ -218,3 +218,109 @@ def test_current_stress_unavailable_and_estimate():
     finding = [f for f in evaluate({"cid": inductor}, CFG) if f["rule"] == "current"][0]
     assert finding["severity"] == "violation"
     assert finding["ratio"] == pytest.approx(2.9 / 2.8, rel=1e-3)
+
+
+def test_same_net_two_pins_are_unknown_not_zero_stress():
+    comp = make_comp(
+        designator="R1",
+        value="1kΩ",
+        kind="resistor",
+        resistance_ohm=1000.0,
+        voltage_limit_v=50.0,
+        power_limit_w=0.1,
+        pins={"1": "VCC_5V", "2": "VCC_5V"},
+    )
+    findings = evaluate({"r1": comp}, CFG)
+    assert {f["rule"] for f in findings} == {"voltage", "power"}
+    assert all(f["severity"] == "unknown" for f in findings)
+    assert all(f["unknown_reason"] == "zero_voltage_differential" for f in findings)
+    assert all(f["ratio"] is None for f in findings)
+    assert "同一网络" in findings[0]["basis"]
+
+
+def test_different_nets_at_same_declared_voltage_are_unknown():
+    comp = make_comp(
+        designator="R2",
+        value="10kΩ",
+        kind="resistor",
+        resistance_ohm=10000.0,
+        voltage_limit_v=50.0,
+        power_limit_w=0.1,
+        pins={"1": "MCU_RST", "2": "3V3"},
+    )
+    cfg = dict(CFG)
+    cfg["rails"] = {"MCU_RST": 3.3}
+    findings = evaluate({"r2": comp}, cfg)
+    assert all(f["severity"] == "unknown" for f in findings)
+    assert all(f["unknown_reason"] == "zero_voltage_differential" for f in findings)
+    assert "不同网络的声明电压相同" in findings[0]["basis"]
+
+
+def test_zero_ohm_resistor_is_unknown_and_never_divides_by_zero():
+    comp = make_comp(
+        designator="R5",
+        value="0Ω",
+        kind="resistor",
+        resistance_ohm=0.0,
+        voltage_limit_v=50.0,
+        power_limit_w=0.1,
+        current_limit_a=2.0,
+        pins={"1": "GND", "2": "VCC_5V"},
+    )
+    findings = evaluate({"r5": comp}, CFG)
+    power = [f for f in findings if f["rule"] == "power"][0]
+    current = [f for f in findings if f["rule"] == "current"][0]
+    assert power["severity"] == "unknown"
+    assert power["unknown_reason"] == "zero_resistance"
+    assert current["severity"] == "unknown"
+    assert current["unknown_reason"] == "zero_resistance"
+
+
+def test_current_estimate_takes_precedence_over_zero_ohm():
+    comp = make_comp(
+        designator="R6",
+        value="0Ω",
+        kind="resistor",
+        resistance_ohm=0.0,
+        voltage_limit_v=50.0,
+        power_limit_w=0.1,
+        current_limit_a=2.0,
+        current_estimate_a=2.5,
+        current_estimate_source="config current_estimates",
+        pins={"1": "GND", "2": "VCC_5V"},
+    )
+    current = [f for f in evaluate({"r6": comp}, CFG) if f["rule"] == "current"][0]
+    assert current["severity"] == "violation"
+    assert current["ratio"] == pytest.approx(1.25)
+
+
+def test_multi_rail_ic_over_single_limit_is_unknown_not_violation():
+    comp = make_comp(
+        designator="U9",
+        component_id="u9",
+        kind="ic",
+        voltage_limit_v=3.6,
+        pins={"1": "VCC_5V", "2": "GND", "3": "3V3"},
+    )
+    finding = [f for f in evaluate({"u9": comp}, CFG) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "multi_rail_ambiguous"
+    assert finding["inputs"]["distinct_potentials"] == 2
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
+def test_finding_id_uses_component_id_not_designator():
+    a = make_comp(designator="R1", component_id="board-a-r1", pins={"1": "GND", "2": "VCC_5V"}, voltage_limit_v=50.0)
+    b = make_comp(designator="R1", component_id="board-b-r1", pins={"1": "GND", "2": "VCC_5V"}, voltage_limit_v=50.0)
+    ids = {f["id"] for f in evaluate({"a": a, "b": b}, CFG)}
+    assert ids == {"voltage:board-a-r1", "voltage:board-b-r1"}
+
+
+def test_verdict_distinguishes_incomplete_from_warn():
+    unknown = make_comp(designator="R7", pins={"1": "GND", "2": "SENSE"})
+    assert summarize(evaluate({"r7": unknown}, CFG))["verdict"] == "incomplete"
+
+    critical = make_comp(
+        designator="C1", pins={"1": "GND", "2": "VIN_40V"}, voltage_limit_v=50.0
+    )
+    assert summarize(evaluate({"cid": critical}, CFG))["verdict"] == "warn"

@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.0",
-  "generated_at": "2026-12-05T04:08:22+00:00",
+  "schema_version": "1.1",
+  "generated_at": "2026-12-05T05:19:29+00:00",
   "project": {
-    "path": "/data/shared/oshw-margin-agent/real-cases/eda-pager/EDA-Pager.eprj3",
+    "path": "（已脱敏）",
     "name": "EDA-Pager",
     "boards": [
       "Board1"
@@ -16,7 +16,7 @@
     ]
   },
   "eda": {
-    "version": "JLCEDA Pro 4.1.126.e878aa07"
+    "version": "4.1.126.e878aa07"
   },
   "config": {
     "name": "default",
@@ -29,18 +29,14 @@
       "power": true,
       "current": true
     },
-    "rails": {
-      "GND": 0.0,
-      "VCC_5V": 5.0,
-      "VIN_40V": 40.0,
-      "VIN_48V": 48.0
-    },
+    "rails": {},
     "part_ratings": {},
     "current_estimates": {}
   },
   "llm": {
     "mode": "none",
     "extractions": [],
+    "errors": [],
     "request_file": null
   },
   "summary": {
@@ -71,7 +67,7 @@
         "unknown": 18
       }
     },
-    "verdict": "warn"
+    "verdict": "incomplete"
   },
   "diagnostics": {
     "unknown_reasons": {
@@ -150,3718 +146,13 @@
       "absolute": 82,
       "operating": 13
     },
-    "unmapped_nets": {
-      "$1N138": {
-        "net": "$1N138",
-        "count": 4,
-        "designators": [
-          "R14",
-          "USB2"
-        ]
-      },
-      "$1N140": {
-        "net": "$1N140",
-        "count": 4,
-        "designators": [
-          "R13",
-          "USB2"
-        ]
-      },
-      "$1N167": {
-        "net": "$1N167",
-        "count": 3,
-        "designators": [
-          "R17",
-          "U3"
-        ]
-      },
-      "$1N17": {
-        "net": "$1N17",
-        "count": 6,
-        "designators": [
-          "C3",
-          "R3",
-          "R4",
-          "U4"
-        ]
-      },
-      "$1N19": {
-        "net": "$1N19",
-        "count": 4,
-        "designators": [
-          "C4",
-          "L1",
-          "U4"
-        ]
-      },
-      "$1N20": {
-        "net": "$1N20",
-        "count": 2,
-        "designators": [
-          "C4",
-          "U4"
-        ]
-      },
-      "$1N22": {
-        "net": "$1N22",
-        "count": 3,
-        "designators": [
-          "R2",
-          "U4"
-        ]
-      },
-      "$1N32": {
-        "net": "$1N32",
-        "count": 6,
-        "designators": [
-          "PW1",
-          "R7"
-        ]
-      },
-      "$1N33": {
-        "net": "$1N33",
-        "count": 5,
-        "designators": [
-          "1",
-          "2",
-          "3",
-          "4",
-          "U6"
-        ]
-      },
-      "$1N34": {
-        "net": "$1N34",
-        "count": 3,
-        "designators": [
-          "3",
-          "4",
-          "U6"
-        ]
-      },
-      "$1N35": {
-        "net": "$1N35",
-        "count": 4,
-        "designators": [
-          "C7",
-          "R6",
-          "U6"
-        ]
-      },
-      "$1N36": {
-        "net": "$1N36",
-        "count": 3,
-        "designators": [
-          "1",
-          "2",
-          "U6"
-        ]
-      },
-      "$1N37": {
-        "net": "$1N37",
-        "count": 3,
-        "designators": [
-          "R7",
-          "U6"
-        ]
-      },
-      "$1N44": {
-        "net": "$1N44",
-        "count": 3,
-        "designators": [
-          "L2",
-          "U6"
-        ]
-      },
-      "$1N45": {
-        "net": "$1N45",
-        "count": 3,
-        "designators": [
-          "C6",
-          "R5"
-        ]
-      },
-      "$1N65": {
-        "net": "$1N65",
-        "count": 4,
-        "designators": [
-          "R12",
-          "USB1"
-        ]
-      },
-      "$1N67": {
-        "net": "$1N67",
-        "count": 4,
-        "designators": [
-          "R11",
-          "USB1"
-        ]
-      },
-      "$1N7": {
-        "net": "$1N7",
-        "count": 3,
-        "designators": [
-          "R1",
-          "U1"
-        ]
-      },
-      "$1N88": {
-        "net": "$1N88",
-        "count": 3,
-        "designators": [
-          "R8",
-          "U5"
-        ]
-      },
-      "4G_USB_D+": {
-        "net": "4G_USB_D+",
-        "count": 5,
-        "designators": [
-          "U3",
-          "USB2"
-        ]
-      },
-      "4G_USB_D-": {
-        "net": "4G_USB_D-",
-        "count": 5,
-        "designators": [
-          "U3",
-          "USB2"
-        ]
-      },
-      "BLK": {
-        "net": "BLK",
-        "count": 5,
-        "designators": [
-          "Q1",
-          "R18",
-          "U5"
-        ]
-      },
-      "BT_LIFT": {
-        "net": "BT_LIFT",
-        "count": 7,
-        "designators": [
-          "R16",
-          "SW3",
-          "U5"
-        ]
-      },
-      "BT_MID": {
-        "net": "BT_MID",
-        "count": 7,
-        "designators": [
-          "R15",
-          "SW2",
-          "U5"
-        ]
-      },
-      "BT_RIGHT": {
-        "net": "BT_RIGHT",
-        "count": 7,
-        "designators": [
-          "R9",
-          "SW1",
-          "U5"
-        ]
-      },
-      "LCD_CS": {
-        "net": "LCD_CS",
-        "count": 2,
-        "designators": [
-          "U1",
-          "U5"
-        ]
-      },
-      "LCD_MOSI": {
-        "net": "LCD_MOSI",
-        "count": 2,
-        "designators": [
-          "U1",
-          "U5"
-        ]
-      },
-      "LCD_SCK": {
-        "net": "LCD_SCK",
-        "count": 2,
-        "designators": [
-          "U1",
-          "U5"
-        ]
-      },
-      "LEDK": {
-        "net": "LEDK",
-        "count": 3,
-        "designators": [
-          "Q1",
-          "U1"
-        ]
-      },
-      "LET_ANT": {
-        "net": "LET_ANT",
-        "count": 2,
-        "designators": [
-          "RF1",
-          "U3"
-        ]
-      },
-      "LTE_BOOT": {
-        "net": "LTE_BOOT",
-        "count": 5,
-        "designators": [
-          "SW8",
-          "U3"
-        ]
-      },
-      "LTE_RST": {
-        "net": "LTE_RST",
-        "count": 5,
-        "designators": [
-          "SW7",
-          "U3"
-        ]
-      },
-      "MCU_BOOT": {
-        "net": "MCU_BOOT",
-        "count": 5,
-        "designators": [
-          "SW6",
-          "U5"
-        ]
-      },
-      "MCU_RST": {
-        "net": "MCU_RST",
-        "count": 8,
-        "designators": [
-          "C12",
-          "R10",
-          "SW5",
-          "U5"
-        ]
-      },
-      "MCU_RX": {
-        "net": "MCU_RX",
-        "count": 2,
-        "designators": [
-          "U3",
-          "U5"
-        ]
-      },
-      "MCU_TX": {
-        "net": "MCU_TX",
-        "count": 2,
-        "designators": [
-          "U3",
-          "U5"
-        ]
-      },
-      "MCU_USB_D+": {
-        "net": "MCU_USB_D+",
-        "count": 5,
-        "designators": [
-          "U5",
-          "USB1"
-        ]
-      },
-      "MCU_USB_D-": {
-        "net": "MCU_USB_D-",
-        "count": 5,
-        "designators": [
-          "U5",
-          "USB1"
-        ]
-      },
-      "RST": {
-        "net": "RST",
-        "count": 1,
-        "designators": [
-          "U1"
-        ]
-      },
-      "SPK+": {
-        "net": "SPK+",
-        "count": 2,
-        "designators": [
-          "BUZZER1",
-          "U5"
-        ]
-      },
-      "USB5V": {
-        "net": "USB5V",
-        "count": 12,
-        "designators": [
-          "C5",
-          "R5",
-          "U6",
-          "USB1",
-          "USB2"
-        ]
-      },
-      "USIM0_CLK": {
-        "net": "USIM0_CLK",
-        "count": 2,
-        "designators": [
-          "CARD1",
-          "U3"
-        ]
-      },
-      "USIM0_DATA": {
-        "net": "USIM0_DATA",
-        "count": 2,
-        "designators": [
-          "CARD1",
-          "U3"
-        ]
-      },
-      "USIM0_PWR": {
-        "net": "USIM0_PWR",
-        "count": 2,
-        "designators": [
-          "CARD1",
-          "U3"
-        ]
-      },
-      "USIM0_RESET": {
-        "net": "USIM0_RESET",
-        "count": 2,
-        "designators": [
-          "CARD1",
-          "U3"
-        ]
-      },
-      "VBAT": {
-        "net": "VBAT",
-        "count": 6,
-        "designators": [
-          "B+1",
-          "C8",
-          "L2",
-          "R6"
-        ]
-      }
-    }
+    "unmapped_nets": {}
   },
-  "components": [
-    {
-      "component_id": "gge1",
-      "designator": "U1",
-      "part": "eceea6fd129e195e",
-      "value": "",
-      "footprint": "HS12832",
-      "manufacturer": "",
-      "supplier_part": "",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "ic",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V",
-        "3": null,
-        "4": "LCD_CS",
-        "5": "LCD_MOSI",
-        "6": "LCD_SCK",
-        "7": null,
-        "8": null,
-        "9": null,
-        "10": null,
-        "11": null,
-        "12": null,
-        "13": null,
-        "14": null,
-        "15": "$1N7",
-        "16": "RST",
-        "17": "+5V",
-        "18": "LEDK"
-      }
-    },
-    {
-      "component_id": "gge3",
-      "designator": "U3",
-      "part": "ML307C-DC-CN",
-      "value": "",
-      "footprint": "LCC-LGA-109_L17.7-W15.8-P1.10_MC661",
-      "manufacturer": "Chinamobile(中移物联网)",
-      "supplier_part": "C48982539",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "ic",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": null,
-        "3": null,
-        "4": null,
-        "5": null,
-        "6": null,
-        "7": "$1N167",
-        "8": null,
-        "9": null,
-        "10": "GND",
-        "11": "USIM0_DATA",
-        "12": "USIM0_RESET",
-        "13": "USIM0_CLK",
-        "14": "USIM0_PWR",
-        "15": "LTE_RST",
-        "16": null,
-        "17": "MCU_TX",
-        "18": "MCU_RX",
-        "19": null,
-        "20": null,
-        "21": null,
-        "22": null,
-        "23": null,
-        "24": null,
-        "25": null,
-        "26": null,
-        "27": "GND",
-        "28": null,
-        "29": null,
-        "30": null,
-        "31": null,
-        "32": null,
-        "33": null,
-        "34": "GND",
-        "35": "LET_ANT",
-        "36": "GND",
-        "37": "GND",
-        "38": null,
-        "39": null,
-        "40": "GND",
-        "41": "GND",
-        "42": "+3.9V",
-        "43": "+3.9V",
-        "44": null,
-        "45": "GND",
-        "46": "GND",
-        "47": "GND",
-        "48": "GND",
-        "49": null,
-        "50": null,
-        "51": null,
-        "52": null,
-        "53": null,
-        "54": null,
-        "55": null,
-        "56": null,
-        "57": null,
-        "58": null,
-        "59": "4G_USB_D+",
-        "60": "4G_USB_D-",
-        "61": null,
-        "62": null,
-        "63": null,
-        "64": null,
-        "65": null,
-        "66": null,
-        "67": null,
-        "68": null,
-        "69": null,
-        "70": "GND",
-        "71": "GND",
-        "72": "GND",
-        "73": "GND",
-        "74": null,
-        "75": null,
-        "76": null,
-        "77": null,
-        "78": null,
-        "79": null,
-        "80": null,
-        "81": null,
-        "82": "LTE_BOOT",
-        "83": null,
-        "84": null,
-        "85": null,
-        "86": null,
-        "87": null,
-        "88": "GND",
-        "89": "GND",
-        "90": "GND",
-        "91": "GND",
-        "92": "GND",
-        "93": "GND",
-        "94": "GND",
-        "95": "GND",
-        "96": null,
-        "97": null,
-        "98": null,
-        "99": null,
-        "100": null,
-        "101": null,
-        "102": null,
-        "103": null,
-        "104": null,
-        "105": null,
-        "106": null,
-        "107": null,
-        "108": null,
-        "109": null
-      }
-    },
-    {
-      "component_id": "gge5",
-      "designator": "SW1",
-      "part": "KH-6X6X9H-TJ",
-      "value": "",
-      "footprint": "SW-TH_4P-L6.0-W6.0-P4.50-LS6.5",
-      "manufacturer": "kinghelm(金航标)",
-      "supplier_part": "C2837519",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BT_RIGHT",
-        "2": "BT_RIGHT",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge6",
-      "designator": "SW2",
-      "part": "KH-6X6X9H-TJ",
-      "value": "",
-      "footprint": "SW-TH_4P-L6.0-W6.0-P4.50-LS6.5",
-      "manufacturer": "kinghelm(金航标)",
-      "supplier_part": "C2837519",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BT_MID",
-        "2": "BT_MID",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge7",
-      "designator": "SW3",
-      "part": "KH-6X6X9H-TJ",
-      "value": "",
-      "footprint": "SW-TH_4P-L6.0-W6.0-P4.50-LS6.5",
-      "manufacturer": "kinghelm(金航标)",
-      "supplier_part": "C2837519",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BT_LIFT",
-        "2": "BT_LIFT",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge8",
-      "designator": "BUZZER1",
-      "part": "QMB-09B-03",
-      "value": "2.7kHz",
-      "footprint": "BUZ-TH_BD9.0-P4.00-D0.6-FD",
-      "manufacturer": "华能",
-      "supplier_part": "C96256",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "buzzer",
-      "voltage_limit_v": 5.0,
-      "voltage_limit_source": "property Voltage - Supply=2V~5V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "SPK+",
-        "2": "GND"
-      }
-    },
-    {
-      "component_id": "gge9",
-      "designator": "CARD1",
-      "part": "SMN-303",
-      "value": "",
-      "footprint": "SIM-SMD_SMN-303",
-      "manufacturer": "XUNPU(讯普)",
-      "supplier_part": "C266888",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "connector",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "8": "GND",
-        "9": "GND",
-        "10": "GND",
-        "11": "GND",
-        "C1": "USIM0_PWR",
-        "C2": "USIM0_RESET",
-        "C3": "USIM0_CLK",
-        "C7": "USIM0_DATA",
-        "C6": null,
-        "C5": "GND",
-        "CD": null
-      }
-    },
-    {
-      "component_id": "gge163",
-      "designator": "U4",
-      "part": "JW5359MSOTB#TR",
-      "value": "",
-      "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL-2",
-      "manufacturer": "Joulwatt(杰华特)",
-      "supplier_part": "C42685544",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "ic",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N19",
-        "3": "+5V",
-        "4": "$1N17",
-        "5": "$1N22",
-        "6": "$1N20"
-      }
-    },
-    {
-      "component_id": "gge18_1",
-      "designator": "RF1",
-      "part": "BWIPX-1-001E",
-      "value": "",
-      "footprint": "IPEX-SMD_BWIPX-1-001E",
-      "manufacturer": "BAT WIRELESS(蝙蝠无线)",
-      "supplier_part": "C496552",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "connector",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "LET_ANT",
-        "2": "GND",
-        "3": "GND"
-      }
-    },
-    {
-      "component_id": "gge12",
-      "designator": "R7",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N37",
-        "2": "$1N32"
-      }
-    },
-    {
-      "component_id": "gge1_1",
-      "designator": "U6",
-      "part": "IP5306",
-      "value": "",
-      "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
-      "manufacturer": "INJOINIC(英集芯)",
-      "supplier_part": "C181692",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "ic",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "USB5V",
-        "2": "$1N36",
-        "3": "$1N34",
-        "4": "$1N33",
-        "5": "$1N37",
-        "6": "$1N35",
-        "7": "$1N44",
-        "8": "+5V",
-        "9": "GND"
-      }
-    },
-    {
-      "component_id": "gge2",
-      "designator": "C5",
-      "part": "CL21A106KAYNNNE",
-      "value": "10uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C15850",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 9.999999999999999e-06,
-      "inductance_h": null,
-      "pins": {
-        "1": "USB5V",
-        "2": "GND"
-      }
-    },
-    {
-      "component_id": "gge4_1",
-      "designator": "C6",
-      "part": "CL21A106KAYNNNE",
-      "value": "10uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C15850",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 9.999999999999999e-06,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N45",
-        "2": "GND"
-      }
-    },
-    {
-      "component_id": "gge3_1",
-      "designator": "R5",
-      "part": "0805W8F200KT5E",
-      "value": "2Ω",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17606",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 2.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "USB5V",
-        "2": "$1N45"
-      }
-    },
-    {
-      "component_id": "gge6_2",
-      "designator": "C7",
-      "part": "CL21A226MAQNNNE",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C45783",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N35",
-        "2": "GND"
-      }
-    },
-    {
-      "component_id": "gge8_1",
-      "designator": "C8",
-      "part": "CL21A226MAQNNNE",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C45783",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "VBAT",
-        "2": "GND"
-      }
-    },
-    {
-      "component_id": "gge9_1",
-      "designator": "C9",
-      "part": "CL21A226MAQNNNE",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C45783",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V"
-      }
-    },
-    {
-      "component_id": "gge10",
-      "designator": "C10",
-      "part": "CL21A226MAQNNNE",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C45783",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V"
-      }
-    },
-    {
-      "component_id": "gge11",
-      "designator": "C11",
-      "part": "CL21A226MAQNNNE",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C45783",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V"
-      }
-    },
-    {
-      "component_id": "gge7_1",
-      "designator": "R6",
-      "part": "0805W8F500LT5E",
-      "value": "500mΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C28319",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 0.5,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "VBAT",
-        "2": "$1N35"
-      }
-    },
-    {
-      "component_id": "gge29_1",
-      "designator": "PW1",
-      "part": "TS665CJ",
-      "value": "",
-      "footprint": "SW-TH_4P-L6.0-W6.0-P4.50-LS6.5",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C393938",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating (DC)=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N32",
-        "2": "$1N32",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge36",
-      "designator": "B+1",
-      "part": "49fe0734e4cba70c",
-      "value": "",
-      "footprint": "Test-Point-0.5mm",
-      "manufacturer": "",
-      "supplier_part": "",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "testpoint",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "VBAT"
-      }
-    },
-    {
-      "component_id": "gge37",
-      "designator": "B-1",
-      "part": "49fe0734e4cba70c",
-      "value": "",
-      "footprint": "Test-Point-0.5mm",
-      "manufacturer": "",
-      "supplier_part": "",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "testpoint",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND"
-      }
-    },
-    {
-      "component_id": "gge14",
-      "designator": "1",
-      "part": "19-217/GHC-YR1S2/6T",
-      "value": "",
-      "footprint": "LED0805_BLUE-1",
-      "manufacturer": "EVERLIGHT(亿光)",
-      "supplier_part": "C2986059",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "led",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N33",
-        "2": "$1N36"
-      }
-    },
-    {
-      "component_id": "gge14_1",
-      "designator": "2",
-      "part": "19-217/GHC-YR1S2/6T",
-      "value": "",
-      "footprint": "LED0805_BLUE-1",
-      "manufacturer": "EVERLIGHT(亿光)",
-      "supplier_part": "C2986059",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "led",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N36",
-        "2": "$1N33"
-      }
-    },
-    {
-      "component_id": "gge14_2",
-      "designator": "3",
-      "part": "19-217/GHC-YR1S2/6T",
-      "value": "",
-      "footprint": "LED0805_BLUE-1",
-      "manufacturer": "EVERLIGHT(亿光)",
-      "supplier_part": "C2986059",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "led",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N33",
-        "2": "$1N34"
-      }
-    },
-    {
-      "component_id": "gge14_3",
-      "designator": "4",
-      "part": "19-217/GHC-YR1S2/6T",
-      "value": "",
-      "footprint": "LED0805_BLUE-1",
-      "manufacturer": "EVERLIGHT(亿光)",
-      "supplier_part": "C2986059",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "led",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N34",
-        "2": "$1N33"
-      }
-    },
-    {
-      "component_id": "gge2_1",
-      "designator": "U5",
-      "part": "ESP32-C3-WROOM-02-N4",
-      "value": "2.4GHz",
-      "footprint": "BULETM-SMD_ESPRESSIF_ESP32-C3-WROOM-02-N4-4MB",
-      "manufacturer": "ESPRESSIF(乐鑫)",
-      "supplier_part": "C2934560",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "module",
-      "voltage_limit_v": 3.6,
-      "voltage_limit_source": "property Voltage - Supply=3V~3.6V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "3.3V",
-        "2": "MCU_RST",
-        "3": "LCD_SCK",
-        "4": "SPK+",
-        "5": "LCD_MOSI",
-        "6": "LCD_CS",
-        "7": "$1N88",
-        "8": "MCU_BOOT",
-        "9": "GND",
-        "10": null,
-        "11": "MCU_RX",
-        "12": "MCU_TX",
-        "13": "MCU_USB_D-",
-        "14": "MCU_USB_D+",
-        "15": "BLK",
-        "16": "BT_RIGHT",
-        "17": "BT_MID",
-        "18": "BT_LIFT",
-        "19": "GND"
-      }
-    },
-    {
-      "component_id": "gge116",
-      "designator": "USB1",
-      "part": "TYPE-C 16PIN 2MD(073)",
-      "value": "",
-      "footprint": "USB-C-SMD_TYPE-C-6PIN-2MD-073",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C2765186",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "connector",
-      "voltage_limit_v": 5.0,
-      "voltage_limit_source": "property Voltage Rating=5V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 3.0,
-      "current_limit_source": "property Current Rating-Power=3A",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "USB5V",
-        "3": null,
-        "4": "$1N65",
-        "5": "MCU_USB_D-",
-        "6": "MCU_USB_D+",
-        "7": "MCU_USB_D-",
-        "8": "MCU_USB_D+",
-        "9": null,
-        "10": "$1N67",
-        "11": "USB5V",
-        "12": "GND",
-        "13": "GND",
-        "14": "GND"
-      }
-    },
-    {
-      "component_id": "gge164",
-      "designator": "R2",
-      "part": "0805W8F1003T5E",
-      "value": "100kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C149504",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 100000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "+5V",
-        "2": "$1N22"
-      }
-    },
-    {
-      "component_id": "gge165",
-      "designator": "C1",
-      "part": "CGA0805X5R226M350MT",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "HRE(芯声)",
-      "supplier_part": "C6119901",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 35.0,
-      "voltage_limit_source": "property Voltage Rating=35V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V"
-      }
-    },
-    {
-      "component_id": "gge170",
-      "designator": "C4",
-      "part": "CL21B104KCFNNNE",
-      "value": "100nF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C28233",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 100.0,
-      "voltage_limit_source": "property Voltage Rating=100V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1.0000000000000001e-07,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N20",
-        "2": "$1N19"
-      }
-    },
-    {
-      "component_id": "gge168",
-      "designator": "R4",
-      "part": "0805W8F8202T5E",
-      "value": "82kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17840",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 82000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N17",
-        "2": "+3.9V"
-      }
-    },
-    {
-      "component_id": "gge167",
-      "designator": "R3",
-      "part": "0805W8F2002T5E",
-      "value": "20kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C4328",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 20000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N17"
-      }
-    },
-    {
-      "component_id": "gge166",
-      "designator": "C2",
-      "part": "CGA0805X5R226M350MT",
-      "value": "22uF",
-      "footprint": "C0805",
-      "manufacturer": "HRE(芯声)",
-      "supplier_part": "C6119901",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "capacitor",
-      "voltage_limit_v": 35.0,
-      "voltage_limit_source": "property Voltage Rating=35V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 2.2e-05,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+3.9V"
-      }
-    },
-    {
-      "component_id": "gge172",
-      "designator": "R1",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N7"
-      }
-    },
-    {
-      "component_id": "gge9_2",
-      "designator": "R11",
-      "part": "0805W8F5101T5E",
-      "value": "5.1kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C27834",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 5100.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N67"
-      }
-    },
-    {
-      "component_id": "gge9_3",
-      "designator": "R12",
-      "part": "0805W8F5101T5E",
-      "value": "5.1kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C27834",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 5100.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N65"
-      }
-    },
-    {
-      "component_id": "gge14_4",
-      "designator": "R8",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "3.3V",
-        "2": "$1N88"
-      }
-    },
-    {
-      "component_id": "gge15",
-      "designator": "R9",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BT_RIGHT",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge15_1",
-      "designator": "R10",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "MCU_RST",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge169",
-      "designator": "C3",
-      "part": "CL21B102KBCNNNC",
-      "value": "1nF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C46653",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 50.0,
-      "voltage_limit_source": "property Voltage Rating=50V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1e-09,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N17",
-        "2": "+3.9V"
-      }
-    },
-    {
-      "component_id": "gge173",
-      "designator": "SW5",
-      "part": "TS3425BA",
-      "value": "",
-      "footprint": "SW-SMD_4P-L4.2-W3.2-P2.15-LS4.6-1",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C2681476",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "MCU_RST",
-        "2": "MCU_RST",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge174",
-      "designator": "SW6",
-      "part": "TS3425BA",
-      "value": "",
-      "footprint": "SW-SMD_4P-L4.2-W3.2-P2.15-LS4.6-1",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C2681476",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "MCU_BOOT",
-        "2": "MCU_BOOT",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge175",
-      "designator": "C13",
-      "part": "CL21B104KCFNNNE",
-      "value": "100nF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C28233",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 100.0,
-      "voltage_limit_source": "property Voltage Rating=100V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1.0000000000000001e-07,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+3.9V"
-      }
-    },
-    {
-      "component_id": "gge176",
-      "designator": "SW7",
-      "part": "TS3425BA",
-      "value": "",
-      "footprint": "SW-SMD_4P-L4.2-W3.2-P2.15-LS4.6-1",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C2681476",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "LTE_RST",
-        "2": "LTE_RST",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge177",
-      "designator": "SW8",
-      "part": "TS3425BA",
-      "value": "",
-      "footprint": "SW-SMD_4P-L4.2-W3.2-P2.15-LS4.6-1",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C2681476",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "switch",
-      "voltage_limit_v": 12.0,
-      "voltage_limit_source": "property Voltage Rating=12V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 0.05,
-      "current_limit_source": "property Contact Current=50mA",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "LTE_BOOT",
-        "2": "LTE_BOOT",
-        "3": "GND",
-        "4": "GND"
-      }
-    },
-    {
-      "component_id": "gge114",
-      "designator": "C14",
-      "part": "CL21A106KAYNNNE",
-      "value": "10uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C15850",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 9.999999999999999e-06,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge115",
-      "designator": "C15",
-      "part": "CL21A106KAYNNNE",
-      "value": "10uF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C15850",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 25.0,
-      "voltage_limit_source": "property Voltage Rated=25V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 9.999999999999999e-06,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V"
-      }
-    },
-    {
-      "component_id": "gge113",
-      "designator": "U2",
-      "part": "ME6217C33M5G",
-      "value": "",
-      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
-      "manufacturer": "MICRONE(南京微盟)",
-      "supplier_part": "C427602",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "module",
-      "voltage_limit_v": 6.5,
-      "voltage_limit_source": "property Voltage - Supply=6.5V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "+5V",
-        "2": "GND",
-        "3": "+5V",
-        "4": "GND",
-        "5": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge74_1",
-      "designator": "C16",
-      "part": "FCC0805B104K500DT",
-      "value": "100nF",
-      "footprint": "C0805",
-      "manufacturer": "FOJAN(富捷)",
-      "supplier_part": "C5137467",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 50.0,
-      "voltage_limit_source": "property Voltage Rating=50V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1.0000000000000001e-07,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "+5V"
-      }
-    },
-    {
-      "component_id": "gge74_2",
-      "designator": "C17",
-      "part": "FCC0805B104K500DT",
-      "value": "100nF",
-      "footprint": "C0805",
-      "manufacturer": "FOJAN(富捷)",
-      "supplier_part": "C5137467",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 50.0,
-      "voltage_limit_source": "property Voltage Rating=50V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1.0000000000000001e-07,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge116_1",
-      "designator": "USB2",
-      "part": "TYPE-C 16PIN 2MD(073)",
-      "value": "",
-      "footprint": "USB-C-SMD_TYPE-C-6PIN-2MD-073",
-      "manufacturer": "SHOU HAN(首韩)",
-      "supplier_part": "C2765186",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "connector",
-      "voltage_limit_v": 5.0,
-      "voltage_limit_source": "property Voltage Rating=5V",
-      "voltage_limit_class": "operating",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 3.0,
-      "current_limit_source": "property Current Rating-Power=3A",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "USB5V",
-        "3": null,
-        "4": "$1N138",
-        "5": "4G_USB_D-",
-        "6": "4G_USB_D+",
-        "7": "4G_USB_D-",
-        "8": "4G_USB_D+",
-        "9": null,
-        "10": "$1N140",
-        "11": "USB5V",
-        "12": "GND",
-        "13": "GND",
-        "14": "GND"
-      }
-    },
-    {
-      "component_id": "gge9_4",
-      "designator": "R13",
-      "part": "0805W8F5101T5E",
-      "value": "5.1kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C27834",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 5100.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N140"
-      }
-    },
-    {
-      "component_id": "gge9_5",
-      "designator": "R14",
-      "part": "0805W8F5101T5E",
-      "value": "5.1kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C27834",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 5100.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "$1N138"
-      }
-    },
-    {
-      "component_id": "gge12_1",
-      "designator": "C12",
-      "part": "CL21B104KCFNNNE",
-      "value": "100nF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C28233",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 100.0,
-      "voltage_limit_source": "property Voltage Rating=100V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1.0000000000000001e-07,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "MCU_RST"
-      }
-    },
-    {
-      "component_id": "gge178",
-      "designator": "C18",
-      "part": "CL21B104KCFNNNE",
-      "value": "100nF",
-      "footprint": "C0805",
-      "manufacturer": "SAMSUNG(三星)",
-      "supplier_part": "C28233",
-      "tolerance_pct": 10.0,
-      "tolerance_source": "property Tolerance=±10%",
-      "kind": "capacitor",
-      "voltage_limit_v": 100.0,
-      "voltage_limit_source": "property Voltage Rating=100V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": 1.0000000000000001e-07,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge5_1",
-      "designator": "L2",
-      "part": "FXL0420-1R0-M",
-      "value": "1uH",
-      "footprint": "IND-SMD_L4.4-W4.2",
-      "manufacturer": "cjiang(长江微电)",
-      "supplier_part": "C167203",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "inductor",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 6.0,
-      "current_limit_source": "property Rated Current=6A",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": 1e-06,
-      "pins": {
-        "1": "$1N44",
-        "2": "VBAT"
-      }
-    },
-    {
-      "component_id": "gge171",
-      "designator": "L1",
-      "part": "FXL0420-4R7-M",
-      "value": "4.7uH",
-      "footprint": "IND-SMD_L4.4-W4.2",
-      "manufacturer": "cjiang(长江微电)",
-      "supplier_part": "C167208",
-      "tolerance_pct": 20.0,
-      "tolerance_source": "property Tolerance=±20%",
-      "kind": "inductor",
-      "voltage_limit_v": null,
-      "voltage_limit_source": "",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": null,
-      "power_limit_source": "",
-      "current_limit_a": 2.8,
-      "current_limit_source": "property Current Rating=2.8A",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": 4.7e-06,
-      "pins": {
-        "1": "$1N19",
-        "2": "+3.9V"
-      }
-    },
-    {
-      "component_id": "gge15_2",
-      "designator": "R15",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BT_MID",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge15_3",
-      "designator": "R16",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BT_LIFT",
-        "2": "3.3V"
-      }
-    },
-    {
-      "component_id": "gge179",
-      "designator": "R17",
-      "part": "FRC0805J472 TS",
-      "value": "4.7kΩ",
-      "footprint": "R0805",
-      "manufacturer": "FOJAN(富捷)",
-      "supplier_part": "C2907326",
-      "tolerance_pct": 5.0,
-      "tolerance_source": "property Tolerance=±5%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Voltage-Supply(Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 4700.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "$1N167",
-        "2": "GND"
-      }
-    },
-    {
-      "component_id": "gge35_1",
-      "designator": "R18",
-      "part": "0805W8F1002T5E",
-      "value": "10kΩ",
-      "footprint": "R0805",
-      "manufacturer": "UNI-ROYAL(厚声)",
-      "supplier_part": "C17414",
-      "tolerance_pct": 1.0,
-      "tolerance_source": "property Tolerance=±1%",
-      "kind": "resistor",
-      "voltage_limit_v": 150.0,
-      "voltage_limit_source": "property Overload Voltage (Max)=150V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 0.125,
-      "power_limit_source": "property Power(Watts)=125mW",
-      "current_limit_a": null,
-      "current_limit_source": "",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": 10000.0,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "GND",
-        "2": "BLK"
-      }
-    },
-    {
-      "component_id": "gge42",
-      "designator": "Q1",
-      "part": "AO3400A",
-      "value": "",
-      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
-      "manufacturer": "UMW(友台半导体)",
-      "supplier_part": "C347475",
-      "tolerance_pct": null,
-      "tolerance_source": "",
-      "kind": "mosfet",
-      "voltage_limit_v": 30.0,
-      "voltage_limit_source": "property Drain Source Voltage (Vdss)=30V",
-      "voltage_limit_class": "absolute",
-      "power_limit_w": 1.4,
-      "power_limit_source": "property Power Dissipation (Pd)=1.4W",
-      "current_limit_a": 5.8,
-      "current_limit_source": "property Continuous Drain Current (Id)=5.8A",
-      "current_estimate_a": null,
-      "current_estimate_source": "",
-      "resistance_ohm": null,
-      "capacitance_f": null,
-      "inductance_h": null,
-      "pins": {
-        "1": "BLK",
-        "2": "GND",
-        "3": "LEDK"
-      }
-    }
-  ],
-  "nets": {
-    "$1N138": [
-      {
-        "designator": "USB2",
-        "pin": "4",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "R14",
-        "pin": "2",
-        "component_id": "gge9_5"
-      }
-    ],
-    "$1N140": [
-      {
-        "designator": "USB2",
-        "pin": "10",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "R13",
-        "pin": "2",
-        "component_id": "gge9_4"
-      }
-    ],
-    "$1N167": [
-      {
-        "designator": "U3",
-        "pin": "7",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "R17",
-        "pin": "1",
-        "component_id": "gge179"
-      }
-    ],
-    "$1N17": [
-      {
-        "designator": "U4",
-        "pin": "4",
-        "component_id": "gge163"
-      },
-      {
-        "designator": "R4",
-        "pin": "1",
-        "component_id": "gge168"
-      },
-      {
-        "designator": "R3",
-        "pin": "2",
-        "component_id": "gge167"
-      },
-      {
-        "designator": "C3",
-        "pin": "1",
-        "component_id": "gge169"
-      }
-    ],
-    "$1N19": [
-      {
-        "designator": "U4",
-        "pin": "2",
-        "component_id": "gge163"
-      },
-      {
-        "designator": "C4",
-        "pin": "2",
-        "component_id": "gge170"
-      },
-      {
-        "designator": "L1",
-        "pin": "1",
-        "component_id": "gge171"
-      }
-    ],
-    "$1N20": [
-      {
-        "designator": "U4",
-        "pin": "6",
-        "component_id": "gge163"
-      },
-      {
-        "designator": "C4",
-        "pin": "1",
-        "component_id": "gge170"
-      }
-    ],
-    "$1N22": [
-      {
-        "designator": "U4",
-        "pin": "5",
-        "component_id": "gge163"
-      },
-      {
-        "designator": "R2",
-        "pin": "2",
-        "component_id": "gge164"
-      }
-    ],
-    "$1N32": [
-      {
-        "designator": "R7",
-        "pin": "2",
-        "component_id": "gge12"
-      },
-      {
-        "designator": "PW1",
-        "pin": "1",
-        "component_id": "gge29_1"
-      },
-      {
-        "designator": "PW1",
-        "pin": "2",
-        "component_id": "gge29_1"
-      }
-    ],
-    "$1N33": [
-      {
-        "designator": "U6",
-        "pin": "4",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "1",
-        "pin": "1",
-        "component_id": "gge14"
-      },
-      {
-        "designator": "2",
-        "pin": "2",
-        "component_id": "gge14_1"
-      },
-      {
-        "designator": "3",
-        "pin": "1",
-        "component_id": "gge14_2"
-      },
-      {
-        "designator": "4",
-        "pin": "2",
-        "component_id": "gge14_3"
-      }
-    ],
-    "$1N34": [
-      {
-        "designator": "U6",
-        "pin": "3",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "3",
-        "pin": "2",
-        "component_id": "gge14_2"
-      },
-      {
-        "designator": "4",
-        "pin": "1",
-        "component_id": "gge14_3"
-      }
-    ],
-    "$1N35": [
-      {
-        "designator": "U6",
-        "pin": "6",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "C7",
-        "pin": "1",
-        "component_id": "gge6_2"
-      },
-      {
-        "designator": "R6",
-        "pin": "2",
-        "component_id": "gge7_1"
-      }
-    ],
-    "$1N36": [
-      {
-        "designator": "U6",
-        "pin": "2",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "1",
-        "pin": "2",
-        "component_id": "gge14"
-      },
-      {
-        "designator": "2",
-        "pin": "1",
-        "component_id": "gge14_1"
-      }
-    ],
-    "$1N37": [
-      {
-        "designator": "R7",
-        "pin": "1",
-        "component_id": "gge12"
-      },
-      {
-        "designator": "U6",
-        "pin": "5",
-        "component_id": "gge1_1"
-      }
-    ],
-    "$1N44": [
-      {
-        "designator": "U6",
-        "pin": "7",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "L2",
-        "pin": "1",
-        "component_id": "gge5_1"
-      }
-    ],
-    "$1N45": [
-      {
-        "designator": "C6",
-        "pin": "1",
-        "component_id": "gge4_1"
-      },
-      {
-        "designator": "R5",
-        "pin": "2",
-        "component_id": "gge3_1"
-      }
-    ],
-    "$1N65": [
-      {
-        "designator": "USB1",
-        "pin": "4",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "R12",
-        "pin": "2",
-        "component_id": "gge9_3"
-      }
-    ],
-    "$1N67": [
-      {
-        "designator": "USB1",
-        "pin": "10",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "R11",
-        "pin": "2",
-        "component_id": "gge9_2"
-      }
-    ],
-    "$1N7": [
-      {
-        "designator": "U1",
-        "pin": "15",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "R1",
-        "pin": "2",
-        "component_id": "gge172"
-      }
-    ],
-    "$1N88": [
-      {
-        "designator": "U5",
-        "pin": "7",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R8",
-        "pin": "2",
-        "component_id": "gge14_4"
-      }
-    ],
-    "+3.9V": [
-      {
-        "designator": "U3",
-        "pin": "42",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "43",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "R4",
-        "pin": "2",
-        "component_id": "gge168"
-      },
-      {
-        "designator": "C2",
-        "pin": "2",
-        "component_id": "gge166"
-      },
-      {
-        "designator": "C3",
-        "pin": "2",
-        "component_id": "gge169"
-      },
-      {
-        "designator": "C13",
-        "pin": "2",
-        "component_id": "gge175"
-      },
-      {
-        "designator": "L1",
-        "pin": "2",
-        "component_id": "gge171"
-      }
-    ],
-    "+5V": [
-      {
-        "designator": "U1",
-        "pin": "2",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "U1",
-        "pin": "17",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "U4",
-        "pin": "3",
-        "component_id": "gge163"
-      },
-      {
-        "designator": "U6",
-        "pin": "8",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "C9",
-        "pin": "2",
-        "component_id": "gge9_1"
-      },
-      {
-        "designator": "C10",
-        "pin": "2",
-        "component_id": "gge10"
-      },
-      {
-        "designator": "C11",
-        "pin": "2",
-        "component_id": "gge11"
-      },
-      {
-        "designator": "R2",
-        "pin": "1",
-        "component_id": "gge164"
-      },
-      {
-        "designator": "C1",
-        "pin": "2",
-        "component_id": "gge165"
-      },
-      {
-        "designator": "C15",
-        "pin": "2",
-        "component_id": "gge115"
-      },
-      {
-        "designator": "U2",
-        "pin": "1",
-        "component_id": "gge113"
-      },
-      {
-        "designator": "U2",
-        "pin": "3",
-        "component_id": "gge113"
-      },
-      {
-        "designator": "C16",
-        "pin": "2",
-        "component_id": "gge74_1"
-      }
-    ],
-    "3.3V": [
-      {
-        "designator": "U5",
-        "pin": "1",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R8",
-        "pin": "1",
-        "component_id": "gge14_4"
-      },
-      {
-        "designator": "R9",
-        "pin": "2",
-        "component_id": "gge15"
-      },
-      {
-        "designator": "R10",
-        "pin": "2",
-        "component_id": "gge15_1"
-      },
-      {
-        "designator": "C14",
-        "pin": "2",
-        "component_id": "gge114"
-      },
-      {
-        "designator": "U2",
-        "pin": "5",
-        "component_id": "gge113"
-      },
-      {
-        "designator": "C17",
-        "pin": "2",
-        "component_id": "gge74_2"
-      },
-      {
-        "designator": "C18",
-        "pin": "2",
-        "component_id": "gge178"
-      },
-      {
-        "designator": "R15",
-        "pin": "2",
-        "component_id": "gge15_2"
-      },
-      {
-        "designator": "R16",
-        "pin": "2",
-        "component_id": "gge15_3"
-      }
-    ],
-    "4G_USB_D+": [
-      {
-        "designator": "U3",
-        "pin": "59",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "USB2",
-        "pin": "6",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "USB2",
-        "pin": "8",
-        "component_id": "gge116_1"
-      }
-    ],
-    "4G_USB_D-": [
-      {
-        "designator": "U3",
-        "pin": "60",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "USB2",
-        "pin": "5",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "USB2",
-        "pin": "7",
-        "component_id": "gge116_1"
-      }
-    ],
-    "BLK": [
-      {
-        "designator": "U5",
-        "pin": "15",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R18",
-        "pin": "2",
-        "component_id": "gge35_1"
-      },
-      {
-        "designator": "Q1",
-        "pin": "1",
-        "component_id": "gge42"
-      }
-    ],
-    "BT_LIFT": [
-      {
-        "designator": "SW3",
-        "pin": "1",
-        "component_id": "gge7"
-      },
-      {
-        "designator": "SW3",
-        "pin": "2",
-        "component_id": "gge7"
-      },
-      {
-        "designator": "U5",
-        "pin": "18",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R16",
-        "pin": "1",
-        "component_id": "gge15_3"
-      }
-    ],
-    "BT_MID": [
-      {
-        "designator": "SW2",
-        "pin": "1",
-        "component_id": "gge6"
-      },
-      {
-        "designator": "SW2",
-        "pin": "2",
-        "component_id": "gge6"
-      },
-      {
-        "designator": "U5",
-        "pin": "17",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R15",
-        "pin": "1",
-        "component_id": "gge15_2"
-      }
-    ],
-    "BT_RIGHT": [
-      {
-        "designator": "SW1",
-        "pin": "1",
-        "component_id": "gge5"
-      },
-      {
-        "designator": "SW1",
-        "pin": "2",
-        "component_id": "gge5"
-      },
-      {
-        "designator": "U5",
-        "pin": "16",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R9",
-        "pin": "1",
-        "component_id": "gge15"
-      }
-    ],
-    "GND": [
-      {
-        "designator": "U1",
-        "pin": "1",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "U3",
-        "pin": "1",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "10",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "27",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "34",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "36",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "37",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "40",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "41",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "45",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "46",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "47",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "48",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "70",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "71",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "72",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "73",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "88",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "89",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "90",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "91",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "92",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "93",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "94",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U3",
-        "pin": "95",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "SW1",
-        "pin": "3",
-        "component_id": "gge5"
-      },
-      {
-        "designator": "SW1",
-        "pin": "4",
-        "component_id": "gge5"
-      },
-      {
-        "designator": "SW2",
-        "pin": "3",
-        "component_id": "gge6"
-      },
-      {
-        "designator": "SW2",
-        "pin": "4",
-        "component_id": "gge6"
-      },
-      {
-        "designator": "SW3",
-        "pin": "3",
-        "component_id": "gge7"
-      },
-      {
-        "designator": "SW3",
-        "pin": "4",
-        "component_id": "gge7"
-      },
-      {
-        "designator": "BUZZER1",
-        "pin": "2",
-        "component_id": "gge8"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "8",
-        "component_id": "gge9"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "9",
-        "component_id": "gge9"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "10",
-        "component_id": "gge9"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "11",
-        "component_id": "gge9"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "C5",
-        "component_id": "gge9"
-      },
-      {
-        "designator": "U4",
-        "pin": "1",
-        "component_id": "gge163"
-      },
-      {
-        "designator": "RF1",
-        "pin": "2",
-        "component_id": "gge18_1"
-      },
-      {
-        "designator": "RF1",
-        "pin": "3",
-        "component_id": "gge18_1"
-      },
-      {
-        "designator": "U6",
-        "pin": "9",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "C5",
-        "pin": "2",
-        "component_id": "gge2"
-      },
-      {
-        "designator": "C6",
-        "pin": "2",
-        "component_id": "gge4_1"
-      },
-      {
-        "designator": "C7",
-        "pin": "2",
-        "component_id": "gge6_2"
-      },
-      {
-        "designator": "C8",
-        "pin": "2",
-        "component_id": "gge8_1"
-      },
-      {
-        "designator": "C9",
-        "pin": "1",
-        "component_id": "gge9_1"
-      },
-      {
-        "designator": "C10",
-        "pin": "1",
-        "component_id": "gge10"
-      },
-      {
-        "designator": "C11",
-        "pin": "1",
-        "component_id": "gge11"
-      },
-      {
-        "designator": "PW1",
-        "pin": "3",
-        "component_id": "gge29_1"
-      },
-      {
-        "designator": "PW1",
-        "pin": "4",
-        "component_id": "gge29_1"
-      },
-      {
-        "designator": "B-1",
-        "pin": "1",
-        "component_id": "gge37"
-      },
-      {
-        "designator": "U5",
-        "pin": "9",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "U5",
-        "pin": "19",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "USB1",
-        "pin": "1",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB1",
-        "pin": "12",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB1",
-        "pin": "13",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB1",
-        "pin": "14",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "C1",
-        "pin": "1",
-        "component_id": "gge165"
-      },
-      {
-        "designator": "R3",
-        "pin": "1",
-        "component_id": "gge167"
-      },
-      {
-        "designator": "C2",
-        "pin": "1",
-        "component_id": "gge166"
-      },
-      {
-        "designator": "R1",
-        "pin": "1",
-        "component_id": "gge172"
-      },
-      {
-        "designator": "R11",
-        "pin": "1",
-        "component_id": "gge9_2"
-      },
-      {
-        "designator": "R12",
-        "pin": "1",
-        "component_id": "gge9_3"
-      },
-      {
-        "designator": "SW5",
-        "pin": "3",
-        "component_id": "gge173"
-      },
-      {
-        "designator": "SW5",
-        "pin": "4",
-        "component_id": "gge173"
-      },
-      {
-        "designator": "SW6",
-        "pin": "3",
-        "component_id": "gge174"
-      },
-      {
-        "designator": "SW6",
-        "pin": "4",
-        "component_id": "gge174"
-      },
-      {
-        "designator": "C13",
-        "pin": "1",
-        "component_id": "gge175"
-      },
-      {
-        "designator": "SW7",
-        "pin": "3",
-        "component_id": "gge176"
-      },
-      {
-        "designator": "SW7",
-        "pin": "4",
-        "component_id": "gge176"
-      },
-      {
-        "designator": "SW8",
-        "pin": "3",
-        "component_id": "gge177"
-      },
-      {
-        "designator": "SW8",
-        "pin": "4",
-        "component_id": "gge177"
-      },
-      {
-        "designator": "C14",
-        "pin": "1",
-        "component_id": "gge114"
-      },
-      {
-        "designator": "C15",
-        "pin": "1",
-        "component_id": "gge115"
-      },
-      {
-        "designator": "U2",
-        "pin": "2",
-        "component_id": "gge113"
-      },
-      {
-        "designator": "U2",
-        "pin": "4",
-        "component_id": "gge113"
-      },
-      {
-        "designator": "C16",
-        "pin": "1",
-        "component_id": "gge74_1"
-      },
-      {
-        "designator": "C17",
-        "pin": "1",
-        "component_id": "gge74_2"
-      },
-      {
-        "designator": "USB2",
-        "pin": "1",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "USB2",
-        "pin": "12",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "USB2",
-        "pin": "13",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "USB2",
-        "pin": "14",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "R13",
-        "pin": "1",
-        "component_id": "gge9_4"
-      },
-      {
-        "designator": "R14",
-        "pin": "1",
-        "component_id": "gge9_5"
-      },
-      {
-        "designator": "C12",
-        "pin": "1",
-        "component_id": "gge12_1"
-      },
-      {
-        "designator": "C18",
-        "pin": "1",
-        "component_id": "gge178"
-      },
-      {
-        "designator": "R17",
-        "pin": "2",
-        "component_id": "gge179"
-      },
-      {
-        "designator": "R18",
-        "pin": "1",
-        "component_id": "gge35_1"
-      },
-      {
-        "designator": "Q1",
-        "pin": "2",
-        "component_id": "gge42"
-      }
-    ],
-    "LCD_CS": [
-      {
-        "designator": "U1",
-        "pin": "4",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "U5",
-        "pin": "6",
-        "component_id": "gge2_1"
-      }
-    ],
-    "LCD_MOSI": [
-      {
-        "designator": "U1",
-        "pin": "5",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "U5",
-        "pin": "5",
-        "component_id": "gge2_1"
-      }
-    ],
-    "LCD_SCK": [
-      {
-        "designator": "U1",
-        "pin": "6",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "U5",
-        "pin": "3",
-        "component_id": "gge2_1"
-      }
-    ],
-    "LEDK": [
-      {
-        "designator": "U1",
-        "pin": "18",
-        "component_id": "gge1"
-      },
-      {
-        "designator": "Q1",
-        "pin": "3",
-        "component_id": "gge42"
-      }
-    ],
-    "LET_ANT": [
-      {
-        "designator": "U3",
-        "pin": "35",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "RF1",
-        "pin": "1",
-        "component_id": "gge18_1"
-      }
-    ],
-    "LTE_BOOT": [
-      {
-        "designator": "U3",
-        "pin": "82",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "SW8",
-        "pin": "1",
-        "component_id": "gge177"
-      },
-      {
-        "designator": "SW8",
-        "pin": "2",
-        "component_id": "gge177"
-      }
-    ],
-    "LTE_RST": [
-      {
-        "designator": "U3",
-        "pin": "15",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "SW7",
-        "pin": "1",
-        "component_id": "gge176"
-      },
-      {
-        "designator": "SW7",
-        "pin": "2",
-        "component_id": "gge176"
-      }
-    ],
-    "MCU_BOOT": [
-      {
-        "designator": "U5",
-        "pin": "8",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "SW6",
-        "pin": "1",
-        "component_id": "gge174"
-      },
-      {
-        "designator": "SW6",
-        "pin": "2",
-        "component_id": "gge174"
-      }
-    ],
-    "MCU_RST": [
-      {
-        "designator": "U5",
-        "pin": "2",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "R10",
-        "pin": "1",
-        "component_id": "gge15_1"
-      },
-      {
-        "designator": "SW5",
-        "pin": "1",
-        "component_id": "gge173"
-      },
-      {
-        "designator": "SW5",
-        "pin": "2",
-        "component_id": "gge173"
-      },
-      {
-        "designator": "C12",
-        "pin": "2",
-        "component_id": "gge12_1"
-      }
-    ],
-    "MCU_RX": [
-      {
-        "designator": "U3",
-        "pin": "18",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U5",
-        "pin": "11",
-        "component_id": "gge2_1"
-      }
-    ],
-    "MCU_TX": [
-      {
-        "designator": "U3",
-        "pin": "17",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "U5",
-        "pin": "12",
-        "component_id": "gge2_1"
-      }
-    ],
-    "MCU_USB_D+": [
-      {
-        "designator": "U5",
-        "pin": "14",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "USB1",
-        "pin": "6",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB1",
-        "pin": "8",
-        "component_id": "gge116"
-      }
-    ],
-    "MCU_USB_D-": [
-      {
-        "designator": "U5",
-        "pin": "13",
-        "component_id": "gge2_1"
-      },
-      {
-        "designator": "USB1",
-        "pin": "5",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB1",
-        "pin": "7",
-        "component_id": "gge116"
-      }
-    ],
-    "RST": [
-      {
-        "designator": "U1",
-        "pin": "16",
-        "component_id": "gge1"
-      }
-    ],
-    "SPK+": [
-      {
-        "designator": "BUZZER1",
-        "pin": "1",
-        "component_id": "gge8"
-      },
-      {
-        "designator": "U5",
-        "pin": "4",
-        "component_id": "gge2_1"
-      }
-    ],
-    "USB5V": [
-      {
-        "designator": "U6",
-        "pin": "1",
-        "component_id": "gge1_1"
-      },
-      {
-        "designator": "C5",
-        "pin": "1",
-        "component_id": "gge2"
-      },
-      {
-        "designator": "R5",
-        "pin": "1",
-        "component_id": "gge3_1"
-      },
-      {
-        "designator": "USB1",
-        "pin": "2",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB1",
-        "pin": "11",
-        "component_id": "gge116"
-      },
-      {
-        "designator": "USB2",
-        "pin": "2",
-        "component_id": "gge116_1"
-      },
-      {
-        "designator": "USB2",
-        "pin": "11",
-        "component_id": "gge116_1"
-      }
-    ],
-    "USIM0_CLK": [
-      {
-        "designator": "U3",
-        "pin": "13",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "C3",
-        "component_id": "gge9"
-      }
-    ],
-    "USIM0_DATA": [
-      {
-        "designator": "U3",
-        "pin": "11",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "C7",
-        "component_id": "gge9"
-      }
-    ],
-    "USIM0_PWR": [
-      {
-        "designator": "U3",
-        "pin": "14",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "C1",
-        "component_id": "gge9"
-      }
-    ],
-    "USIM0_RESET": [
-      {
-        "designator": "U3",
-        "pin": "12",
-        "component_id": "gge3"
-      },
-      {
-        "designator": "CARD1",
-        "pin": "C2",
-        "component_id": "gge9"
-      }
-    ],
-    "VBAT": [
-      {
-        "designator": "C8",
-        "pin": "1",
-        "component_id": "gge8_1"
-      },
-      {
-        "designator": "R6",
-        "pin": "1",
-        "component_id": "gge7_1"
-      },
-      {
-        "designator": "B+1",
-        "pin": "1",
-        "component_id": "gge36"
-      },
-      {
-        "designator": "L2",
-        "pin": "2",
-        "component_id": "gge5_1"
-      }
-    ]
-  },
+  "components": [],
+  "nets": {},
   "findings": [
     {
-      "id": "voltage:C1",
+      "id": "voltage:gge165",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C1",
@@ -3872,7 +163,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "GND=0 mV, +5V=5 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "35 V",
       "limit_source": "property Voltage Rating=35V",
       "limit_class": "absolute",
@@ -3884,16 +175,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C10",
+      "id": "voltage:gge10",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C10",
@@ -3904,7 +193,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "GND=0 mV, +5V=5 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -3916,16 +205,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C11",
+      "id": "voltage:gge11",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C11",
@@ -3936,7 +223,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "GND=0 mV, +5V=5 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -3948,16 +235,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C13",
+      "id": "voltage:gge175",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C13",
@@ -3968,7 +253,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "3.9 V",
-      "measured_source": "GND=0 mV, +3.9V=3.9 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "100 V",
       "limit_source": "property Voltage Rating=100V",
       "limit_class": "absolute",
@@ -3980,16 +265,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+3.9V": 3.9
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C14",
+      "id": "voltage:gge114",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C14",
@@ -4000,7 +283,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "3.3 V",
-      "measured_source": "GND=0 mV, 3.3V=3.3 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4012,16 +295,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "3.3V": 3.3
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C15",
+      "id": "voltage:gge115",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C15",
@@ -4032,7 +313,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "GND=0 mV, +5V=5 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4044,16 +325,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C16",
+      "id": "voltage:gge74_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C16",
@@ -4064,7 +343,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "GND=0 mV, +5V=5 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 V",
       "limit_source": "property Voltage Rating=50V",
       "limit_class": "absolute",
@@ -4076,16 +355,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C17",
+      "id": "voltage:gge74_2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C17",
@@ -4096,7 +373,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "3.3 V",
-      "measured_source": "GND=0 mV, 3.3V=3.3 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 V",
       "limit_source": "property Voltage Rating=50V",
       "limit_class": "absolute",
@@ -4108,16 +385,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "3.3V": 3.3
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C18",
+      "id": "voltage:gge178",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C18",
@@ -4128,7 +403,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "3.3 V",
-      "measured_source": "GND=0 mV, 3.3V=3.3 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "100 V",
       "limit_source": "property Voltage Rating=100V",
       "limit_class": "absolute",
@@ -4140,16 +415,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "3.3V": 3.3
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C2",
+      "id": "voltage:gge166",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C2",
@@ -4160,7 +433,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "3.9 V",
-      "measured_source": "GND=0 mV, +3.9V=3.9 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "35 V",
       "limit_source": "property Voltage Rating=35V",
       "limit_class": "absolute",
@@ -4172,16 +445,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+3.9V": 3.9
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C9",
+      "id": "voltage:gge9_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C9",
@@ -4192,7 +463,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "GND=0 mV, +5V=5 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4204,16 +475,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        }
+        "stress_mode": "differential",
+        "distinct_potentials": 1
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:U2",
+      "id": "voltage:gge113",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "U2",
@@ -4224,7 +493,7 @@
       "kind": "module",
       "parameter": "最大额定电压",
       "measured": "5 V",
-      "measured_source": "+5V=5 V, GND=0 mV, 3.3V=3.3 V",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "6.5 V",
       "limit_source": "property Voltage - Supply=6.5V",
       "limit_class": "operating",
@@ -4236,17 +505,14 @@
       "unknown_reason": null,
       "unknown_reason_label": null,
       "inputs": {
-        "pins": {
-          "+5V": 5.0,
-          "GND": 0.0,
-          "3.3V": 3.3
-        }
+        "stress_mode": "to_ground",
+        "distinct_potentials": 2
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:1",
+      "id": "voltage:gge14",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "1",
@@ -4257,7 +523,7 @@
       "kind": "led",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4269,17 +535,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N33",
-          "pin 2 net $1N36"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:2",
+      "id": "voltage:gge14_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "2",
@@ -4290,7 +552,7 @@
       "kind": "led",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4302,17 +564,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N36",
-          "pin 2 net $1N33"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:3",
+      "id": "voltage:gge14_2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "3",
@@ -4323,7 +581,7 @@
       "kind": "led",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4335,17 +593,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N33",
-          "pin 2 net $1N34"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:4",
+      "id": "voltage:gge14_3",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "4",
@@ -4356,7 +610,7 @@
       "kind": "led",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4368,17 +622,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N34",
-          "pin 2 net $1N33"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:B+1",
+      "id": "voltage:gge36",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "B+1",
@@ -4389,7 +639,7 @@
       "kind": "testpoint",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4401,16 +651,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net VBAT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:B-1",
+      "id": "voltage:gge37",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "B-1",
@@ -4421,7 +668,7 @@
       "kind": "testpoint",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "引脚信息不足",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4433,15 +680,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        }
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:BUZZER1",
+      "id": "voltage:gge8",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "BUZZER1",
@@ -4452,7 +697,7 @@
       "kind": "buzzer",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net SPK+ 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "5 V",
       "limit_source": "property Voltage - Supply=2V~5V",
       "limit_class": "operating",
@@ -4460,22 +705,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net SPK+ 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net SPK+"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C12",
+      "id": "voltage:gge12_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C12",
@@ -4486,7 +726,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net MCU_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "100 V",
       "limit_source": "property Voltage Rating=100V",
       "limit_class": "absolute",
@@ -4494,22 +734,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net MCU_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net MCU_RST"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C3",
+      "id": "voltage:gge169",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C3",
@@ -4520,7 +755,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N17 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 V",
       "limit_source": "property Voltage Rating=50V",
       "limit_class": "absolute",
@@ -4528,22 +763,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N17 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "+3.9V": 3.9
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N17"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C4",
+      "id": "voltage:gge170",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C4",
@@ -4554,7 +784,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N20；pin 2 net $1N19 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "100 V",
       "limit_source": "property Voltage Rating=100V",
       "limit_class": "absolute",
@@ -4562,21 +792,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N20；pin 2 net $1N19 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N20",
-          "pin 2 net $1N19"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C5",
+      "id": "voltage:gge2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C5",
@@ -4587,7 +813,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net USB5V 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4595,22 +821,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net USB5V 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net USB5V"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C6",
+      "id": "voltage:gge4_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C6",
@@ -4621,7 +842,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N45 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4629,22 +850,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N45 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N45"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C7",
+      "id": "voltage:gge6_2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C7",
@@ -4655,7 +871,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N35 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4663,22 +879,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N35 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N35"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:C8",
+      "id": "voltage:gge8_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "C8",
@@ -4689,7 +900,7 @@
       "kind": "capacitor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net VBAT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "25 V",
       "limit_source": "property Voltage Rated=25V",
       "limit_class": "absolute",
@@ -4697,22 +908,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net VBAT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net VBAT"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:CARD1",
+      "id": "voltage:gge9",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "CARD1",
@@ -4723,7 +929,7 @@
       "kind": "connector",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4735,21 +941,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin C1 net USIM0_PWR",
-          "pin C2 net USIM0_RESET",
-          "pin C3 net USIM0_CLK",
-          "pin C7 net USIM0_DATA"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:L1",
+      "id": "current:gge171",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "L1",
@@ -4760,7 +958,7 @@
       "kind": "inductor",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N19 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "2.8 A",
       "limit_source": "property Current Rating=2.8A",
       "limit_class": "absolute",
@@ -4768,16 +966,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N19 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "+3.9V": 3.9
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N19"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -4785,7 +978,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:L1",
+      "id": "voltage:gge171",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "L1",
@@ -4796,7 +989,7 @@
       "kind": "inductor",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4808,18 +1001,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "+3.9V": 3.9
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N19"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:L2",
+      "id": "current:gge5_1",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "L2",
@@ -4830,7 +1018,7 @@
       "kind": "inductor",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N44；pin 2 net VBAT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "6 A",
       "limit_source": "property Rated Current=6A",
       "limit_class": "absolute",
@@ -4838,15 +1026,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N44；pin 2 net VBAT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N44",
-          "pin 2 net VBAT"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -4854,7 +1038,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:L2",
+      "id": "voltage:gge5_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "L2",
@@ -4865,7 +1049,7 @@
       "kind": "inductor",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -4877,17 +1061,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N44",
-          "pin 2 net VBAT"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:PW1",
+      "id": "current:gge29_1",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "PW1",
@@ -4898,7 +1078,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N32；pin 2 net $1N32 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -4906,17 +1086,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N32；pin 2 net $1N32 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N32",
-          "pin 2 net $1N32"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -4924,7 +1098,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:PW1",
+      "id": "voltage:gge29_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "PW1",
@@ -4935,7 +1109,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N32；pin 2 net $1N32 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating (DC)=12V",
       "limit_class": "operating",
@@ -4943,23 +1117,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N32；pin 2 net $1N32 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N32",
-          "pin 2 net $1N32"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:Q1",
+      "id": "current:gge42",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "Q1",
@@ -4970,7 +1138,7 @@
       "kind": "mosfet",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BLK；pin 3 net LEDK 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "5.8 A",
       "limit_source": "property Continuous Drain Current (Id)=5.8A",
       "limit_class": "absolute",
@@ -4978,17 +1146,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BLK；pin 3 net LEDK 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BLK",
-          "pin 3 net LEDK"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -4996,7 +1158,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:Q1",
+      "id": "voltage:gge42",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "Q1",
@@ -5007,7 +1169,7 @@
       "kind": "mosfet",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BLK；pin 3 net LEDK 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "30 V",
       "limit_source": "property Drain Source Voltage (Vdss)=30V",
       "limit_class": "absolute",
@@ -5015,23 +1177,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BLK；pin 3 net LEDK 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BLK",
-          "pin 3 net LEDK"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R1",
+      "id": "power:gge172",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R1",
@@ -5042,7 +1198,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N7 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5050,23 +1206,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N7 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N7"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R1",
+      "id": "voltage:gge172",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R1",
@@ -5077,7 +1228,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N7 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5085,22 +1236,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N7 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N7"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R10",
+      "id": "power:gge15_1",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R10",
@@ -5111,7 +1257,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net MCU_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5119,23 +1265,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net MCU_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net MCU_RST"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R10",
+      "id": "voltage:gge15_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R10",
@@ -5146,7 +1287,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net MCU_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5154,22 +1295,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net MCU_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net MCU_RST"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R11",
+      "id": "power:gge9_2",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R11",
@@ -5180,7 +1316,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N67 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5188,23 +1324,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N67 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N67"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 5100.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R11",
+      "id": "voltage:gge9_2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R11",
@@ -5215,7 +1346,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N67 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5223,22 +1354,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N67 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N67"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R12",
+      "id": "power:gge9_3",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R12",
@@ -5249,7 +1375,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N65 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5257,23 +1383,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N65 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N65"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 5100.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R12",
+      "id": "voltage:gge9_3",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R12",
@@ -5284,7 +1405,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N65 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5292,22 +1413,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N65 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N65"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R13",
+      "id": "power:gge9_4",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R13",
@@ -5318,7 +1434,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N140 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5326,23 +1442,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N140 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N140"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 5100.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R13",
+      "id": "voltage:gge9_4",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R13",
@@ -5353,7 +1464,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N140 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5361,22 +1472,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N140 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N140"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R14",
+      "id": "power:gge9_5",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R14",
@@ -5387,7 +1493,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N138 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5395,23 +1501,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N138 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N138"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 5100.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R14",
+      "id": "voltage:gge9_5",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R14",
@@ -5422,7 +1523,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N138 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5430,22 +1531,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N138 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N138"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R15",
+      "id": "power:gge15_2",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R15",
@@ -5456,7 +1552,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_MID 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5464,23 +1560,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_MID 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_MID"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R15",
+      "id": "voltage:gge15_2",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R15",
@@ -5491,7 +1582,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_MID 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5499,22 +1590,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_MID 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_MID"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R16",
+      "id": "power:gge15_3",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R16",
@@ -5525,7 +1611,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_LIFT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5533,23 +1619,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_LIFT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_LIFT"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R16",
+      "id": "voltage:gge15_3",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R16",
@@ -5560,7 +1641,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_LIFT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5568,22 +1649,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_LIFT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_LIFT"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R17",
+      "id": "power:gge179",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R17",
@@ -5594,7 +1670,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N167 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5602,23 +1678,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N167 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N167"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 4700.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R17",
+      "id": "voltage:gge179",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R17",
@@ -5629,7 +1700,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N167 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5637,22 +1708,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N167 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N167"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R18",
+      "id": "power:gge35_1",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R18",
@@ -5663,7 +1729,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net BLK 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5671,23 +1737,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net BLK 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net BLK"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R18",
+      "id": "voltage:gge35_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R18",
@@ -5698,7 +1759,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net BLK 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5706,22 +1767,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net BLK 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net BLK"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R2",
+      "id": "power:gge164",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R2",
@@ -5732,7 +1788,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N22 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5740,23 +1796,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N22 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "+5V": 5.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N22"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 100000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R2",
+      "id": "voltage:gge164",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R2",
@@ -5767,7 +1818,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N22 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5775,22 +1826,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N22 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "+5V": 5.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N22"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R3",
+      "id": "power:gge167",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R3",
@@ -5801,7 +1847,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N17 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5809,23 +1855,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N17 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N17"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 20000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R3",
+      "id": "voltage:gge167",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R3",
@@ -5836,7 +1877,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N17 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5844,22 +1885,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N17 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N17"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R4",
+      "id": "power:gge168",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R4",
@@ -5870,7 +1906,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N17 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5878,23 +1914,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N17 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "+3.9V": 3.9
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N17"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 82000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R4",
+      "id": "voltage:gge168",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R4",
@@ -5905,7 +1936,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N17 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
@@ -5913,22 +1944,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N17 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "+3.9V": 3.9
-        },
-        "unmapped_nets": [
-          "pin 1 net $1N17"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R5",
+      "id": "power:gge3_1",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R5",
@@ -5939,7 +1965,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net USB5V；pin 2 net $1N45 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -5947,22 +1973,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net USB5V；pin 2 net $1N45 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net USB5V",
-          "pin 2 net $1N45"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 2.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R5",
+      "id": "voltage:gge3_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R5",
@@ -5973,7 +1995,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net USB5V；pin 2 net $1N45 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -5981,21 +2003,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net USB5V；pin 2 net $1N45 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net USB5V",
-          "pin 2 net $1N45"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R6",
+      "id": "power:gge7_1",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R6",
@@ -6006,7 +2024,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net VBAT；pin 2 net $1N35 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -6014,22 +2032,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net VBAT；pin 2 net $1N35 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net VBAT",
-          "pin 2 net $1N35"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 0.5
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R6",
+      "id": "voltage:gge7_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R6",
@@ -6040,7 +2054,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net VBAT；pin 2 net $1N35 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -6048,21 +2062,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net VBAT；pin 2 net $1N35 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net VBAT",
-          "pin 2 net $1N35"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R7",
+      "id": "power:gge12",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R7",
@@ -6073,7 +2083,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N37；pin 2 net $1N32 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -6081,22 +2091,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N37；pin 2 net $1N32 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N37",
-          "pin 2 net $1N32"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R7",
+      "id": "voltage:gge12",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R7",
@@ -6107,7 +2113,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net $1N37；pin 2 net $1N32 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -6115,21 +2121,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net $1N37；pin 2 net $1N32 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {},
-        "unmapped_nets": [
-          "pin 1 net $1N37",
-          "pin 2 net $1N32"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R8",
+      "id": "power:gge14_4",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R8",
@@ -6140,7 +2142,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N88 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -6148,23 +2150,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N88 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N88"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R8",
+      "id": "voltage:gge14_4",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R8",
@@ -6175,7 +2172,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net $1N88 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -6183,22 +2180,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net $1N88 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N88"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "power:R9",
+      "id": "power:gge15",
       "rule": "power",
       "rule_label": "功率裕量",
       "designator": "R9",
@@ -6209,7 +2201,7 @@
       "kind": "resistor",
       "parameter": "额定功率",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_RIGHT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "125 mW",
       "limit_source": "property Power(Watts)=125mW",
       "limit_class": "absolute",
@@ -6217,23 +2209,18 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_RIGHT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_RIGHT"
-        ],
+        "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
-      "suggestion": "补充网络电压映射或电阻值后复核。",
+      "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:R9",
+      "id": "voltage:gge15",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "R9",
@@ -6244,7 +2231,7 @@
       "kind": "resistor",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_RIGHT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
       "limit_source": "property Overload Voltage (Max)=150V",
       "limit_class": "absolute",
@@ -6252,22 +2239,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_RIGHT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_RIGHT"
-        ]
+        "stress_mode": "differential"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:RF1",
+      "id": "voltage:gge18_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "RF1",
@@ -6278,7 +2260,7 @@
       "kind": "connector",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -6290,18 +2272,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net LET_ANT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW1",
+      "id": "current:gge5",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW1",
@@ -6312,7 +2289,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_RIGHT；pin 2 net BT_RIGHT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6320,17 +2297,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_RIGHT；pin 2 net BT_RIGHT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_RIGHT",
-          "pin 2 net BT_RIGHT"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6338,7 +2309,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW1",
+      "id": "voltage:gge5",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW1",
@@ -6349,7 +2320,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_RIGHT；pin 2 net BT_RIGHT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6357,23 +2328,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_RIGHT；pin 2 net BT_RIGHT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_RIGHT",
-          "pin 2 net BT_RIGHT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW2",
+      "id": "current:gge6",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW2",
@@ -6384,7 +2349,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_MID；pin 2 net BT_MID 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6392,17 +2357,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_MID；pin 2 net BT_MID 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_MID",
-          "pin 2 net BT_MID"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6410,7 +2369,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW2",
+      "id": "voltage:gge6",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW2",
@@ -6421,7 +2380,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_MID；pin 2 net BT_MID 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6429,23 +2388,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_MID；pin 2 net BT_MID 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_MID",
-          "pin 2 net BT_MID"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW3",
+      "id": "current:gge7",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW3",
@@ -6456,7 +2409,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_LIFT；pin 2 net BT_LIFT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6464,17 +2417,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_LIFT；pin 2 net BT_LIFT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_LIFT",
-          "pin 2 net BT_LIFT"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6482,7 +2429,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW3",
+      "id": "voltage:gge7",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW3",
@@ -6493,7 +2440,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net BT_LIFT；pin 2 net BT_LIFT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6501,23 +2448,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net BT_LIFT；pin 2 net BT_LIFT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net BT_LIFT",
-          "pin 2 net BT_LIFT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW5",
+      "id": "current:gge173",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW5",
@@ -6528,7 +2469,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net MCU_RST；pin 2 net MCU_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6536,17 +2477,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net MCU_RST；pin 2 net MCU_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net MCU_RST",
-          "pin 2 net MCU_RST"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6554,7 +2489,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW5",
+      "id": "voltage:gge173",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW5",
@@ -6565,7 +2500,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net MCU_RST；pin 2 net MCU_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6573,23 +2508,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net MCU_RST；pin 2 net MCU_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net MCU_RST",
-          "pin 2 net MCU_RST"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW6",
+      "id": "current:gge174",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW6",
@@ -6600,7 +2529,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net MCU_BOOT；pin 2 net MCU_BOOT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6608,17 +2537,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net MCU_BOOT；pin 2 net MCU_BOOT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net MCU_BOOT",
-          "pin 2 net MCU_BOOT"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6626,7 +2549,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW6",
+      "id": "voltage:gge174",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW6",
@@ -6637,7 +2560,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net MCU_BOOT；pin 2 net MCU_BOOT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6645,23 +2568,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net MCU_BOOT；pin 2 net MCU_BOOT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net MCU_BOOT",
-          "pin 2 net MCU_BOOT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW7",
+      "id": "current:gge176",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW7",
@@ -6672,7 +2589,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net LTE_RST；pin 2 net LTE_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6680,17 +2597,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net LTE_RST；pin 2 net LTE_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net LTE_RST",
-          "pin 2 net LTE_RST"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6698,7 +2609,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW7",
+      "id": "voltage:gge176",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW7",
@@ -6709,7 +2620,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net LTE_RST；pin 2 net LTE_RST 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6717,23 +2628,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net LTE_RST；pin 2 net LTE_RST 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net LTE_RST",
-          "pin 2 net LTE_RST"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:SW8",
+      "id": "current:gge177",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "SW8",
@@ -6744,7 +2649,7 @@
       "kind": "switch",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 1 net LTE_BOOT；pin 2 net LTE_BOOT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "50 mA",
       "limit_source": "property Contact Current=50mA",
       "limit_class": "absolute",
@@ -6752,17 +2657,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net LTE_BOOT；pin 2 net LTE_BOOT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net LTE_BOOT",
-          "pin 2 net LTE_BOOT"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -6770,7 +2669,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:SW8",
+      "id": "voltage:gge177",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "SW8",
@@ -6781,7 +2680,7 @@
       "kind": "switch",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 1 net LTE_BOOT；pin 2 net LTE_BOOT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "12 V",
       "limit_source": "property Voltage Rating=12V",
       "limit_class": "operating",
@@ -6789,23 +2688,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 1 net LTE_BOOT；pin 2 net LTE_BOOT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net LTE_BOOT",
-          "pin 2 net LTE_BOOT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:U1",
+      "id": "voltage:gge1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "U1",
@@ -6816,7 +2709,7 @@
       "kind": "ic",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -6828,24 +2721,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        },
-        "unmapped_nets": [
-          "pin 4 net LCD_CS",
-          "pin 5 net LCD_MOSI",
-          "pin 6 net LCD_SCK",
-          "pin 15 net $1N7",
-          "pin 16 net RST",
-          "pin 18 net LEDK"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:U3",
+      "id": "voltage:gge3",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "U3",
@@ -6856,7 +2738,7 @@
       "kind": "ic",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -6868,30 +2750,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+3.9V": 3.9
-        },
-        "unmapped_nets": [
-          "pin 7 net $1N167",
-          "pin 11 net USIM0_DATA",
-          "pin 12 net USIM0_RESET",
-          "pin 13 net USIM0_CLK",
-          "pin 14 net USIM0_PWR",
-          "pin 15 net LTE_RST",
-          "pin 17 net MCU_TX",
-          "pin 18 net MCU_RX",
-          "pin 35 net LET_ANT",
-          "pin 59 net 4G_USB_D+",
-          "pin 60 net 4G_USB_D-",
-          "pin 82 net LTE_BOOT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:U4",
+      "id": "voltage:gge163",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "U4",
@@ -6902,7 +2767,7 @@
       "kind": "ic",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -6914,22 +2779,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "GND": 0.0,
-          "+5V": 5.0
-        },
-        "unmapped_nets": [
-          "pin 2 net $1N19",
-          "pin 4 net $1N17",
-          "pin 5 net $1N22",
-          "pin 6 net $1N20"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:U5",
+      "id": "voltage:gge2_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "U5",
@@ -6940,7 +2796,7 @@
       "kind": "module",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net MCU_RST；pin 3 net LCD_SCK；pin 4 net SPK+；pin 5 net LCD_MOSI；pin 6 net LCD_CS；pin 7 net $1N88；pin 8 net MCU_BOOT；pin 11 net MCU_RX；pin 12 net MCU_TX；pin 13 net MCU_USB_D-；pin 14 net MCU_USB_D+；pin 15 net BLK；pin 16 net BT_RIGHT；pin 17 net BT_MID；pin 18 net BT_LIFT 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "3.6 V",
       "limit_source": "property Voltage - Supply=3V~3.6V",
       "limit_class": "operating",
@@ -6948,37 +2804,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net MCU_RST；pin 3 net LCD_SCK；pin 4 net SPK+；pin 5 net LCD_MOSI；pin 6 net LCD_CS；pin 7 net $1N88；pin 8 net MCU_BOOT；pin 11 net MCU_RX；pin 12 net MCU_TX；pin 13 net MCU_USB_D-；pin 14 net MCU_USB_D+；pin 15 net BLK；pin 16 net BT_RIGHT；pin 17 net BT_MID；pin 18 net BT_LIFT 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "3.3V": 3.3,
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net MCU_RST",
-          "pin 3 net LCD_SCK",
-          "pin 4 net SPK+",
-          "pin 5 net LCD_MOSI",
-          "pin 6 net LCD_CS",
-          "pin 7 net $1N88",
-          "pin 8 net MCU_BOOT",
-          "pin 11 net MCU_RX",
-          "pin 12 net MCU_TX",
-          "pin 13 net MCU_USB_D-",
-          "pin 14 net MCU_USB_D+",
-          "pin 15 net BLK",
-          "pin 16 net BT_RIGHT",
-          "pin 17 net BT_MID",
-          "pin 18 net BT_LIFT"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:U6",
+      "id": "voltage:gge1_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "U6",
@@ -6989,7 +2825,7 @@
       "kind": "ic",
       "parameter": "最大额定电压",
       "measured": "未知",
-      "measured_source": "无法确定施加电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "缺失",
       "limit_source": "器件属性中未找到耐压字段",
       "limit_class": "absolute",
@@ -7001,25 +2837,13 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "pins": {
-          "+5V": 5.0,
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 1 net USB5V",
-          "pin 2 net $1N36",
-          "pin 3 net $1N34",
-          "pin 4 net $1N33",
-          "pin 5 net $1N37",
-          "pin 6 net $1N35",
-          "pin 7 net $1N44"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:USB1",
+      "id": "current:gge116",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "USB1",
@@ -7030,7 +2854,7 @@
       "kind": "connector",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 2 net USB5V；pin 4 net $1N65；pin 5 net MCU_USB_D-；pin 6 net MCU_USB_D+；pin 7 net MCU_USB_D-；pin 8 net MCU_USB_D+；pin 10 net $1N67；pin 11 net USB5V 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "3 A",
       "limit_source": "property Current Rating-Power=3A",
       "limit_class": "absolute",
@@ -7038,23 +2862,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net USB5V；pin 4 net $1N65；pin 5 net MCU_USB_D-；pin 6 net MCU_USB_D+；pin 7 net MCU_USB_D-；pin 8 net MCU_USB_D+；pin 10 net $1N67；pin 11 net USB5V 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net USB5V",
-          "pin 4 net $1N65",
-          "pin 5 net MCU_USB_D-",
-          "pin 6 net MCU_USB_D+",
-          "pin 7 net MCU_USB_D-",
-          "pin 8 net MCU_USB_D+",
-          "pin 10 net $1N67",
-          "pin 11 net USB5V"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -7062,7 +2874,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:USB1",
+      "id": "voltage:gge116",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "USB1",
@@ -7073,7 +2885,7 @@
       "kind": "connector",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net USB5V；pin 4 net $1N65；pin 5 net MCU_USB_D-；pin 6 net MCU_USB_D+；pin 7 net MCU_USB_D-；pin 8 net MCU_USB_D+；pin 10 net $1N67；pin 11 net USB5V 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "5 V",
       "limit_source": "property Voltage Rating=5V",
       "limit_class": "operating",
@@ -7081,29 +2893,17 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net USB5V；pin 4 net $1N65；pin 5 net MCU_USB_D-；pin 6 net MCU_USB_D+；pin 7 net MCU_USB_D-；pin 8 net MCU_USB_D+；pin 10 net $1N67；pin 11 net USB5V 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net USB5V",
-          "pin 4 net $1N65",
-          "pin 5 net MCU_USB_D-",
-          "pin 6 net MCU_USB_D+",
-          "pin 7 net MCU_USB_D-",
-          "pin 8 net MCU_USB_D+",
-          "pin 10 net $1N67",
-          "pin 11 net USB5V"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {
-      "id": "current:USB2",
+      "id": "current:gge116_1",
       "rule": "current",
       "rule_label": "电流裕量",
       "designator": "USB2",
@@ -7114,7 +2914,7 @@
       "kind": "connector",
       "parameter": "额定电流",
       "measured": "无法判定",
-      "measured_source": "pin 2 net USB5V；pin 4 net $1N138；pin 5 net 4G_USB_D-；pin 6 net 4G_USB_D+；pin 7 net 4G_USB_D-；pin 8 net 4G_USB_D+；pin 10 net $1N140；pin 11 net USB5V 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "3 A",
       "limit_source": "property Current Rating-Power=3A",
       "limit_class": "absolute",
@@ -7122,23 +2922,11 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net USB5V；pin 4 net $1N138；pin 5 net 4G_USB_D-；pin 6 net 4G_USB_D+；pin 7 net 4G_USB_D-；pin 8 net 4G_USB_D+；pin 10 net $1N140；pin 11 net USB5V 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net USB5V",
-          "pin 4 net $1N138",
-          "pin 5 net 4G_USB_D-",
-          "pin 6 net 4G_USB_D+",
-          "pin 7 net 4G_USB_D-",
-          "pin 8 net 4G_USB_D+",
-          "pin 10 net $1N140",
-          "pin 11 net USB5V"
-        ],
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -7146,7 +2934,7 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:USB2",
+      "id": "voltage:gge116_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
       "designator": "USB2",
@@ -7157,7 +2945,7 @@
       "kind": "connector",
       "parameter": "最大额定电压",
       "measured": "无法判定",
-      "measured_source": "pin 2 net USB5V；pin 4 net $1N138；pin 5 net 4G_USB_D-；pin 6 net 4G_USB_D+；pin 7 net 4G_USB_D-；pin 8 net 4G_USB_D+；pin 10 net $1N140；pin 11 net USB5V 未配置 rail 电压",
+      "measured_source": "（输入网络明细已脱敏）",
       "limit": "5 V",
       "limit_source": "property Voltage Rating=5V",
       "limit_class": "operating",
@@ -7165,27 +2953,21 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "pin 2 net USB5V；pin 4 net $1N138；pin 5 net 4G_USB_D-；pin 6 net 4G_USB_D+；pin 7 net 4G_USB_D-；pin 8 net 4G_USB_D+；pin 10 net $1N140；pin 11 net USB5V 未配置 rail 电压",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "pins": {
-          "GND": 0.0
-        },
-        "unmapped_nets": [
-          "pin 2 net USB5V",
-          "pin 4 net $1N138",
-          "pin 5 net 4G_USB_D-",
-          "pin 6 net 4G_USB_D+",
-          "pin 7 net 4G_USB_D-",
-          "pin 8 net 4G_USB_D+",
-          "pin 10 net $1N140",
-          "pin 11 net USB5V"
-        ]
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     }
   ],
-  "warnings": []
+  "warnings": [],
+  "redaction": {
+    "components_omitted": 64,
+    "nets_omitted": 50,
+    "rails_omitted": 4,
+    "note": "上游工程禁止转载：只保留结论、统计与 findings，省略完整器件表、网络引脚、未映射网络清单和配置中的 rail 映射。"
+  }
 }

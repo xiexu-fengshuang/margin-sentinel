@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+DISPLAY="${DISPLAY:-:1}"
+export DISPLAY
+
 for key in normal marginal violation; do
   project="$(find "cases/$key" -maxdepth 1 -name '*.eprj3' -print -quit)"
   if [ -z "$project" ]; then
@@ -14,5 +17,6 @@ for key in normal marginal violation; do
     --config configs/default.json \
     --out reports \
     --report-name "$key" \
-    --llm none
+    --llm none \
+    --display "$DISPLAY"
 done

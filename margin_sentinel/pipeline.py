@@ -10,7 +10,7 @@ from .config import dump_effective_config, load_config
 from .eda import EdaClient, EdaError, prepare_workdir
 from .llm import build_adapter, read_datasheet_text
 from .netlist import merge_boms, merge_netlists, net_index, read_bom, read_netlist
-from .normalize import Component, normalize_components
+from .normalize import Component, RatingInputError, normalize_components, parse_positive_rating
 from .report import build_report, render_markdown, write_json, write_markdown
 from .rules import evaluate
 
@@ -28,20 +28,23 @@ def _find_datasheet(fixtures_root: Path, comp: Component) -> Path | None:
 
 
 def _apply_extraction(comp: Component, values: dict[str, Any]) -> list[str]:
+    """Apply model-extracted ratings atomically after validating every value."""
+    part = comp.supplier_part or comp.part or comp.designator
+    voltage = parse_positive_rating(values.get("voltage_max_v"), "voltage_max_v", part)
+    power = parse_positive_rating(values.get("power_w"), "power_w", part)
+    current = parse_positive_rating(values.get("current_rating_a"), "current_rating_a", part)
+
     applied: list[str] = []
-    voltage = values.get("voltage_max_v")
-    power = values.get("power_w")
-    current = values.get("current_rating_a")
     if comp.voltage_limit_v is None and voltage is not None:
-        comp.voltage_limit_v = float(voltage)
+        comp.voltage_limit_v = voltage
         comp.voltage_limit_source = "llm extraction"
         applied.append("voltage")
     if comp.power_limit_w is None and power is not None:
-        comp.power_limit_w = float(power)
+        comp.power_limit_w = power
         comp.power_limit_source = "llm extraction"
         applied.append("power")
     if comp.current_limit_a is None and current is not None:
-        comp.current_limit_a = float(current)
+        comp.current_limit_a = current
         comp.current_limit_source = "llm extraction"
         applied.append("current")
     return applied
@@ -61,6 +64,7 @@ def scan_project(
     report_name: str | None = None,
     rewrite_suggestions: bool = False,
     rail_overrides: dict[str, float] | None = None,
+    redact: bool = False,
 ) -> dict[str, Any]:
     project = project.resolve()
     if not project.is_dir() or project.suffix != ".eprj3":
@@ -85,6 +89,7 @@ def scan_project(
     warnings: list[str] = []
     try:
         export = eda.export_project(work_project, exports)
+        warnings.extend(export.warnings)
 
         netlists: list[dict[str, Any]] = []
         boms: list[list[dict[str, str]]] = []
@@ -105,7 +110,7 @@ def scan_project(
 
         merged, merge_warnings = merge_netlists(netlists)
         warnings.extend(merge_warnings)
-        bom_rows = merge_boms(boms)
+        bom_rows = merge_boms(boms, warnings)
         components = normalize_components(
             merged["components"],
             bom_rows,
@@ -121,7 +126,12 @@ def scan_project(
             responses_path=llm_responses,
             requests_out=llm_requests_out,
         )
-        llm_meta: dict[str, Any] = {"mode": adapter.mode, "extractions": [], "request_file": None}
+        llm_meta: dict[str, Any] = {
+            "mode": adapter.mode,
+            "extractions": [],
+            "errors": [],
+            "request_file": None,
+        }
 
         for comp in components.values():
             path = _find_datasheet(fixtures_root, comp)
@@ -136,7 +146,21 @@ def scan_project(
                 continue
             if result is None:
                 continue
-            applied = _apply_extraction(comp, result.values)
+            try:
+                applied = _apply_extraction(comp, result.values)
+            except RatingInputError as exc:
+                message = str(exc)
+                warnings.append(f"datasheet {path.name}: {message}")
+                llm_meta["errors"].append(
+                    {
+                        "part": comp.supplier_part or comp.part,
+                        "datasheet": path.name,
+                        "source": result.source,
+                        "error": message,
+                        "values": result.values,
+                    }
+                )
+                continue
             llm_meta["extractions"].append(
                 {
                     "part": comp.supplier_part or comp.part,
@@ -176,6 +200,7 @@ def scan_project(
             llm_meta=llm_meta,
             warnings=warnings,
             net_index=nets,
+            redact=redact,
         )
 
         out_dir = out_dir.resolve()

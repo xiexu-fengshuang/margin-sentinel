@@ -81,7 +81,8 @@ python3 -m margin_sentinel.cli scan \
   --config configs/eda-pager.json \
   --out real-cases/eda-pager/reports \
   --report-name eda-pager-mapped \
-  --work-root /home/user/margin-work
+  --work-root /home/user/margin-work \
+  --redact
 ```
 
 宿主 LLM 运行：
@@ -95,7 +96,8 @@ python3 -m margin_sentinel.cli scan \
   --work-root /home/user/margin-work \
   --llm host \
   --llm-responses docs/host-run/ip5306-responses.json \
-  --llm-requests-out docs/host-run/ip5306-requests.json
+  --llm-requests-out docs/host-run/ip5306-requests.json \
+  --redact
 ```
 
 实测耗时（含 headless 打开工程、导出网表/BOM、规则计算、写报告）：
@@ -112,18 +114,18 @@ python3 -m margin_sentinel.cli scan \
 
 | 运行 | 配置 | 总项 | 违规 | 临界 | 通过 | 待确认 | verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 12 | 83 | warn |
-| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 0 | 68 | 27 | warn |
-| C | B + 宿主 LLM 提取 IP5306 手册 | 95 | 0 | 1 | 68 | 26 | warn |
+| A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 12 | 83 | `incomplete` |
+| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 0 | 43 | 52 | `incomplete` |
+| C | B + 宿主 LLM 提取 IP5306 手册 | 95 | 0 | 1 | 43 | 51 | `warn` |
 
-A 的 83 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，68 项通过。B 剩余 27 个待确认：14 个缺耐压属性、13 个无法仅由电压推算工作电流。C 用真实 IP5306 手册把 U6 的 6 V 绝对最大输入电压纳入后，新增 1 个临界项。
+A 的 83 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项变为 43 项（37 耐压 + 6 电阻功率）。B 剩余 52 个待确认：14 个缺耐压属性、26 个电位差为 0（同网或两端映射到同一电压）、12 个无法仅由电压推算工作电流。C 用真实 IP5306 手册把 U6 的 6 V 绝对最大输入电压纳入后，新增 1 个临界项，待确认降到 51。
 
 完整报告：
 
 - `real-cases/eda-pager/reports/eda-pager-default.md`
 - `real-cases/eda-pager/reports/eda-pager-mapped.md`
 - `real-cases/eda-pager/reports/eda-pager-host.md`
-- 对应 JSON 含 `diagnostics.unknown_reasons`、`diagnostics.unmapped_nets`、每条 finding 的 `inputs`。
+- 对应 JSON 含 `diagnostics.unknown_reasons`、每条 finding 的 `inputs`（公开版已省略 `unmapped_nets` 与引脚明细）。
 
 ## 6. 实际发现的问题
 
@@ -134,18 +136,19 @@ A 的 83 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5
 - 手册限额：第 6 节极限参数，端口输入电压范围 VIN = **-0.3 ~ 6 V**；第 7 节推荐工作条件最大输入 5.5 V。
 - 计算：5 V / 6 V = **83.3%**，超过 80% 降额线 → 临界。
 - 说明：这是“裕量审查”结论，不代表器件已经损坏。按推荐工作上限 5.5 V 计算为 90.9%，同样低于 20% 裕量。建议复核 USB 输入浪涌/钳位，或选择更高耐压的电源 SOC/前端保护。
-- 证据：`real-cases/eda-pager/reports/eda-pager-host.json` 中 `voltage:U6`，`limit_source` 为 `llm extraction`，`inputs.pins` 为 `{USB5V:5.0, +5V:5.0, GND:0.0, $1N33..44:4.2}`。
+- 证据：`real-cases/eda-pager/reports/eda-pager-host.json` 中 `designator=U6`、`rule=voltage` 的 finding，`limit_source` 为 `llm extraction`，`inputs.stress_mode=to_ground`、`distinct_potentials=2`；完整网络明细已在公开报告中脱敏。
 
 ### 6.2 无法判定的项目
 
 - 14 项缺最大额定电压：4 个 LED（19-217/GHC-YR1S2/6T）、2 个测试点、SIM 卡座、IPEX 天线座、L1/L2 电感、U1 LCD、U3 LTE 模组、U4 JW5359、U6（host 运行前）。这些器件在库属性中没有耐压字段，报告明确列为“待人工确认”，没有静默通过。
-- 13 项工作电流无法由网络电压推算：L1/L2 电感、Q1 MOSFET、PW1/SW1/SW2/SW3/SW5-SW8 按键、USB1/USB2 连接器。它们有电流额定值，但没有电阻值，不能只用 `U/R` 估算；报告给出 `current_stress_unavailable` 原因，并提示用 `current_estimates` 提供工作电流。
+- 12 项工作电流无法由网络电压推算：L1/L2 电感、Q1 MOSFET、PW1/SW1/SW2/SW3/SW5-SW8 按键、USB1/USB2 连接器。它们有电流额定值，但没有电阻值，不能只用 `U/R` 估算；报告给出 `current_stress_unavailable` 原因，并提示用 `current_estimates` 提供工作电流。另有 1 项电流因两端电位差为 0 判 `zero_voltage_differential`。
+- 26 项电位差为 0：包括 13 个耐压项、12 个电阻功率项和 1 个电流项。它们并非真的“0 应力通过”，而是两端网络被映射到同一电压（或同网），无法由现有数据确定器件实际压降；报告提示若为串联元件需提供工作电流/压降。
 - `LET_ANT` 是 RF 网络，未做 DC rail 映射；U3/RF1 因此保留未映射提示。RF 网络不应按 DC 电压审查，后续可用配置显式标记为不适用。
 
 ### 6.3 未发现的问题
 
-- 18 个电阻功率检查全部通过（含 0805 125 mW、10k/20k/82k/2Ω/500mΩ 等）。
-- 50 个可判定的耐压检查全部通过（电容 25–100 V、电阻 150 V、MOSFET 30 V、开关 12 V、USB 5 V 工作上限等）。
+- 6 个电阻功率检查通过（含 10k/82k 等可确定非零压差的电阻）；另有 12 个电阻两端映射到同一电压，电位差为 0，按 `zero_voltage_differential` 列入待确认，不再以 0 uW 通过。
+- 37 个可判定的耐压检查通过（电容 25–100 V、电阻 150 V、MOSFET 30 V、开关 12 V、USB 5 V 工作上限等）；13 个因两端映射到同一电压、电位差为 0 列入待确认。
 - 没有发现超过 100% 的违规项。
 
 ## 7. 真实工程暴露的误报/漏报与修复
@@ -160,8 +163,15 @@ A 的 83 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5
 | 开关 `Voltage Rating (DC)` 未被识别 | 漏报 | 库字段带 `(DC)` 后缀 | 增加开关/连接器别名 | PW1 读到 12 V |
 | MOSFET/电感/连接器电流字段未识别 | 漏报 | 只查通用 `Current Rating` | 增加 `Vdss`、`Id`、`Pd`、`Rated Current`、`Current Rating-Power` 等按类型别名 | Q1 30 V/5.8 A/1.4 W；L1 2.8 A；USB1 3 A |
 | `3V~3.6V`、`-0.3~6V` 等范围解析为 None | 漏报 | 只支持单值 | 解析电压范围并取最大值 | U5 3.6 V、U2 6.5 V、B 嘴 5 V |
-| `$1N17` 等自动网络名无法判定 | 漏报风险 | 名称无电压语义 | 新增 `--rail NET=VOLT` 和 `configs/eda-pager.json` 示例；报告中列出全部未映射网络 | B 组 68 项通过，A 组 69 项 rail_unmapped |
+| `$1N17` 等自动网络名无法判定 | 漏报风险 | 名称无电压语义 | 新增 `--rail NET=VOLT` 和 `configs/eda-pager.json` 示例；报告中列出全部未映射网络 | B 组 43 项非零应力通过，A 组 69 项 rail_unmapped |
 | 初次把 `SPK+` 映射成 5 V，导致 U5 误判违规 | 映射假设错误 | 蜂鸣器由 GPIO 驱动，节点实际是 3.3 V 逻辑 | 按原理图改为 3.3 V | U5 恢复通过 |
+| 两端都映射到 3.3 V 的电阻被算成 0 uW 并通过 | 假通过 | `max-min` 对同电压网络得 0，未区分“确实无压差”和“无法确定压降” | 同网/零电位差 → `zero_voltage_differential`，提示串联元件需工作电流/压降 | 13 耐压 + 12 功率由 pass 转 unknown，1 电流项原已 unknown |
+| 0Ω 电阻触发 `ZeroDivisionError`，CLI 未捕获 | 崩溃 | 功率/电流直接用 R 作分母 | R ≤ 0 → `zero_resistance`；限值入参必须 >0 | 新增回归测试，流水线继续输出报告 |
+| 多 Board 同位号 finding id 重复 | 报告歧义 | `id = rule:designator` | 改为 `rule:component_id`，多页同 component_id 合并引脚 | `test_finding_id_uses_component_id_not_designator` |
+| 多电源域 IC 单一额定值造成假违规 | 误报 | 所有引脚取 max-min，再用一个限值 | 多脚器件按对地最高电位；多电位且超限 → `multi_rail_ambiguous` | 5 V/3.6 V 示例不再判违规 |
+| 无 BOM 的 UTF-16LE BOM 被 gb18030 静默解成 NUL | 漏解析 | 只按 BOM 判断宽字符 | 按 NUL 字节分布选择 utf-16-le/be | `test_read_bom_decodes_bomless_utf16le_by_nul_bytes` |
+| `warn` 同时表示“有临界”和“数据不全” | 语义混淆 | 三值 verdict | 增加 `incomplete`，四值 `fail/warn/incomplete/pass` | `test_verdict_distinguishes_incomplete_from_warn` |
+| 公开报告含 64 器件表与 50 网络全引脚 | 转载风险 | 报告默认输出完整 components/nets | `--redact` 省略器件表、网络引脚、未映射清单和配置 rail 映射 | 三份真实报告重新生成并脱敏 |
 
 这些修复都由真实工程数据触发，并有对应单元测试覆盖（见 `tests/test_normalize.py`、`tests/test_rules.py`、`tests/test_report.py`）。
 
@@ -201,7 +211,8 @@ python3 -m margin_sentinel.cli scan \
   --report-name eda-pager-host \
   --llm host \
   --llm-responses docs/host-run/ip5306-responses.json \
-  --llm-requests-out docs/host-run/ip5306-requests.json
+  --llm-requests-out docs/host-run/ip5306-requests.json \
+  --redact
 ```
 
 ## 10. 限制

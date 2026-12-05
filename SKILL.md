@@ -30,13 +30,13 @@ The CLI is the source of truth. Do not invent measurements, ratings or conclusio
      --print-markdown
    ```
 
-3. Read `reports/myboard.json`. Base every statement on `summary`, `findings` and `components`.
+3. Read `reports/myboard.json`. Base every statement on `summary`, `findings` and (unless `--redact` was used) `components`.
 4. Report:
-   - verdict (`pass` / `warn` / `fail`);
+   - verdict (`pass` / `incomplete` / `warn` / `fail`);
    - every `violation` and `critical` finding with designator, rule, measured value, limit, ratio, basis;
    - every `unknown` finding under **待人工确认**, with the missing-data reason;
    - export warnings and skipped pages.
-5. Never describe an `unknown` item as passing. Never claim the design is safe overall.
+5. Never describe an `unknown` item as passing. Never claim the design is safe overall. `incomplete` means data is missing, not that the design is safe.
 
 Exit codes: `0` normal, `1` when `--fail-on` is triggered, `2` on environment/pipeline errors.
 
@@ -47,12 +47,13 @@ Exit codes: `0` normal, `1` when `--fail-on` is triggered, `2` on environment/pi
 | `violation` | ratio ≥ 1.0 | must be fixed before release |
 | `critical` | 0.8 ≤ ratio < 1.0 | needs engineering review / stronger part |
 | `pass` | ratio < 0.8 | still subject to the stated limitations |
-| `unknown` | missing rating, unmapped net, or insufficient pins | must be listed for manual confirmation |
+| `unknown` | missing rating, unmapped net, zero voltage differential, zero resistance, or insufficient pins | must be listed for manual confirmation |
 
 Rules:
 
-- voltage: `max(pin rail voltage) - min(pin rail voltage)` / `voltage_limit_v`.
-- power: `U² / R` / `power_limit_w`, resistors only.
+- voltage: two-terminal passives use `max(pin voltage) - min(pin voltage)`; multi-pin devices use `max(abs(pin voltage))` to ground; divide by `voltage_limit_v`. Same-net or zero-differential inputs and a single limit covering multiple rail domains become `unknown`, never `pass`.
+- power: `U² / R` / `power_limit_w`, resistors only, with `R > 0`; `R <= 0` is `zero_resistance`.
+- current: `U / R` or `current_estimates` / `current_limit_a`; `R <= 0` is `zero_resistance`.
 - current: `U / R`, or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists.
 
 Limits carry a class:
@@ -221,7 +222,8 @@ Always return:
 - summary counts and verdict;
 - violations/criticals with evidence and `basis`;
 - unknown items explicitly under **待人工确认**, each with `unknown_reason_label` and the relevant `inputs`;
-- the `diagnostics` counts (limit sources, limit classes, unmapped nets) when explaining coverage;
+- the `diagnostics` counts (limit sources, limit classes, unmapped nets) when explaining coverage; if `--redact` was used, `components`/`nets`/`unmapped_nets` are empty by design and only findings/statistics remain;
+- zero-differential, zero-resistance and multi-rail-ambiguous items under **待人工确认**, not under pass;
 - skipped pages / warnings;
 - the applicable limitations from `README.md` (active-document export, junctions, automatic net names needing explicit rails, non-root/Xvfb, UTF-16 BOM, limited rule scope, `.epro2` needs official import, host evidence not machine-verified).
 

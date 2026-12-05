@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -295,6 +296,47 @@ def parse_tolerance(text: Any) -> float | None:
     return None
 
 
+class RatingInputError(ValueError):
+    """A rating supplied by config or a model is not a positive number."""
+
+    def __init__(self, field_name: str, value: Any, part: str = ""):
+        self.field_name = field_name
+        self.value = value
+        self.part = part
+        where = f"{part} 的 " if part else ""
+        super().__init__(
+            f"{where}{field_name}={value!r} 不是有效的正数；额定值必须大于 0，"
+            "无法确认时请返回 null"
+        )
+
+
+def parse_positive_rating(value: Any, field_name: str, part: str = "") -> float | None:
+    """Parse a rating and reject zero, negative, NaN or non-numeric input.
+
+    ``null`` / ``None`` means "unknown" and stays ``None``. Unit suffixes such
+    as ``6 V`` are accepted so a host model returning a quoted value does not
+    crash the pipeline. Anything else raises a structured ``RatingInputError``.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise RatingInputError(field_name, value, part)
+    parser = {"voltage_max_v": parse_voltage, "power_w": parse_power, "current_rating_a": parse_current}.get(
+        field_name
+    )
+    if parser is None:
+        raise RatingInputError(field_name, value, part)
+    parsed = parser(value)
+    if parsed is None and isinstance(value, str):
+        try:
+            parsed = float(value.strip())
+        except ValueError:
+            parsed = None
+    if parsed is None or not math.isfinite(parsed) or parsed <= 0:
+        raise RatingInputError(field_name, value, part)
+    return parsed
+
+
 def _canonical_key(name: str) -> str:
     return re.sub(r"[\s()（）_\-/]", "", str(name)).lower()
 
@@ -453,7 +495,7 @@ def normalize_components(
     for row in bom_rows:
         for designator in re.split(r"[,\s]+", row.get("Designator", "")):
             if designator:
-                bom_by_designator[designator] = row
+                bom_by_designator.setdefault(designator, row)
 
     estimates = current_estimates or {}
     out: dict[str, Component] = {}
@@ -513,15 +555,22 @@ def normalize_components(
                 comp.current_limit_source = f"property {current_key}={current_raw}"
 
         override = part_ratings.get(supplier_part) or {}
-        if comp.voltage_limit_v is None and override.get("voltage_max_v") is not None:
-            comp.voltage_limit_v = float(override["voltage_max_v"])
+        voltage_override = parse_positive_rating(
+            override.get("voltage_max_v"), "voltage_max_v", supplier_part
+        )
+        power_override = parse_positive_rating(override.get("power_w"), "power_w", supplier_part)
+        current_override = parse_positive_rating(
+            override.get("current_rating_a"), "current_rating_a", supplier_part
+        )
+        if comp.voltage_limit_v is None and voltage_override is not None:
+            comp.voltage_limit_v = voltage_override
             comp.voltage_limit_source = f"config part_ratings[{supplier_part}]"
             comp.voltage_limit_class = str(override.get("voltage_class") or "absolute")
-        if comp.power_limit_w is None and override.get("power_w") is not None:
-            comp.power_limit_w = float(override["power_w"])
+        if comp.power_limit_w is None and power_override is not None:
+            comp.power_limit_w = power_override
             comp.power_limit_source = f"config part_ratings[{supplier_part}]"
-        if comp.current_limit_a is None and override.get("current_rating_a") is not None:
-            comp.current_limit_a = float(override["current_rating_a"])
+        if comp.current_limit_a is None and current_override is not None:
+            comp.current_limit_a = current_override
             comp.current_limit_source = f"config part_ratings[{supplier_part}]"
 
         estimated = estimates.get(designator)

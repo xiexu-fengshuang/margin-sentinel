@@ -94,10 +94,17 @@ class FixtureAdapter(LLMAdapter):
         )
 
     def rewrite_suggestion(self, finding: dict[str, Any]) -> LLMResult | None:
-        path = self.root / "fixtures" / "suggestions" / f"{finding['id'].replace(':', '__')}.md"
-        if not path.exists():
-            return None
-        return LLMResult(values={}, source="llm-fixture", evidence=path.read_text(encoding="utf-8").strip())
+        directory = self.root / "fixtures" / "suggestions"
+        names = [f"{finding['id'].replace(':', '__')}.md"]
+        if finding.get("designator"):
+            names.append(f"{finding['rule']}__{finding['designator']}.md")
+        for name in names:
+            path = directory / name
+            if path.exists():
+                return LLMResult(
+                    values={}, source="llm-fixture", evidence=path.read_text(encoding="utf-8").strip()
+                )
+        return None
 
 
 class HostAdapter(LLMAdapter):
@@ -149,10 +156,14 @@ class HostAdapter(LLMAdapter):
         )
 
     def rewrite_suggestion(self, finding: dict[str, Any]) -> LLMResult | None:
-        payload = self.responses.get(f"finding:{finding['id']}")
-        if not payload:
-            return None
-        return LLMResult(values={}, source="llm-host", evidence=str(payload).strip())
+        keys = [f"finding:{finding['id']}"]
+        if finding.get("designator"):
+            keys.append(f"finding:{finding['rule']}:{finding['designator']}")
+        for key in keys:
+            payload = self.responses.get(key)
+            if payload:
+                return LLMResult(values={}, source="llm-host", evidence=str(payload).strip())
+        return None
 
     def flush_requests(self) -> Path | None:
         if not self.requests_out:
