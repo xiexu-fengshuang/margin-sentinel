@@ -120,6 +120,27 @@ def _resolve_vendor_config(
     }
 
 
+_SECRET_PATTERNS = (
+    (re.compile(r"(?i)(\b(?:key|api_key|apikey|access_token|token)=)[^&\s\"'<>]+"), r"\1[REDACTED]"),
+    (
+        re.compile(r"(?i)((?:authorization|x-api-key|api-key)\s*[:=]\s*)(?:bearer\s+)?[^\s,;\"'<>]+"),
+        r"\1[REDACTED]",
+    ),
+    (
+        re.compile(r'(?i)("(?:authorization|x-api-key|api-key|api_key|token)"\s*:\s*")[^"]+(")'),
+        r"\1[REDACTED]\2",
+    ),
+    (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1[REDACTED]"),
+    (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,})\b"), "[REDACTED]"),
+)
+
+
+def scrub_secrets(text: str) -> str:
+    for pattern, replacement in _SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def _post_json(
     url: str,
     body: dict[str, Any],
@@ -136,14 +157,14 @@ def _post_json(
         with urllib.request.urlopen(request, timeout=timeout_s) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:400]
+        detail = scrub_secrets(exc.read().decode("utf-8", errors="replace")[:400])
         raise RuntimeError(f"LLM HTTP {exc.code}: {detail}") from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(f"LLM request failed: {exc}") from exc
+        raise RuntimeError(scrub_secrets(f"LLM request failed: {exc}")) from exc
     except TimeoutError as exc:
         raise RuntimeError(f"LLM request timed out after {timeout_s:g}s") from exc
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"LLM returned invalid JSON: {exc}") from exc
+        raise RuntimeError(scrub_secrets(f"LLM returned invalid JSON: {exc}")) from exc
 
 
 class LLMAdapter:
@@ -317,8 +338,14 @@ class ChatAdapter(LLMAdapter):
     def _parse_json(text: str) -> dict[str, Any]:
         match = re.search(r"\{.*\}", text, re.S)
         if not match:
-            raise ValueError("LLM response did not contain a JSON object")
-        return json.loads(match.group(0))
+            raise RuntimeError("LLM response did not contain a JSON object")
+        try:
+            data = json.loads(match.group(0))
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(scrub_secrets(f"LLM returned invalid JSON: {exc}")) from exc
+        if not isinstance(data, dict):
+            raise RuntimeError(f"LLM returned JSON {type(data).__name__}, expected an object")
+        return data
 
     def extract_ratings(self, part: str, text: str, request_id: str) -> LLMResult | None:
         prompt = EXTRACTION_PROMPT.format(part=part, text=text[:12000])
@@ -383,7 +410,9 @@ class OpenAICompatAdapter(ChatAdapter):
         try:
             return data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise RuntimeError(f"unexpected OpenAI-compatible response: {str(data)[:400]}") from exc
+            raise RuntimeError(
+                scrub_secrets(f"unexpected OpenAI-compatible response: {str(data)[:400]}")
+            ) from exc
 
 
 class AnthropicAdapter(ChatAdapter):
@@ -428,10 +457,12 @@ class AnthropicAdapter(ChatAdapter):
         )
         blocks = data.get("content") if isinstance(data, dict) else None
         if not isinstance(blocks, list):
-            raise RuntimeError(f"unexpected Anthropic response: {str(data)[:400]}")
+            raise RuntimeError(scrub_secrets(f"unexpected Anthropic response: {str(data)[:400]}"))
         texts = [str(block.get("text", "")) for block in blocks if isinstance(block, dict) and block.get("type") == "text"]
         if not texts:
-            raise RuntimeError(f"Anthropic response contained no text block: {str(data)[:400]}")
+            raise RuntimeError(
+                scrub_secrets(f"Anthropic response contained no text block: {str(data)[:400]}")
+            )
         return "".join(texts)
 
 
@@ -473,10 +504,12 @@ class GoogleAdapter(ChatAdapter):
         try:
             parts = data["candidates"][0]["content"]["parts"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise RuntimeError(f"unexpected Gemini response: {str(data)[:400]}") from exc
+            raise RuntimeError(scrub_secrets(f"unexpected Gemini response: {str(data)[:400]}")) from exc
         texts = [str(part.get("text", "")) for part in parts if isinstance(part, dict)]
         if not texts:
-            raise RuntimeError(f"Gemini response contained no text part: {str(data)[:400]}")
+            raise RuntimeError(
+                scrub_secrets(f"Gemini response contained no text part: {str(data)[:400]}")
+            )
         return "".join(texts)
 
 

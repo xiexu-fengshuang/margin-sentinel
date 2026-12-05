@@ -8,7 +8,7 @@ from typing import Any
 
 from .config import dump_effective_config, load_config
 from .eda import EdaClient, EdaError, prepare_workdir
-from .llm import build_adapter, read_datasheet_text
+from .llm import build_adapter, read_datasheet_text, scrub_secrets
 from .netlist import merge_boms, merge_netlists, net_index, read_bom, read_netlist
 from .normalize import Component, RatingInputError, normalize_components, parse_positive_rating
 from .report import build_report, render_markdown, write_json, write_markdown
@@ -87,8 +87,8 @@ def _extract_datasheet_ratings(
         try:
             text = read_datasheet_text(path)
             result = adapter.extract_ratings(part, text, request_id)
-        except RuntimeError as exc:
-            message = str(exc)
+        except (RuntimeError, ValueError) as exc:
+            message = scrub_secrets(str(exc))
             warnings.append(f"datasheet {path.name}: {message}")
             llm_meta["errors"].append(
                 {"part": part, "datasheet": path.name, "source": adapter.vendor, "error": message}
@@ -99,7 +99,7 @@ def _extract_datasheet_ratings(
         try:
             applied = _apply_extraction(comp, result.values)
         except RatingInputError as exc:
-            message = str(exc)
+            message = scrub_secrets(str(exc))
             warnings.append(f"datasheet {path.name}: {message}")
             llm_meta["errors"].append(
                 {
@@ -150,8 +150,8 @@ def _finish_review(
                 continue
             try:
                 result = adapter.rewrite_suggestion(finding)
-            except RuntimeError as exc:
-                warnings.append(f"LLM suggestion rewrite failed: {exc}")
+            except (RuntimeError, ValueError) as exc:
+                warnings.append(f"LLM suggestion rewrite failed: {scrub_secrets(str(exc))}")
                 continue
             if result and result.evidence:
                 finding["suggestion"] = result.evidence

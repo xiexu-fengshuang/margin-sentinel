@@ -198,7 +198,7 @@ The repository's datasheet fixture starts with `SYNTHETIC FIXTURE — NOT A MANU
 
 ## Vendor API modes
 
-`openai`, `deepseek`, `anthropic` and `google` call the vendor API directly. Keys are read from environment variables and never written to reports, commands or repository files:
+`openai`, `deepseek`, `anthropic` and `google` call the vendor API directly. Keys are read from environment variables and never written to reports, commands or repository files. Provider error bodies are scrubbed (`key=`, `Authorization`, `x-api-key`, `sk-`, `AIza`) before entering an error message; a model reply that is not a JSON object is recorded under `llm.errors` and skipped instead of aborting the whole scan:
 
 | `--llm` | API | Default model | Key env |
 | --- | --- | --- | --- |

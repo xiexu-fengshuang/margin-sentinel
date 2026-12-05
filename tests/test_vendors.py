@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -11,7 +12,9 @@ from margin_sentinel.llm import (
     GoogleAdapter,
     OpenAICompatAdapter,
     build_adapter,
+    scrub_secrets,
 )
+from margin_sentinel.pipeline import scan_netlist
 
 
 class _MockHandler(BaseHTTPRequestHandler):
@@ -21,24 +24,37 @@ class _MockHandler(BaseHTTPRequestHandler):
         self.server.calls.append(  # type: ignore[attr-defined]
             {"path": self.path, "headers": dict(self.headers), "body": body}
         )
+        fail = getattr(self.server, "fail", None)
+        if fail is not None:
+            status, text = fail
+            raw = text.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+
         prompt = ""
         if "messages" in body and body["messages"]:
             prompt = str(body["messages"][0].get("content", ""))
         elif "contents" in body:
             prompt = str(body["contents"][0]["parts"][0].get("text", ""))
 
-        if "hardware review assistant" in prompt:
-            text = "更换为额定功率不低于 2.88 W 的电阻。"
-        else:
-            text = json.dumps(
-                {
-                    "voltage_max_v": 6.0,
-                    "power_w": None,
-                    "current_rating_a": None,
-                    "evidence": "VIN absolute maximum 6 V",
-                    "confidence": 0.95,
-                }
-            )
+        text = getattr(self.server, "reply_text", None)
+        if text is None:
+            if "hardware review assistant" in prompt:
+                text = "更换为额定功率不低于 2.88 W 的电阻。"
+            else:
+                text = json.dumps(
+                    {
+                        "voltage_max_v": 6.0,
+                        "power_w": None,
+                        "current_rating_a": None,
+                        "evidence": "VIN absolute maximum 6 V",
+                        "confidence": 0.95,
+                    }
+                )
 
         if self.path.endswith("/chat/completions"):
             payload = {"choices": [{"message": {"content": text}}]}
@@ -207,3 +223,183 @@ def test_vendor_defaults_are_recorded_in_metadata(tmp_path):
     assert openai.endpoint.endswith("/chat/completions")
     assert anthropic.endpoint.endswith("/messages")
     assert "key=" not in google.endpoint
+
+
+def test_scrub_secrets_removes_common_key_echoes():
+    text = (
+        "GET /v1/models/x:generateContent?key=fake-key-123&alt=sse "
+        "Authorization: Bearer fake-bearer-token "
+        "x-api-key: fake-header-key "
+        "sk-fake-secret-123456 AIzaFAKE0123456789abcdefghij"
+    )
+    cleaned = scrub_secrets(text)
+    for secret in (
+        "fake-key-123",
+        "fake-bearer-token",
+        "fake-header-key",
+        "sk-fake-secret-123456",
+        "AIzaFAKE0123456789abcdefghij",
+    ):
+        assert secret not in cleaned
+    assert "[REDACTED]" in cleaned
+
+
+def test_provider_error_echo_is_scrubbed_before_surfacing(mock_api, tmp_path, monkeypatch):
+    key = "fake-google-key-abc123"
+    monkeypatch.setenv("TEST_GOOGLE_KEY", key)
+    mock_api.fail = (  # type: ignore[attr-defined]
+        401,
+        json.dumps(
+            {
+                "error": {
+                    "message": f"invalid key={key}",
+                    "request": f"/v1/models/gemini-test:generateContent?key={key}",
+                }
+            }
+        ),
+    )
+    adapter = build_adapter(
+        "google",
+        {},
+        tmp_path,
+        base_url=_base(mock_api),
+        model="gemini-test",
+        api_key_env="TEST_GOOGLE_KEY",
+    )
+    with pytest.raises(RuntimeError) as excinfo:
+        adapter.extract_ratings("C181692", "VIN max 6 V", "datasheet:C181692")
+    message = str(excinfo.value)
+    assert key not in message
+    assert "[REDACTED]" in message
+
+
+def _write_offline_case(tmp_path: Path) -> tuple[Path, Path]:
+    netlist = {
+        "version": "2.0.0",
+        "components": {
+            "offline-d9": {
+                "props": {
+                    "Designator": "D9",
+                    "Value": "LED",
+                    "Type": "LED",
+                    "Manufacturer Part": "TEST-D9",
+                },
+                "pinInfoMap": {
+                    "1": {"name": "1", "number": "1", "net": "GND"},
+                    "2": {"name": "2", "number": "2", "net": "VCC_5V"},
+                },
+            }
+        },
+    }
+    net_path = tmp_path / "case.enet"
+    net_path.write_text(json.dumps(netlist), encoding="utf-8")
+    bom_path = tmp_path / "case_bom.csv"
+    bom_path.write_text(
+        "No.\tQuantity\tComment\tDesignator\tFootprint\tValue\tManufacturer Part\t"
+        "Manufacturer\tSupplier Part\tSupplier\n"
+        "1\t1\tLED\tD9\tLED0603\tLED\tTEST-D9\tSynthetic\tC181692\tLCSC\n",
+        encoding="utf-8",
+    )
+    return net_path, bom_path
+
+
+def test_scan_error_report_and_markdown_do_not_contain_the_key(mock_api, tmp_path, monkeypatch):
+    key = "fake-google-key-abc123"
+    monkeypatch.setenv("TEST_GOOGLE_KEY", key)
+    mock_api.fail = (  # type: ignore[attr-defined]
+        401,
+        json.dumps(
+            {
+                "error": {
+                    "message": f"invalid key={key}",
+                    "request": f"/v1/models/gemini-test:generateContent?key={key}",
+                }
+            }
+        ),
+    )
+    netlist, bom = _write_offline_case(tmp_path)
+    result = scan_netlist(
+        netlist,
+        bom,
+        out_dir=tmp_path / "reports",
+        llm_mode="google",
+        llm_base_url=_base(mock_api),
+        llm_model="gemini-test",
+        llm_api_key_env="TEST_GOOGLE_KEY",
+    )
+    report = result["report"]
+    assert report["llm"]["errors"]
+    assert key not in json.dumps(report, ensure_ascii=False)
+    assert key not in result["json_path"].read_text(encoding="utf-8")
+    assert key not in result["markdown_path"].read_text(encoding="utf-8")
+
+
+def test_non_json_model_reply_degrades_to_unknown_instead_of_crashing(
+    mock_api, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("TEST_OPENAI_KEY", "secret-openai")
+    mock_api.reply_text = "抱歉，我无法返回 JSON。"  # type: ignore[attr-defined]
+    netlist, bom = _write_offline_case(tmp_path)
+    result = scan_netlist(
+        netlist,
+        bom,
+        out_dir=tmp_path / "reports",
+        llm_mode="openai",
+        llm_base_url=_base(mock_api),
+        llm_model="test-openai-model",
+        llm_api_key_env="TEST_OPENAI_KEY",
+    )
+    report = result["report"]
+    assert report["llm"]["errors"]
+    assert "did not contain a JSON object" in report["llm"]["errors"][0]["error"]
+    assert result["json_path"].exists()
+    assert result["markdown_path"].exists()
+    assert "datasheet C181692.txt" in result["markdown"]
+
+
+def test_verify_vendor_record_scrubs_error_details(mock_api, tmp_path, monkeypatch):
+    import importlib.util
+
+    key = "fake-google-key-abc123"
+    monkeypatch.setenv("TEST_GOOGLE_KEY", key)
+    mock_api.fail = (  # type: ignore[attr-defined]
+        401,
+        json.dumps(
+            {
+                "error": {
+                    "message": f"invalid key={key}",
+                    "request": f"/v1/models/gemini-test:generateContent?key={key}",
+                }
+            }
+        ),
+    )
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "verify_vendor_under_test", root / "scripts" / "verify_vendor.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    code = module.main(
+        [
+            "--vendor",
+            "google",
+            "--model",
+            "gemini-test",
+            "--out",
+            str(tmp_path / "records"),
+            "--llm-base-url",
+            _base(mock_api),
+            "--api-key-env",
+            "TEST_GOOGLE_KEY",
+        ]
+    )
+    assert code == 1
+    records = list((tmp_path / "records").glob("google-*.json"))
+    assert len(records) == 1
+    text = records[0].read_text(encoding="utf-8")
+    assert key not in text
+    assert "[REDACTED]" in text
+    record = json.loads(text)
+    assert record["ok"] is False
+    assert record["error"].startswith("RuntimeError:")

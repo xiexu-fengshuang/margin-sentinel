@@ -159,7 +159,8 @@ margin-sentinel scan --netlist MyBoard_netlist.enet --bom MyBoard_bom.csv \
 3. 解析 `.enet` 的 `components[].props` 与 `pinInfoMap`，解析 BOM（UTF-16LE、Tab 分隔），按位号合并。
 4. 归一化器件属性，按器件类型使用不同别名表：
    - 电容/电阻/电感：`Voltage Rating`、`Overload Voltage (Max)`、`Voltage-Supply(Max)`；
-   - MOSFET/二极管/LED：`Drain Source Voltage (Vdss)`、`Reverse Voltage`、`Voltage - DC Reverse (Vr) (Max)`；
+   - MOSFET/二极管：`Drain Source Voltage (Vdss)`、`Reverse Voltage`、`Voltage - DC Reverse (Vr) (Max)`；
+   - LED：仅使用反向耐压（`Reverse Voltage`/`Voltage - DC Reverse (Vr) (Max)`）；正向 `Vf` 是工作压降，不作为耐压额定值；
    - IC/模组：`Absolute Maximum Voltage`、`Supply Voltage (Max)`、`Voltage - Supply`；
    - 连接器/开关/保险丝/蜂鸣器：`Voltage Rating`、`Contact Current`、`Current Rating-Power` 等；
    - 支持 `4.65～5.5V`、`-0.3 ~ 6 V` 等区间写法，并区分绝对最大值与推荐工作上限；
@@ -381,7 +382,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**144 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **140 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**151 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **147 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -449,9 +450,9 @@ margin-sentinel/
 12. **`.epro2` 依赖编辑器 API 转换。** 旧格式不能直接 `open`，必须通过 `importProjectByProjectFile` 转为 `.eprj3`；该 API 的可用性随编辑器版本变化。
 13. **宿主模式只校验结构，不校验证据。** CLI 接受宿主返回的数值，但无法证明该数值确实来自所附手册；`confidence` 不参与判定。宿主必须保留可复核的原文证据。数值必须是正数；`"6 V"` 这类带单位字符串会被解析，非数值会作为结构化错误记录在 `llm.errors` 并跳过该次抽取。
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
-15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`；多电源域器件只有一个额定值且最高电位超过它时也判 `unknown`（`multi_rail_ambiguous`），不直接判违规。这些情况需要人工补充工作电流、压降或按引脚限值。
+15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`；多电源域器件只有一个额定值且最高电位超过它时也判 `unknown`（`multi_rail_ambiguous`），不直接判违规。80%–100% 区间仍按单一限值判 `critical`（保守降额），只有超过 100% 才因多电源域歧义改判 `unknown`。这些情况需要人工补充工作电流、压降或按引脚限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 140 passed + 4 skipped；本机完整环境为 144 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 147 passed + 4 skipped；本机完整环境为 151 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **仅 DeepSeek 完成真实联网验证。** 2026-12-05 用 `deepseek-chat` 对 IP5306 手册摘录运行 `verify_vendor.py`，`voltage_max_v=6.0`、`ok=true`；本次 `current_rating_a` 返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核。OpenAI / Anthropic / Google 仍只有本地 mock，真实 API 待 Key；`host` 模式不算厂商 API 验证。
 20. **统一话题以活动页为准。** 活动页当前写的是 `#嘉立创EDA AI生态热身赛`，而灵感库文章底部出现更长的话题写法；提交前请以活动页/主办方通知为准，并同时保留在 README 和视频文案中。

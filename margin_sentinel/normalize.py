@@ -49,7 +49,6 @@ VOLTAGE_ALIASES: dict[str, list[RatingAlias]] = {
     "led": [
         ("Reverse Voltage", "absolute"),
         ("Voltage - DC Reverse (Vr) (Max)", "absolute"),
-        ("Voltage - Forward (Vf) (Max)", "absolute"),
     ],
     "ic": [
         ("Absolute Maximum Voltage", "absolute"),

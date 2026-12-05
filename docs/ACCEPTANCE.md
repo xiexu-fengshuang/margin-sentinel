@@ -3,7 +3,7 @@
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。全部 144 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；DeepSeek `deepseek-chat` 完成真实 API 运行（`ok=true`，`voltage_max_v=6.0`）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。OpenAI / Anthropic / Google 真实 API 运行待 Key。
+- 结论：**通过（带已知限制）**。全部 151 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；DeepSeek `deepseek-chat` 完成真实 API 运行（`ok=true`，`voltage_max_v=6.0`）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。OpenAI / Anthropic / Google 真实 API 运行待 Key。
 
 ## 1. 功能验收
 
@@ -29,7 +29,7 @@
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 144 passed；缺少 EDA 时 140 passed + 4 skipped | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 151 passed；缺少 EDA 时 147 passed + 4 skipped | 通过 |
 | A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
 | A23 | 已知限制 | README 第「已知限制」节，20 条 | `README.md` | 通过 |
@@ -56,6 +56,10 @@
 | A44 | 赛事材料 | README 顶部统一话题、中文 README、验收表、提交清单、逐项对照、视频文案模板 | `README.md`、`docs/SUBMISSION.md`、`docs/EVENT_COMPLIANCE.md`、`demo/README.md` | 通过 |
 | A45 | 厂商运行记录目录 | `docs/vendor-runs/README.md` 说明记录格式与当前状态，避免把 mock/fixture 当实测 | `docs/vendor-runs/` | 通过 |
 | A46 | DeepSeek 真实厂商运行 | `verify_vendor.py --vendor deepseek --model deepseek-chat` 对 IP5306 手册抽取 6.0 V，`ok=true`，耗时 1332.4 ms | `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json` | 通过（真实 API） |
+| A47 | 错误信息密钥脱敏 | `_post_json` 与 OpenAI/Anthropic/Google 响应错误统一经 `scrub_secrets`；`verify_vendor.py` 记录与扫描报告/Markdown 均不回显 `key=`、`Authorization`、`x-api-key`、`sk-`、`AIza` | `tests/test_vendors.py` 的 mock 401 回显用例；`test_scan_error_report_and_markdown_do_not_contain_the_key`、`test_verify_vendor_record_scrubs_error_details` | 通过 |
+| A48 | 非 JSON 模型回复降级 | 模型返回自然语言或非对象 JSON 时记录 `llm.errors` 并继续生成报告，不中断整次扫描 | `tests/test_vendors.py::test_non_json_model_reply_degrades_to_unknown_instead_of_crashing` | 通过 |
+| A49 | LED 耐压别名修正 | 移除 `Voltage - Forward (Vf) (Max)` 耐差别名；LED 正向压降不再被当作反向耐压，缺少反向耐压时判 `unknown` | `tests/test_normalize.py::test_led_forward_voltage_is_not_used_as_a_reverse_voltage_rating` | 通过 |
+| A50 | 多电源域 80%–100% 行为 | 单额定值多电源域在 80%–100% 仍按保守降额判 `critical`；超过 100% 才因歧义判 `multi_rail_ambiguous`，文档已明示 | `tests/test_rules.py::test_multi_rail_between_80_and_100_percent_stays_critical_by_single_limit_rule` | 通过（有意设计） |
 
 ## 2. 三个案例的实际结果
 
@@ -100,7 +104,7 @@ B 的 43 个通过项都是非零应力项（37 个耐压 + 6 个电阻功率）
 | `tests/test_rules.py` | 轨道解析、阈值边界、绝对/工作限值、同网两脚、零电位差、0Ω、多电源域、finding id、四值 verdict、耐压/功率/电流 |
 | `tests/test_netlist.py` | `.enet` 解析、UTF-16LE BOM、无 BOM UTF-16LE、重复元件合并引脚、BOM 去重冲突、net index |
 | `tests/test_llm.py` | fixture 标注、host 请求/响应、none、openai 缺密钥、抽取只补缺失、提示词约束 |
-| `tests/test_vendors.py` | OpenAI/DeepSeek/Anthropic/Google 的路径、鉴权头、请求体、错误处理、建议改写、缺密钥；厂商默认值 |
+| `tests/test_vendors.py` | OpenAI/DeepSeek/Anthropic/Google 的路径、鉴权头、请求体、错误处理、建议改写、缺密钥；厂商默认值；错误回显脱敏、非 JSON 降级、记录文件不含 Key |
 | `tests/test_offline.py` | 离线 `.enet` + BOM 摘要与关键 finding、`--fail-on`、参数组合错误、缺失文件、脱敏 |
 | `tests/test_config.py` | 缺失配置、非法 JSON、NaN rail、critical>violation、非法正则、零/负 rail |
 | `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、限值类型统计、未知项不混入通过、JSON 往返、脱敏 |
@@ -112,11 +116,11 @@ B 的 43 个通过项都是非零应力项（37 个耐压 + 6 个电阻功率）
 
 ```text
 $ python3 -m pytest
-144 passed in 39.37s
+151 passed in 40.66s
 $ python3 -m pytest -m "not e2e"
-140 passed, 4 deselected in 2.67s
+147 passed, 4 deselected in 4.69s
 $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
-140 passed, 4 skipped
+147 passed, 4 skipped in 4.68s
 ```
 
 端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"` 并额外执行一次离线示例。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。

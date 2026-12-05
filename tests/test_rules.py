@@ -309,6 +309,26 @@ def test_multi_rail_ic_over_single_limit_is_unknown_not_violation():
     assert finding["inputs"]["stress_mode"] == "to_ground"
 
 
+def test_multi_rail_between_80_and_100_percent_stays_critical_by_single_limit_rule():
+    comp = make_comp(
+        designator="U10",
+        component_id="u10",
+        kind="ic",
+        voltage_limit_v=6.0,
+        pins={"1": "VCC_5V", "2": "GND", "3": "3V3"},
+    )
+    finding = [f for f in evaluate({"u10": comp}, CFG) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "critical"
+    assert finding["ratio"] == pytest.approx(0.8333)
+    assert finding["unknown_reason"] is None
+    assert finding["inputs"]["distinct_potentials"] == 2
+
+    comp.voltage_limit_v = 4.0
+    finding = [f for f in evaluate({"u10": comp}, CFG) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "multi_rail_ambiguous"
+
+
 def test_finding_id_uses_component_id_not_designator():
     a = make_comp(designator="R1", component_id="board-a-r1", pins={"1": "GND", "2": "VCC_5V"}, voltage_limit_v=50.0)
     b = make_comp(designator="R1", component_id="board-b-r1", pins={"1": "GND", "2": "VCC_5V"}, voltage_limit_v=50.0)

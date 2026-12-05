@@ -267,6 +267,49 @@ def test_invalid_part_rating_in_config_is_rejected(tmp_path):
         load_config(path)
 
 
+def test_led_forward_voltage_is_not_used_as_a_reverse_voltage_rating():
+    from margin_sentinel.rules import evaluate
+
+    raw = {
+        "vf-only": {
+            "props": {
+                "Designator": "D1",
+                "Value": "红色LED",
+                "Description": "LED 0603",
+                "Voltage - Forward (Vf) (Max)": "2.1V",
+            },
+            "pinInfoMap": {
+                "1": {"net": "GND"},
+                "2": {"net": "VCC_5V"},
+            },
+        },
+        "vr": {
+            "props": {
+                "Designator": "D2",
+                "Value": "红色LED",
+                "Description": "LED 0603",
+                "Reverse Voltage": "5V",
+            },
+            "pinInfoMap": {},
+        },
+    }
+    comps = normalize_components(raw, [], {})
+    led = comps["vf-only"]
+    assert led.kind == "led"
+    assert led.voltage_limit_v is None
+    assert comps["vr"].voltage_limit_v == 5.0
+
+    cfg = {
+        "severity": {"violation_at": 1.0, "critical_at": 0.8},
+        "checks": {"voltage": True, "power": True, "current": True},
+        "rails": {"GND": 0.0, "VCC_5V": 5.0},
+    }
+    finding = [f for f in evaluate({"vf-only": led}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "missing_voltage_rating"
+    assert finding["ratio"] is None
+
+
 def test_invalid_model_rating_is_not_applied():
     from margin_sentinel.pipeline import _apply_extraction
 

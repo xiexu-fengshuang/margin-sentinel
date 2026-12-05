@@ -28,7 +28,7 @@ python3 scripts/verify_vendor.py \
 | `expected` / `checks` | 预期值、容差与校验结果 |
 | `extraction` | 原始数值、来源、原文证据、置信度、厂商原始返回 |
 | `suggestion` | 整改建议改写结果（`--no-suggestion` 时为空） |
-| `error` | 失败原因；成功为 `null` |
+| `error` | 失败原因；成功为 `null`。错误详情在写入前脱敏（`key=`、`Authorization`、`x-api-key`、`sk-`、`AIza`） |
 | `notes` | 密钥不落盘说明 |
 
 ## 提交前

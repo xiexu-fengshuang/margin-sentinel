@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from margin_sentinel.config import load_config  # noqa: E402
-from margin_sentinel.llm import build_adapter, read_datasheet_text  # noqa: E402
+from margin_sentinel.llm import build_adapter, read_datasheet_text, scrub_secrets  # noqa: E402
 from margin_sentinel.normalize import parse_voltage  # noqa: E402
 
 SAMPLE_FINDING = {
@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.no_suggestion:
             suggestion = adapter.rewrite_suggestion(SAMPLE_FINDING)
     except Exception as exc:  # the record keeps the failure for later inspection
-        error = f"{type(exc).__name__}: {exc}"
+        error = scrub_secrets(f"{type(exc).__name__}: {exc}")
     latency_ms = round((time.perf_counter() - started) * 1000, 1)
 
     voltage = None
@@ -174,7 +174,11 @@ def main(argv: list[str] | None = None) -> int:
             else {"text": suggestion.evidence, "source": suggestion.source}
         ),
         "error": error or None,
-        "notes": "API key values are never written. Gemini's key query parameter is excluded from endpoint.",
+        "notes": (
+            "API key values are never written. Error details are scrubbed for key=, "
+            "Authorization, x-api-key and sk-/AIza patterns; Gemini's key query "
+            "parameter is excluded from endpoint."
+        ),
     }
 
     out_dir = Path(args.out)
