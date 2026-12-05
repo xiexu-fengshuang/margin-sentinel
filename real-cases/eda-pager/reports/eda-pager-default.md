@@ -1,7 +1,7 @@
 # 裕量哨兵审查报告：EDA-Pager
 
 - 工程：`（已脱敏）`
-- 生成时间：2026-12-05T09:16:56+00:00
+- 生成时间：2026-12-05T09:36:05+00:00
 - EDA 版本：4.1.126.e878aa07
 - 规则配置：default（耐压/功率/电流阈值 80%）
 - LLM 模式：none
@@ -18,7 +18,7 @@
 
 | 规则 | 计算式 | 判定阈值 |
 | --- | --- | --- |
-| 耐压裕量 | 两脚无源件：\|最高引脚电压 − 最低引脚电压\|；多脚器件：\|最高引脚对地电压\|；再除以最大额定电压 | 绝对最大值：临界 80%，违规 100%；工作上限：>100% 违规；电位差为 0 或多电源域单一限值超限/低于通过边界时判待确认 |
+| 耐压裕量 | 两脚器件：\|最高引脚电压 − 最低引脚电压\|；多脚器件：\|最高引脚对地电压\|；再除以最大额定电压 | 绝对最大值：临界 80%，违规 100%；工作上限：>100% 违规；电位差为 0，或多电源域单一限值超限/处于通过边界与 50% 下界之间时判待确认 |
 | 功率裕量 | U² / R / 额定功率（仅电阻；R 必须大于 0） | 临界 80%，违规 100% |
 | 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 80%，违规 100% |
 
@@ -40,65 +40,65 @@
 
 | 位号 | 规则 | 输入 | 限额 | 判定 |
 | --- | --- | --- | --- | --- |
-| 1 | 耐压裕量 | {"stress_mode": "differential"} | 缺失 | 待确认（缺少最大额定电压属性） |
-| 2 | 耐压裕量 | {"stress_mode": "differential"} | 缺失 | 待确认（缺少最大额定电压属性） |
-| 3 | 耐压裕量 | {"stress_mode": "differential"} | 缺失 | 待确认（缺少最大额定电压属性） |
-| 4 | 耐压裕量 | {"stress_mode": "differential"} | 缺失 | 待确认（缺少最大额定电压属性） |
+| 1 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
+| 2 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
+| 3 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
+| 4 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
 | B+1 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
 | B-1 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
 | BUZZER1 | 耐压裕量 | {"stress_mode": "to_ground"} | 5 V | 待确认（网络电压未映射） |
-| C12 | 耐压裕量 | {"stress_mode": "differential"} | 100 V | 待确认（网络电压未映射） |
-| C3 | 耐压裕量 | {"stress_mode": "differential"} | 50 V | 待确认（网络电压未映射） |
-| C4 | 耐压裕量 | {"stress_mode": "differential"} | 100 V | 待确认（网络电压未映射） |
-| C5 | 耐压裕量 | {"stress_mode": "differential"} | 25 V | 待确认（网络电压未映射） |
-| C6 | 耐压裕量 | {"stress_mode": "differential"} | 25 V | 待确认（网络电压未映射） |
-| C7 | 耐压裕量 | {"stress_mode": "differential"} | 25 V | 待确认（网络电压未映射） |
-| C8 | 耐压裕量 | {"stress_mode": "differential"} | 25 V | 待确认（网络电压未映射） |
+| C12 | 耐压裕量 | {"stress_mode": "to_ground"} | 100 V | 待确认（网络电压未映射） |
+| C3 | 耐压裕量 | {"stress_mode": "to_ground"} | 50 V | 待确认（网络电压未映射） |
+| C4 | 耐压裕量 | {"stress_mode": "to_ground"} | 100 V | 待确认（网络电压未映射） |
+| C5 | 耐压裕量 | {"stress_mode": "to_ground"} | 25 V | 待确认（网络电压未映射） |
+| C6 | 耐压裕量 | {"stress_mode": "to_ground"} | 25 V | 待确认（网络电压未映射） |
+| C7 | 耐压裕量 | {"stress_mode": "to_ground"} | 25 V | 待确认（网络电压未映射） |
+| C8 | 耐压裕量 | {"stress_mode": "to_ground"} | 25 V | 待确认（网络电压未映射） |
 | CARD1 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
-| L1 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "differential"} | 2.8 A | 待确认（网络电压未映射） |
-| L1 | 耐压裕量 | {"stress_mode": "differential"} | 缺失 | 待确认（缺少最大额定电压属性） |
-| L2 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "differential"} | 6 A | 待确认（网络电压未映射） |
-| L2 | 耐压裕量 | {"stress_mode": "differential"} | 缺失 | 待确认（缺少最大额定电压属性） |
+| L1 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "to_ground"} | 2.8 A | 待确认（网络电压未映射） |
+| L1 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
+| L2 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "to_ground"} | 6 A | 待确认（网络电压未映射） |
+| L2 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
 | PW1 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "to_ground"} | 50 mA | 待确认（网络电压未映射） |
 | PW1 | 耐压裕量 | {"stress_mode": "to_ground"} | 12 V | 待确认（网络电压未映射） |
 | Q1 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "to_ground"} | 5.8 A | 待确认（网络电压未映射） |
 | Q1 | 耐压裕量 | {"stress_mode": "to_ground"} | 30 V | 待确认（网络电压未映射） |
-| R1 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R1 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R10 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R10 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R11 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R11 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R12 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R12 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R13 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R13 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R14 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R14 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R15 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R15 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R16 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R16 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R17 | 功率裕量 | {"resistance_ohm": 4700.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R17 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R18 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R18 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R2 | 功率裕量 | {"resistance_ohm": 100000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R2 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R3 | 功率裕量 | {"resistance_ohm": 20000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R3 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R4 | 功率裕量 | {"resistance_ohm": 82000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R4 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R5 | 功率裕量 | {"resistance_ohm": 2.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R5 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R6 | 功率裕量 | {"resistance_ohm": 0.5, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R6 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R7 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R7 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R8 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R8 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
-| R9 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "differential"} | 125 mW | 待确认（网络电压未映射） |
-| R9 | 耐压裕量 | {"stress_mode": "differential"} | 150 V | 待确认（网络电压未映射） |
+| R1 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R1 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R10 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R10 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R11 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R11 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R12 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R12 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R13 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R13 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R14 | 功率裕量 | {"resistance_ohm": 5100.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R14 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R15 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R15 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R16 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R16 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R17 | 功率裕量 | {"resistance_ohm": 4700.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R17 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R18 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R18 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R2 | 功率裕量 | {"resistance_ohm": 100000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R2 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R3 | 功率裕量 | {"resistance_ohm": 20000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R3 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R4 | 功率裕量 | {"resistance_ohm": 82000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R4 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R5 | 功率裕量 | {"resistance_ohm": 2.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R5 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R6 | 功率裕量 | {"resistance_ohm": 0.5, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R6 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R7 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R7 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R8 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R8 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
+| R9 | 功率裕量 | {"resistance_ohm": 10000.0, "stress_mode": "to_ground"} | 125 mW | 待确认（网络电压未映射） |
+| R9 | 耐压裕量 | {"stress_mode": "to_ground"} | 150 V | 待确认（网络电压未映射） |
 | RF1 | 耐压裕量 | {"stress_mode": "to_ground"} | 缺失 | 待确认（缺少最大额定电压属性） |
 | SW1 | 电流裕量 | {"current_estimate_a": null, "resistance_ohm": null, "stress_mode": "to_ground"} | 50 mA | 待确认（网络电压未映射） |
 | SW1 | 耐压裕量 | {"stress_mode": "to_ground"} | 12 V | 待确认（网络电压未映射） |
@@ -135,7 +135,7 @@
 | --- | --- | --- | --- |
 | 网络电压未映射 | 69 | BUZZER1、C12、C3、C4、C5、C6、C7、C8… | 用 `--rail NET=VOLT` 或配置 `rails` 映射网络；`$1Nx` 自动网络名需按原理图确定电压上限。 |
 | 缺少最大额定电压属性 | 14 | 1、2、3、4、B+1、B-1、CARD1、L1… | 补充器件耐压属性，或用 host LLM 从手册抽取 voltage_max_v。 |
-| 多电源域，单一额定值可能低估应力 | 1 | U2 | 人工复核。 |
+| 多电源域，单一额定值可能低估应力 | 1 | U2 | 按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。 |
 
 ## 待人工确认
 
@@ -247,10 +247,10 @@
 ## 说明与限制
 
 - 网络电压来自 `rails` 显式映射、`--rail` 或网络名解析（如 `VCC_5V`、`+3.9V`）；这些是声明的电压上限，不是实测值。未映射网络按“无法判定”处理。
-- 两脚无源件按引脚间电位差计算；多脚器件按最高引脚对地电压计算。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。
+- 两脚器件按引脚间电位差计算；多脚器件按最高引脚对地电压计算。引脚数由网表决定，不依赖器件类型识别，避免未识别的两端器件被按对地电压判得更激进。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。
 - 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Overload Voltage (Max)`、MOSFET `Vdss`、电感 `Rated Current` 等）。
 - 绝对最大值按 80% 降额；`Voltage - Supply` 等工作上限只检查是否超出 100%，避免把 3.3V 供电的 3.6V 上限误报为临界。
 - 功率按 `P = U²/R` 估算，仅对可解析且大于 0 的阻值执行；电流按 `I = U/R` 或 `current_estimates` 估算。0Ω 电阻判“待确认”。
-- 多电源域器件只有一个额定值时，若最高电位超过该值，判“待确认”而不是违规；若最高电位低于绝对最大值降额线（工作上限为 100%），同样判“待确认”，避免较低电位引脚的实际限值更低时被静默放过。需要按引脚提供限值。
+- 多电源域器件只有一个额定值时，若最高电位超过该值，判“待确认”而不是违规；若最高电位低于通过边界（绝对最大值按降额线，工作上限为 100%）但高于其 50%，同样判“待确认”，避免较低电位引脚的实际限值更低时被静默放过。更低的比值按正常通过处理，避免把明确低应力的大批 IC 长期留在待确认。需要按引脚提供限值。
 - 网表/BOM 由 lceda-pro headless 导出；导出仅对已打开并激活的页面有效。
 - 本报告是规则计算结果，不替代器件手册与工程评审；待确认项必须人工复核。

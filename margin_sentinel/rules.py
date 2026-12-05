@@ -29,15 +29,20 @@ UNKNOWN_REASON_LABEL = {
     "current_stress_unavailable": "无法推算工作电流",
 }
 
-# Two-terminal passives are stressed by the voltage across their own pins.
-# Multi-pin devices are referenced to ground instead; using max-min on an IC
-# would mix unrelated supply/signal domains.
-TWO_TERMINAL_KINDS = {"resistor", "capacitor", "inductor", "diode", "led", "fuse"}
+# A two-pin device is stressed by the voltage across its own pins; devices
+# with more pins are referenced to ground, because max-min on an IC would mix
+# unrelated supply/signal domains. Pin count, not the detected kind, decides:
+# an unrecognized two-terminal part must not get the more aggressive mode.
 
 # A single voltage rating on these kinds may describe one supply domain rather
 # than every pin. Connectors, switches, fuses and buzzers normally apply one
 # rating to all contacts/terminals, so they are not guarded here.
 MULTI_DOMAIN_GUARD_KINDS = {"ic", "module", "mosfet", "other"}
+
+# Only guard the band between half of the pass boundary and the boundary.
+# Clearly low stress (e.g. 5 V on a 30 V part) stays a pass instead of
+# inflating the unknown list for every multi-pin IC.
+MULTI_RAIL_GUARD_FLOOR = 0.5
 
 
 @dataclass
@@ -218,7 +223,7 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
     rail_sources = {
         comp.pins[k] or k: sources[k] for k in known if k in sources
     }
-    mode = "differential" if comp.kind in TWO_TERMINAL_KINDS else "to_ground"
+    mode = "differential" if len(comp.pins) == 2 and len(known) == 2 and not unknown else "to_ground"
     if unknown:
         return StressResult(
             None,
@@ -390,6 +395,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                     and comp.kind in MULTI_DOMAIN_GUARD_KINDS
                 )
                 pass_boundary = critical_at if limit_class == "absolute" else 1.0
+                lower_bound = pass_boundary * MULTI_RAIL_GUARD_FLOOR
                 if multi_domain and ratio > 1.0:
                     findings.append(
                         _finding(
@@ -411,7 +417,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                             limit_class=limit_class,
                         )
                     )
-                elif multi_domain and ratio < pass_boundary:
+                elif multi_domain and lower_bound <= ratio < pass_boundary:
                     findings.append(
                         _finding(
                             "voltage",

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T09:16:56+00:00",
+  "generated_at": "2026-12-05T09:36:05+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -519,7 +519,7 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
@@ -548,7 +548,7 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
@@ -577,7 +577,7 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
@@ -606,7 +606,7 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
@@ -722,7 +722,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -751,7 +751,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -780,7 +780,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -809,7 +809,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -838,7 +838,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -867,7 +867,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -896,7 +896,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -954,7 +954,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -985,7 +985,7 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
@@ -1014,7 +1014,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": null,
         "current_estimate_a": null
       },
@@ -1045,7 +1045,7 @@
       "unknown_reason": "missing_voltage_rating",
       "unknown_reason_label": "缺少最大额定电压属性",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
@@ -1194,7 +1194,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1224,7 +1224,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1253,7 +1253,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1283,7 +1283,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1312,7 +1312,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 5100.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1342,7 +1342,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1371,7 +1371,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 5100.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1401,7 +1401,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1430,7 +1430,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 5100.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1460,7 +1460,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1489,7 +1489,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 5100.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1519,7 +1519,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1548,7 +1548,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1578,7 +1578,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1607,7 +1607,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1637,7 +1637,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1666,7 +1666,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 4700.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1696,7 +1696,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1725,7 +1725,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1755,7 +1755,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1784,7 +1784,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 100000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1814,7 +1814,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1843,7 +1843,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 20000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1873,7 +1873,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1902,7 +1902,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 82000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1932,7 +1932,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -1961,7 +1961,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 2.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -1991,7 +1991,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -2020,7 +2020,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 0.5
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -2050,7 +2050,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -2079,7 +2079,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -2109,7 +2109,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -2138,7 +2138,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -2168,7 +2168,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
@@ -2197,7 +2197,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential",
+        "stress_mode": "to_ground",
         "resistance_ohm": 10000.0
       },
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
@@ -2227,7 +2227,7 @@
       "unknown_reason": "rail_unmapped",
       "unknown_reason_label": "网络电压未映射",
       "inputs": {
-        "stress_mode": "differential"
+        "stress_mode": "to_ground"
       },
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"

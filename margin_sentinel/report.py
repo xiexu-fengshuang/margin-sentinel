@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .rules import UNKNOWN_REASON_LABEL, summarize
+from .rules import MULTI_RAIL_GUARD_FLOOR, UNKNOWN_REASON_LABEL, summarize
 
 UNKNOWN_REMEDIATION = {
     "missing_voltage_rating": "补充器件耐压属性，或用 host LLM 从手册抽取 voltage_max_v。",
@@ -19,6 +19,7 @@ UNKNOWN_REMEDIATION = {
     "zero_resistance": "0Ω/0 值电阻不能做 U²/R 或 U/R 计算；请按实际工作电流或压降人工确认。",
     "zero_voltage_differential": "确认器件是否真的无电位差；若是串联元件，请提供工作电流或实际压降，不要用上游轨电压代替测量。",
     "multi_rail_ambiguous": "按引脚提供各自的手册限值，或确认最高电位引脚对应的额定值后复核。",
+    "multi_rail_understated": "按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。",
     "current_stress_unavailable": "在配置 `current_estimates` 中按位号提供工作电流，或补充可解析电阻值。",
 }
 
@@ -228,7 +229,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "| 规则 | 计算式 | 判定阈值 |",
         "| --- | --- | --- |",
-        f"| 耐压裕量 | 两脚无源件：\\|最高引脚电压 − 最低引脚电压\\|；多脚器件：\\|最高引脚对地电压\\|；再除以最大额定电压 | 绝对最大值：临界 {critical_pct:.0f}%，违规 100%；工作上限：>100% 违规；电位差为 0 或多电源域单一限值超限/低于通过边界时判待确认 |",
+        f"| 耐压裕量 | 两脚器件：\\|最高引脚电压 − 最低引脚电压\\|；多脚器件：\\|最高引脚对地电压\\|；再除以最大额定电压 | 绝对最大值：临界 {critical_pct:.0f}%，违规 100%；工作上限：>100% 违规；电位差为 0，或多电源域单一限值超限/处于通过边界与 {MULTI_RAIL_GUARD_FLOOR * 100:.0f}% 下界之间时判待确认 |",
         f"| 功率裕量 | U² / R / 额定功率（仅电阻；R 必须大于 0） | 临界 {critical_pct:.0f}%，违规 100% |",
         f"| 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 {critical_pct:.0f}%，违规 100% |",
         "",
@@ -323,11 +324,11 @@ def render_markdown(report: dict[str, Any]) -> str:
         "## 说明与限制",
         "",
         "- 网络电压来自 `rails` 显式映射、`--rail` 或网络名解析（如 `VCC_5V`、`+3.9V`）；这些是声明的电压上限，不是实测值。未映射网络按“无法判定”处理。",
-        "- 两脚无源件按引脚间电位差计算；多脚器件按最高引脚对地电压计算。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。",
+        "- 两脚器件按引脚间电位差计算；多脚器件按最高引脚对地电压计算。引脚数由网表决定，不依赖器件类型识别，避免未识别的两端器件被按对地电压判得更激进。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。",
         "- 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Overload Voltage (Max)`、MOSFET `Vdss`、电感 `Rated Current` 等）。",
         f"- 绝对最大值按 {critical_pct:.0f}% 降额；`Voltage - Supply` 等工作上限只检查是否超出 100%，避免把 3.3V 供电的 3.6V 上限误报为临界。",
         "- 功率按 `P = U²/R` 估算，仅对可解析且大于 0 的阻值执行；电流按 `I = U/R` 或 `current_estimates` 估算。0Ω 电阻判“待确认”。",
-        "- 多电源域器件只有一个额定值时，若最高电位超过该值，判“待确认”而不是违规；若最高电位低于绝对最大值降额线（工作上限为 100%），同样判“待确认”，避免较低电位引脚的实际限值更低时被静默放过。需要按引脚提供限值。",
+        f"- 多电源域器件只有一个额定值时，若最高电位超过该值，判“待确认”而不是违规；若最高电位低于通过边界（绝对最大值按降额线，工作上限为 100%）但高于其 {MULTI_RAIL_GUARD_FLOOR * 100:.0f}%，同样判“待确认”，避免较低电位引脚的实际限值更低时被静默放过。更低的比值按正常通过处理，避免把明确低应力的大批 IC 长期留在待确认。需要按引脚提供限值。",
         "- 网表/BOM 由 lceda-pro headless 导出；导出仅对已打开并激活的页面有效。",
         "- 本报告是规则计算结果，不替代器件手册与工程评审；待确认项必须人工复核。",
         "",

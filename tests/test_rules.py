@@ -363,6 +363,86 @@ def test_multi_domain_below_critical_is_unknown_not_silent_pass():
     ] == "pass"
 
 
+def test_multi_domain_guard_has_lower_bound():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "GND": 0.0, "VCC_5V": 5.0, "3V3": 3.3}
+    comp = make_comp(
+        designator="U13",
+        component_id="u13",
+        kind="ic",
+        voltage_limit_v=30.0,
+        pins={"1": "VCC_5V", "2": "GND", "3": "3V3"},
+    )
+    finding = [f for f in evaluate({"u13": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "pass"
+    assert finding["ratio"] == pytest.approx(0.1667)
+    assert finding["unknown_reason"] is None
+
+    comp.voltage_limit_v = 12.0
+    comp.voltage_limit_class = "operating"
+    finding = [f for f in evaluate({"u13": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "pass"
+    assert finding["ratio"] == pytest.approx(0.4167)
+
+    comp.voltage_limit_v = 16.0
+    finding = [f for f in evaluate({"u13": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "pass"
+    assert finding["ratio"] == pytest.approx(0.3125)
+
+
+@pytest.mark.parametrize(
+    "kind",
+    ["resistor", "capacitor", "inductor", "diode", "led", "fuse", "connector", "switch", "buzzer", "other"],
+)
+def test_two_pin_devices_use_differential_mode_regardless_of_kind(kind):
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 5.0, "B": 3.3}
+    comp = make_comp(
+        designator="X2",
+        component_id="x2",
+        kind=kind,
+        voltage_limit_v=6.0,
+        pins={"1": "A", "2": "B"},
+    )
+    finding = [f for f in evaluate({"x2": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "pass"
+    assert finding["measured"] == "1.7 V"
+    assert finding["ratio"] == pytest.approx(0.2833)
+    assert finding["inputs"]["stress_mode"] == "differential"
+
+
+@pytest.mark.parametrize("kind", ["ic", "module", "mosfet", "other"])
+def test_multi_pin_devices_use_ground_reference(kind):
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "GND": 0.0, "A": 5.0, "B": 3.3}
+    comp = make_comp(
+        designator="U14",
+        component_id="u14",
+        kind=kind,
+        voltage_limit_v=6.0,
+        pins={"1": "A", "2": "B", "3": "GND"},
+    )
+    finding = [f for f in evaluate({"u14": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["measured"] == "5 V"
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
+def test_single_ended_other_stays_ground_referenced():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 5.0}
+    comp = make_comp(
+        designator="X3",
+        component_id="x3",
+        kind="other",
+        voltage_limit_v=6.0,
+        pins={"1": "A", "2": None},
+    )
+    finding = [f for f in evaluate({"x3": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "insufficient_pins"
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
 def test_connector_single_rating_is_not_treated_as_multiple_domains():
     cfg = dict(CFG)
     cfg["rails"] = {**CFG["rails"], "GND": 0.0, "VCC_5V": 5.0, "3V3": 3.3}
