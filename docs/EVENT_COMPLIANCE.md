@@ -37,8 +37,8 @@
 | 是否真正接入嘉立创 EDA / `.eprj3` | `margin_sentinel/eda.py` 调用 `lceda-pro open/invoke`；`js/export.js` 调 `sch_ManufactureData` 导出网表/BOM；三个 `.eprj3` 案例与 EDA-Pager 真实工程报告 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 7 种 LLM 模式、离线网表模式、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`examples/offline`；测试 196 passed |
-| 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；DeepSeek `deepseek-chat` 真实运行 `ok=true`（`voltage_max_v=6.0`，2026-12-05，记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`）；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
+| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`examples/offline`；测试 197 passed |
+| 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；3 条真实运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转，记录见 `docs/vendor-runs/`；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；README 19 条限制；公开工程报告脱敏；不宣称替代签核 |
 
 ## 3. 模型厂商验证状态
@@ -46,13 +46,13 @@
 | 厂商 | 适配器 | 本地 mock 测试 | 真实 API 运行 |
 | --- | --- | --- | --- |
 | OpenAI 兼容 | 完成 | 通过 | 待 Key |
-| DeepSeek | 完成 | 通过 | **已完成**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
-| Anthropic | 完成 | 通过 | 待 Key |
-| Google Gemini | 完成 | 通过 | 待 Key |
+| DeepSeek | 完成 | 通过 | **已完成（直连）**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
+| Anthropic | 完成 | 通过 | **已完成（中转）**：`claude-sonnet-4.5`，2026-12-05，`anthropic-claude-sonnet-4.5-20261205T113319Z.json`（`ok=true`，6618.0 ms） |
+| Google Gemini | 完成 | 通过 | **已完成（中转）**：`gemini-3.1-pro`，2026-12-05，`google-gemini-3.1-pro-20261205T113338Z.json`（`ok=true`，18901.1 ms） |
 | 宿主 Agent（host） | 完成 | 通过 | 已完成 IP5306 手册闭环；按赛事口径不计厂商 |
 | 离线 fixture | 完成 | 通过 | 不计厂商 |
 
-真实运行命令与记录格式见 `docs/VENDOR_RUN.md`。未产生真实记录前，不得在 README、视频或提交表单中宣称“某厂商已实测通过”。
+真实运行命令与记录格式见 `docs/VENDOR_RUN.md`。Anthropic 与 Gemini 两条记录经 `eazydata.org` 中转，不是厂商直连；对尚未产生真实记录的厂商（当前 OpenAI 兼容），不得宣称已实测通过。
 
 ## 4. 统一参赛话题（官方原文）
 
@@ -64,11 +64,11 @@
 
 ## 5. 提交前检查清单
 
-- [ ] `python3 -m pytest` 通过（本机 196 passed；无 EDA 192 passed + 4 skipped）
+- [ ] `python3 -m pytest` 通过（本机 197 passed；无 EDA 193 passed + 4 skipped）
 - [ ] `bash scripts/run_cases.sh` 三个案例结论与 README 一致
 - [ ] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [ ] `margin-sentinel --version` 为 `0.4.0`
-- [x] 至少一条真实厂商记录位于 `docs/vendor-runs/`，且 `ok=true`（DeepSeek `deepseek-chat`，2026-12-05）
+- [x] 3 条真实厂商记录位于 `docs/vendor-runs/`，且均 `ok=true`：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（2026-12-05）
 - [ ] 视频标题或简介包含完整统一话题
 - [ ] 视频在评审期间可公开查看
 - [ ] 提交表单中的仓库 URL、视频 URL、项目简介与实际材料一致

@@ -17,8 +17,9 @@
 | 真实公开工程验证 | 完成 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`（已脱敏） |
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
+| 真实厂商运行记录 | 完成 | 3 条 `ok=true`（2026-12-05）：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；见 `docs/vendor-runs/` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | 本机 `196 passed`；无 EDA 环境 `192 passed, 4 skipped` |
+| 单元 + 端到端 + 离线测试 | 完成 | 本机 `197 passed`；无 EDA 环境 `193 passed, 4 skipped` |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run `47498031733` success，含离线示例步骤 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.4.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
@@ -30,13 +31,13 @@
 
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
-| 真实厂商 API 运行 | 已完成（DeepSeek） | 2026-12-05 `deepseek-chat` 对 IP5306 手册摘录 `ok=true`，`voltage_max_v=6.0`，记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`；其他厂商可继续用同一脚本补充 |
+| 真实厂商 API 运行 | 已完成（3 条） | 2026-12-05 对 IP5306 手册摘录均 `ok=true`、`voltage_max_v=6.0`：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5`（6618.0 ms）与 Google Gemini `gemini-3.1-pro`（18901.1 ms）经 `eazydata.org` 中转。记录见 `docs/vendor-runs/`；OpenAI 兼容仍待 Key |
 | 视频上传到指定平台 | 待办 | 视频文件已在 `demo/`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
 | LICENSE | 完成 | MIT，`LICENSE`，Copyright (c) 2026 xiexu-fengshuang |
 | 第二个真实工程 | 可选 | 当前只验证 1 个公开工程；增加工程能提升泛化证据，但不是流程阻塞 |
-| 多家模型厂商实测 | 部分完成 | DeepSeek 已完成真实运行；OpenAI / Anthropic / Google 适配器与 mock 就绪，真实联网调用待 Key，当前不应宣称“多厂商已实测通过” |
+| 多家模型厂商实测 | 完成（3 条，含 2 条中转） | DeepSeek 直连完成；Anthropic / Google Gemini 经 `eazydata.org` 中转完成；OpenAI 兼容适配器与 mock 就绪，真实联网调用待 Key |
 
 ## 3. 提交时的表述边界
 
@@ -52,7 +53,7 @@
 
 - “自动完成硬件设计签核”“保证设计安全”“零漏报”；
 - “已支持所有 EDA / 所有器件”；
-- “多家大模型均已实测通过”（当前仅 DeepSeek 一家完成真实运行，OpenAI / Anthropic / Google 仍为适配器 + mock）；
+- “四家厂商均已实测通过”“全部为厂商直连”“OpenAI 兼容已完成真实运行”（当前 3 条记录中 Anthropic / Gemini 经中转，OpenAI 兼容仍为 mock）；
 
 ## 4. 演示视频发布文案
 
@@ -88,7 +89,7 @@
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
-python3 -m pytest                 # 期望 196 passed
+python3 -m pytest                 # 期望 197 passed
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

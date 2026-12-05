@@ -2,7 +2,7 @@
 
 赛事「模型接入与兼容性」要求：使用模型的作品至少验证一家厂商，并注明模型名称及版本，附测试样例、预期结果和运行命令；同一作品版本、同一组测试样例验证不同厂商，实测通过的厂商越多，兼容性加分越多。
 
-本仓库提供了**厂商无关适配层**与**一键验证脚本**。2026-12-05 已用 DeepSeek `deepseek-chat` 完成第一条真实厂商运行记录；其余厂商待用户 Key。`docs/HOST_RUN.md` 是宿主 Agent 模式的手册抽取闭环，`fixtures/` 是离线合成样本，二者都不能冒充真实厂商调用。请按下述步骤继续补充其他厂商，并把生成的 JSON 记录提交到 `docs/vendor-runs/`。
+本仓库提供了**厂商无关适配层**与**一键验证脚本**。2026-12-05 已完成 3 条真实厂商运行记录：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经用户提供的 `eazydata.org` 中转。OpenAI 兼容适配器真实运行待 Key。`docs/HOST_RUN.md` 是宿主 Agent 模式的手册抽取闭环，`fixtures/` 是离线合成样本，二者都不能冒充真实厂商调用。请按下述步骤继续补充其他厂商，并把生成的 JSON 记录提交到 `docs/vendor-runs/`。
 
 ## 1. 支持的厂商与模式
 
@@ -104,9 +104,9 @@ margin-sentinel scan \
 | 厂商 | 适配器 | 单元测试（本地 mock HTTP） | 真实厂商运行 |
 | --- | --- | --- | --- |
 | OpenAI 兼容 | 已实现 | 通过 | 待用户提供 Key |
-| DeepSeek | 已实现 | 通过 | **已完成**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
-| Anthropic | 已实现 | 通过 | 待用户提供 Key |
-| Google Gemini | 已实现 | 通过 | 待用户提供 Key |
+| DeepSeek | 已实现 | 通过 | **已完成（直连）**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
+| Anthropic | 已实现 | 通过 | **已完成（中转）**：`claude-sonnet-4.5`，2026-12-05，`anthropic-claude-sonnet-4.5-20261205T113319Z.json`（`ok=true`，6618.0 ms） |
+| Google Gemini | 已实现 | 通过 | **已完成（中转）**：`gemini-3.1-pro`，2026-12-05，`google-gemini-3.1-pro-20261205T113338Z.json`（`ok=true`，18901.1 ms） |
 | 宿主 Agent | 已实现 | 通过 | 已完成（`docs/HOST_RUN.md`，不计厂商） |
 | 离线 fixture | 已实现 | 通过 | 不计厂商 |
 
@@ -119,4 +119,15 @@ margin-sentinel scan \
 - 模型说明：DeepSeek `/models` 当前列出 `deepseek-flash`、`deepseek-v4-pro`；`deepseek-chat` 作为兼容别名调用成功，记录中的 `model` 为请求值。若评审要求控制台快照名，可用 `--model deepseek-v4-pro` 对同样例追加记录。
 - 注意：`current_rating_a` 返回 2.4 A，来自推荐工作条件的典型负载电流，不是绝对最大值；`ok` 不校验该字段，流水线使用时应人工复核。
 
-该记录只证明 DeepSeek 真实 API 的鉴权、请求/响应解析和电压抽取通过，不代表其他厂商或所有器件都已验证。
+### 6.2 Anthropic 与 Gemini 中转实跑记录（2026-12-05）
+
+两条记录均通过用户提供的 `eazydata.org` 中转端点调用，**不是厂商直连**；记录中的 `vendor` / `endpoint` 按实际适配器与请求地址填写，`model` 为中转请求值。
+
+- Anthropic 命令：`python3 scripts/verify_vendor.py --vendor anthropic --llm-base-url https://eazydata.org/v1 --model claude-sonnet-4.5 --api-key-env RELAY_API_KEY`（Key 仅通过环境变量传入）
+- Anthropic 结果：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 6618.0 ms，`error=null`；记录 [`vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)
+- Gemini 命令：`python3 scripts/verify_vendor.py --vendor google --llm-base-url https://eazydata.org/v1beta --model gemini-3.1-pro --api-key-env RELAY_API_KEY`（Key 仅通过环境变量传入）
+- Gemini 结果：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 18901.1 ms，`error=null`；记录 [`vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)
+- 证据：两条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用。
+- 说明：中转经 Cloudflare 前置时会拦截 `Python-urllib/*` 默认 UA；仓库 HTTP 请求默认发送 `User-Agent: margin-sentinel/<版本>`，可用 `llm.user_agent` 覆盖。
+
+以上 3 条记录只证明对应端点上的鉴权、请求/响应解析和电压抽取通过；Anthropic / Gemini 两条经中转，不代表厂商直连或所有器件都已验证。
