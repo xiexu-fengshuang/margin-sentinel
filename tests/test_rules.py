@@ -392,9 +392,9 @@ def test_multi_domain_guard_has_lower_bound():
 
 @pytest.mark.parametrize(
     "kind",
-    ["resistor", "capacitor", "inductor", "diode", "led", "fuse", "connector", "switch", "buzzer", "other"],
+    ["resistor", "capacitor", "inductor", "diode", "led", "fuse", "other"],
 )
-def test_two_pin_devices_use_differential_mode_regardless_of_kind(kind):
+def test_two_pin_load_kinds_use_differential_mode(kind):
     cfg = dict(CFG)
     cfg["rails"] = {**CFG["rails"], "A": 5.0, "B": 3.3}
     comp = make_comp(
@@ -411,6 +411,43 @@ def test_two_pin_devices_use_differential_mode_regardless_of_kind(kind):
     assert finding["inputs"]["stress_mode"] == "differential"
 
 
+@pytest.mark.parametrize("kind", ["connector", "switch"])
+def test_two_pin_contact_kinds_use_ground_reference(kind):
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 48.0, "B": 33.0}
+    comp = make_comp(
+        designator="X4",
+        component_id="x4",
+        kind=kind,
+        voltage_limit_v=40.0,
+        voltage_limit_class="operating",
+        pins={"1": "A", "2": "B"},
+    )
+    finding = [f for f in evaluate({"x4": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "violation"
+    assert finding["measured"] == "48 V"
+    assert finding["ratio"] == pytest.approx(1.2)
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
+def test_two_pin_buzzer_uses_terminal_differential():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "A": 48.0, "B": 33.0}
+    comp = make_comp(
+        designator="BZ1",
+        component_id="bz1",
+        kind="buzzer",
+        voltage_limit_v=5.0,
+        voltage_limit_class="operating",
+        pins={"1": "A", "2": "B"},
+    )
+    finding = [f for f in evaluate({"bz1": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "violation"
+    assert finding["measured"] == "15 V"
+    assert finding["ratio"] == pytest.approx(3.0)
+    assert finding["inputs"]["stress_mode"] == "differential"
+
+
 @pytest.mark.parametrize("kind", ["ic", "module", "mosfet", "other"])
 def test_multi_pin_devices_use_ground_reference(kind):
     cfg = dict(CFG)
@@ -424,6 +461,24 @@ def test_multi_pin_devices_use_ground_reference(kind):
     )
     finding = [f for f in evaluate({"u14": comp}, cfg) if f["rule"] == "voltage"][0]
     assert finding["measured"] == "5 V"
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+
+
+def test_multi_pin_connector_stays_ground_referenced():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "GND": 0.0, "A": 48.0, "B": 33.0}
+    comp = make_comp(
+        designator="J2",
+        component_id="j2",
+        kind="connector",
+        voltage_limit_v=40.0,
+        voltage_limit_class="operating",
+        pins={"1": "A", "2": "B", "3": "GND"},
+    )
+    finding = [f for f in evaluate({"j2": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "violation"
+    assert finding["measured"] == "48 V"
+    assert finding["ratio"] == pytest.approx(1.2)
     assert finding["inputs"]["stress_mode"] == "to_ground"
 
 
