@@ -350,3 +350,7 @@ oshw-margin-agent/
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`；多电源域器件只有一个额定值且最高电位超过它时也判 `unknown`（`multi_rail_ambiguous`），不直接判违规。这些情况需要人工补充工作电流、压降或按引脚限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
 17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 115 passed + 4 skipped；本机完整环境为 119 passed。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。Copyright (c) 2026 xiexu-fengshuang.

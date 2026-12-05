@@ -1,11 +1,13 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "margin-sentinel"
 version = "0.3.0"
 description = "MarginSentinel: schematic electrical safety margin review agent for JLCEDA Pro .eprj3 projects"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
 
