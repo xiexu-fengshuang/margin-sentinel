@@ -329,6 +329,56 @@ def test_multi_rail_between_80_and_100_percent_stays_critical_by_single_limit_ru
     assert finding["unknown_reason"] == "multi_rail_ambiguous"
 
 
+def test_multi_domain_below_critical_is_unknown_not_silent_pass():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "GND": 0.0, "VDD": 3.0, "IO_A": 3.5, "IO_B": 4.0}
+    comp = make_comp(
+        designator="U11",
+        component_id="u11",
+        kind="ic",
+        voltage_limit_v=6.0,
+        pins={"1": "VDD", "2": "IO_A", "3": "GND"},
+    )
+    finding = [f for f in evaluate({"u11": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "multi_rail_understated"
+    assert finding["ratio"] is None
+    assert finding["measured"] == "3.5 V"
+
+    comp.pins = {"1": "VDD", "2": "IO_B", "3": "GND"}
+    finding = [f for f in evaluate({"u11": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "multi_rail_understated"
+    assert finding["measured"] == "4 V"
+
+    single = make_comp(
+        designator="U12",
+        component_id="u12",
+        kind="ic",
+        voltage_limit_v=6.0,
+        pins={"1": "VDD", "2": "GND"},
+    )
+    assert [f for f in evaluate({"u12": single}, cfg) if f["rule"] == "voltage"][0][
+        "severity"
+    ] == "pass"
+
+
+def test_connector_single_rating_is_not_treated_as_multiple_domains():
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "GND": 0.0, "VCC_5V": 5.0, "3V3": 3.3}
+    connector = make_comp(
+        designator="J1",
+        component_id="j1",
+        kind="connector",
+        voltage_limit_v=50.0,
+        voltage_limit_class="operating",
+        pins={"1": "GND", "2": "VCC_5V", "3": "3V3"},
+    )
+    finding = [f for f in evaluate({"j1": connector}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["severity"] == "pass"
+    assert finding["unknown_reason"] is None
+
+
 def test_finding_id_uses_component_id_not_designator():
     a = make_comp(designator="R1", component_id="board-a-r1", pins={"1": "GND", "2": "VCC_5V"}, voltage_limit_v=50.0)
     b = make_comp(designator="R1", component_id="board-b-r1", pins={"1": "GND", "2": "VCC_5V"}, voltage_limit_v=50.0)

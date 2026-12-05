@@ -15,7 +15,8 @@ CFG = {
 }
 
 
-def _report(redact: bool = False):
+def _report(redact: bool = False, cfg: dict | None = None):
+    cfg = cfg or CFG
     raw = {
         "cid-r1": {
             "props": {
@@ -32,7 +33,7 @@ def _report(redact: bool = False):
         },
     }
     components = normalize_components(raw, [], {})
-    findings = evaluate(components, CFG)
+    findings = evaluate(components, cfg)
     pages = [{"board": "Board1", "page": "P1", "skipped": None}]
     return build_report(
         project_path=Path("/tmp/demo.eprj3"),
@@ -40,7 +41,7 @@ def _report(redact: bool = False):
         pages=pages,
         components=components,
         findings=findings,
-        cfg=CFG,
+        cfg=cfg,
         eda_version="JLCEDA Pro test",
         llm_meta={"mode": "none", "extractions": [], "request_file": None},
         warnings=[],
@@ -110,3 +111,14 @@ def test_redacted_report_keeps_findings_but_drops_component_and_net_maps():
     markdown = render_markdown(report)
     assert "已脱敏" in markdown
     assert "VIN_48V" not in markdown
+
+
+def test_markdown_uses_configured_critical_threshold():
+    cfg = {
+        **CFG,
+        "severity": {"violation_at": 1.0, "critical_at": 0.7},
+    }
+    markdown = render_markdown(_report(cfg=cfg))
+    assert "阈值 70%" in markdown
+    assert "绝对最大值按 70% 降额" in markdown
+    assert "绝对最大值按 80% 降额" not in markdown

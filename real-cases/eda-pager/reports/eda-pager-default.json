@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T05:19:29+00:00",
+  "generated_at": "2026-12-05T09:16:56+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -30,11 +30,18 @@
       "current": true
     },
     "rails": {},
+    "rail_name_patterns": [
+      "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+)V(\\d+)$",
+      "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"
+    ],
     "part_ratings": {},
     "current_estimates": {}
   },
   "llm": {
     "mode": "none",
+    "vendor": "none",
+    "model": "",
+    "endpoint": "",
     "extractions": [],
     "errors": [],
     "request_file": null
@@ -44,15 +51,15 @@
     "by_severity": {
       "violation": 0,
       "critical": 0,
-      "pass": 12,
-      "unknown": 83
+      "pass": 11,
+      "unknown": 84
     },
     "by_rule": {
       "voltage": {
         "violation": 0,
         "critical": 0,
-        "pass": 12,
-        "unknown": 52
+        "pass": 11,
+        "unknown": 53
       },
       "current": {
         "violation": 0,
@@ -135,6 +142,13 @@
           "U5",
           "USB1",
           "USB2"
+        ]
+      },
+      "multi_rail_understated": {
+        "label": "多电源域，单一额定值可能低估应力",
+        "count": 1,
+        "designators": [
+          "U2"
         ]
       }
     },
@@ -477,36 +491,6 @@
       "inputs": {
         "stress_mode": "differential",
         "distinct_potentials": 1
-      },
-      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
-      "suggestion_source": "rule-template"
-    },
-    {
-      "id": "voltage:gge113",
-      "rule": "voltage",
-      "rule_label": "耐压裕量",
-      "designator": "U2",
-      "part": "ME6217C33M5G",
-      "value": "",
-      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
-      "supplier_part": "C427602",
-      "kind": "module",
-      "parameter": "最大额定电压",
-      "measured": "5 V",
-      "measured_source": "（输入网络明细已脱敏）",
-      "limit": "6.5 V",
-      "limit_source": "property Voltage - Supply=6.5V",
-      "limit_class": "operating",
-      "ratio": 0.7692,
-      "ratio_text": "76.9%",
-      "severity": "pass",
-      "severity_label": "通过",
-      "basis": "施加电压 5 V / 额定 6.5 V = 76.9%，工作电压上限，超出 100% 才判违规",
-      "unknown_reason": null,
-      "unknown_reason_label": null,
-      "inputs": {
-        "stress_mode": "to_ground",
-        "distinct_potentials": 2
       },
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
@@ -2724,6 +2708,36 @@
         "stress_mode": "to_ground"
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:gge113",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "U2",
+      "part": "ME6217C33M5G",
+      "value": "",
+      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+      "supplier_part": "C427602",
+      "kind": "module",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "（输入网络明细已脱敏）",
+      "limit": "6.5 V",
+      "limit_source": "property Voltage - Supply=6.5V",
+      "limit_class": "operating",
+      "ratio": null,
+      "ratio_text": null,
+      "severity": "unknown",
+      "severity_label": "待确认",
+      "basis": "器件存在 2 个不同电位，最高 5 V / 单一额定值 6.5 V = 76.9%；无法确认该额定值适用于最低电位引脚，不能据此判定通过。",
+      "unknown_reason": "multi_rail_understated",
+      "unknown_reason_label": "多电源域，单一额定值可能低估应力",
+      "inputs": {
+        "stress_mode": "to_ground",
+        "distinct_potentials": 2
+      },
+      "suggestion": "按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。",
       "suggestion_source": "rule-template"
     },
     {

@@ -230,7 +230,10 @@ def test_scrub_secrets_removes_common_key_echoes():
         "GET /v1/models/x:generateContent?key=fake-key-123&alt=sse "
         "Authorization: Bearer fake-bearer-token "
         "x-api-key: fake-header-key "
-        "sk-fake-secret-123456 AIzaFAKE0123456789abcdefghij"
+        "sk-fake-secret-123456 AIzaFAKE0123456789abcdefghij "
+        "invalid key: SECRET-PLAINCOLON-999 "
+        '{"error":"unauthorized","key":"SECRET-1"} '
+        "Received API Key = SECRET-PROXY-2"
     )
     cleaned = scrub_secrets(text)
     for secret in (
@@ -239,9 +242,28 @@ def test_scrub_secrets_removes_common_key_echoes():
         "fake-header-key",
         "sk-fake-secret-123456",
         "AIzaFAKE0123456789abcdefghij",
+        "SECRET-PLAINCOLON-999",
+        "SECRET-1",
+        "SECRET-PROXY-2",
     ):
         assert secret not in cleaned
     assert "[REDACTED]" in cleaned
+
+
+def test_scrub_secrets_leaves_benign_identifiers_alone():
+    benign = (
+        "PublicKey=x509",
+        "keyboard=us",
+        "sk-learn",
+        "monkey=banana",
+        "hockey=stick",
+        "max_key_length=32",
+        "tokenizer=bert",
+        "the key: value",
+        "api_key_name=foo",
+    )
+    for text in benign:
+        assert scrub_secrets(text) == text
 
 
 def test_provider_error_echo_is_scrubbed_before_surfacing(mock_api, tmp_path, monkeypatch):
@@ -251,10 +273,12 @@ def test_provider_error_echo_is_scrubbed_before_surfacing(mock_api, tmp_path, mo
         401,
         json.dumps(
             {
-                "error": {
-                    "message": f"invalid key={key}",
-                    "request": f"/v1/models/gemini-test:generateContent?key={key}",
-                }
+                "error": "unauthorized",
+                "key": "SECRET-JSON-1",
+                "message": (
+                    f"invalid key: SECRET-PLAINCOLON-999; Received API Key = SECRET-PROXY-2; "
+                    f"request=/v1/models/gemini-test:generateContent?key={key}"
+                ),
             }
         ),
     )
@@ -269,7 +293,8 @@ def test_provider_error_echo_is_scrubbed_before_surfacing(mock_api, tmp_path, mo
     with pytest.raises(RuntimeError) as excinfo:
         adapter.extract_ratings("C181692", "VIN max 6 V", "datasheet:C181692")
     message = str(excinfo.value)
-    assert key not in message
+    for secret in (key, "SECRET-JSON-1", "SECRET-PLAINCOLON-999", "SECRET-PROXY-2"):
+        assert secret not in message
     assert "[REDACTED]" in message
 
 
@@ -310,10 +335,12 @@ def test_scan_error_report_and_markdown_do_not_contain_the_key(mock_api, tmp_pat
         401,
         json.dumps(
             {
-                "error": {
-                    "message": f"invalid key={key}",
-                    "request": f"/v1/models/gemini-test:generateContent?key={key}",
-                }
+                "error": "unauthorized",
+                "key": "SECRET-JSON-1",
+                "message": (
+                    f"invalid key: SECRET-PLAINCOLON-999; Received API Key = SECRET-PROXY-2; "
+                    f"request=/v1/models/gemini-test:generateContent?key={key}"
+                ),
             }
         ),
     )
@@ -329,9 +356,11 @@ def test_scan_error_report_and_markdown_do_not_contain_the_key(mock_api, tmp_pat
     )
     report = result["report"]
     assert report["llm"]["errors"]
-    assert key not in json.dumps(report, ensure_ascii=False)
-    assert key not in result["json_path"].read_text(encoding="utf-8")
-    assert key not in result["markdown_path"].read_text(encoding="utf-8")
+    secrets = (key, "SECRET-JSON-1", "SECRET-PLAINCOLON-999", "SECRET-PROXY-2")
+    for secret in secrets:
+        assert secret not in json.dumps(report, ensure_ascii=False)
+        assert secret not in result["json_path"].read_text(encoding="utf-8")
+        assert secret not in result["markdown_path"].read_text(encoding="utf-8")
 
 
 def test_non_json_model_reply_degrades_to_unknown_instead_of_crashing(
@@ -366,10 +395,12 @@ def test_verify_vendor_record_scrubs_error_details(mock_api, tmp_path, monkeypat
         401,
         json.dumps(
             {
-                "error": {
-                    "message": f"invalid key={key}",
-                    "request": f"/v1/models/gemini-test:generateContent?key={key}",
-                }
+                "error": "unauthorized",
+                "key": "SECRET-JSON-1",
+                "message": (
+                    f"invalid key: SECRET-PLAINCOLON-999; Received API Key = SECRET-PROXY-2; "
+                    f"request=/v1/models/gemini-test:generateContent?key={key}"
+                ),
             }
         ),
     )
@@ -398,7 +429,8 @@ def test_verify_vendor_record_scrubs_error_details(mock_api, tmp_path, monkeypat
     records = list((tmp_path / "records").glob("google-*.json"))
     assert len(records) == 1
     text = records[0].read_text(encoding="utf-8")
-    assert key not in text
+    for secret in (key, "SECRET-JSON-1", "SECRET-PLAINCOLON-999", "SECRET-PROXY-2"):
+        assert secret not in text
     assert "[REDACTED]" in text
     record = json.loads(text)
     assert record["ok"] is False

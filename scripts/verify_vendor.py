@@ -175,9 +175,10 @@ def main(argv: list[str] | None = None) -> int:
         ),
         "error": error or None,
         "notes": (
-            "API key values are never written. Error details are scrubbed for key=, "
-            "Authorization, x-api-key and sk-/AIza patterns; Gemini's key query "
-            "parameter is excluded from endpoint."
+            "Known key echo formats are scrubbed before writing (key=/key:, JSON key/token "
+            "fields, Authorization, x-api-key, sk-/AIza patterns); Gemini's key query "
+            "parameter is excluded from endpoint. Custom gateway error bodies may use "
+            "other secret formats and should be checked before publishing."
         ),
     }
 

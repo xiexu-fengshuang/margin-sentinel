@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T05:19:51+00:00",
+  "generated_at": "2026-12-05T09:17:17+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -30,11 +30,18 @@
       "current": true
     },
     "rails": {},
+    "rail_name_patterns": [
+      "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+)V(\\d+)$",
+      "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"
+    ],
     "part_ratings": {},
     "current_estimates": {}
   },
   "llm": {
     "mode": "host",
+    "vendor": "host",
+    "model": "host-agent",
+    "endpoint": "",
     "extractions": [
       {
         "part": "C181692",
@@ -60,15 +67,15 @@
     "by_severity": {
       "violation": 0,
       "critical": 1,
-      "pass": 43,
-      "unknown": 51
+      "pass": 41,
+      "unknown": 53
     },
     "by_rule": {
       "voltage": {
         "violation": 0,
         "critical": 1,
-        "pass": 37,
-        "unknown": 26
+        "pass": 35,
+        "unknown": 28
       },
       "power": {
         "violation": 0,
@@ -142,6 +149,14 @@
           "SW8",
           "USB1",
           "USB2"
+        ]
+      },
+      "multi_rail_understated": {
+        "label": "多电源域，单一额定值可能低估应力",
+        "count": 2,
+        "designators": [
+          "Q1",
+          "U2"
         ]
       }
     },
@@ -760,36 +775,6 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:gge42",
-      "rule": "voltage",
-      "rule_label": "耐压裕量",
-      "designator": "Q1",
-      "part": "AO3400A",
-      "value": "",
-      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
-      "supplier_part": "C347475",
-      "kind": "mosfet",
-      "parameter": "最大额定电压",
-      "measured": "5 V",
-      "measured_source": "（输入网络明细已脱敏）",
-      "limit": "30 V",
-      "limit_source": "property Drain Source Voltage (Vdss)=30V",
-      "limit_class": "absolute",
-      "ratio": 0.1667,
-      "ratio_text": "16.7%",
-      "severity": "pass",
-      "severity_label": "通过",
-      "basis": "施加电压 5 V / 额定 30 V = 16.7%，阈值 80%",
-      "unknown_reason": null,
-      "unknown_reason_label": null,
-      "inputs": {
-        "stress_mode": "to_ground",
-        "distinct_potentials": 2
-      },
-      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
-      "suggestion_source": "rule-template"
-    },
-    {
       "id": "power:gge9_2",
       "rule": "power",
       "rule_label": "功率裕量",
@@ -1372,36 +1357,6 @@
       "suggestion_source": "rule-template"
     },
     {
-      "id": "voltage:gge113",
-      "rule": "voltage",
-      "rule_label": "耐压裕量",
-      "designator": "U2",
-      "part": "ME6217C33M5G",
-      "value": "",
-      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
-      "supplier_part": "C427602",
-      "kind": "module",
-      "parameter": "最大额定电压",
-      "measured": "5 V",
-      "measured_source": "（输入网络明细已脱敏）",
-      "limit": "6.5 V",
-      "limit_source": "property Voltage - Supply=6.5V",
-      "limit_class": "operating",
-      "ratio": 0.7692,
-      "ratio_text": "76.9%",
-      "severity": "pass",
-      "severity_label": "通过",
-      "basis": "施加电压 5 V / 额定 6.5 V = 76.9%，工作电压上限，超出 100% 才判违规",
-      "unknown_reason": null,
-      "unknown_reason_label": null,
-      "inputs": {
-        "stress_mode": "to_ground",
-        "distinct_potentials": 2
-      },
-      "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
-      "suggestion_source": "rule-template"
-    },
-    {
       "id": "voltage:gge2_1",
       "rule": "voltage",
       "rule_label": "耐压裕量",
@@ -1915,6 +1870,36 @@
         "current_estimate_a": null
       },
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:gge42",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "Q1",
+      "part": "AO3400A",
+      "value": "",
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "supplier_part": "C347475",
+      "kind": "mosfet",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "（输入网络明细已脱敏）",
+      "limit": "30 V",
+      "limit_source": "property Drain Source Voltage (Vdss)=30V",
+      "limit_class": "absolute",
+      "ratio": null,
+      "ratio_text": null,
+      "severity": "unknown",
+      "severity_label": "待确认",
+      "basis": "器件存在 2 个不同电位，最高 5 V / 单一额定值 30 V = 16.7%；无法确认该额定值适用于最低电位引脚，不能据此判定通过。",
+      "unknown_reason": "multi_rail_understated",
+      "unknown_reason_label": "多电源域，单一额定值可能低估应力",
+      "inputs": {
+        "stress_mode": "to_ground",
+        "distinct_potentials": 2
+      },
+      "suggestion": "按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。",
       "suggestion_source": "rule-template"
     },
     {
@@ -2926,6 +2911,36 @@
         "distinct_potentials": 2
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
+      "suggestion_source": "rule-template"
+    },
+    {
+      "id": "voltage:gge113",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "U2",
+      "part": "ME6217C33M5G",
+      "value": "",
+      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+      "supplier_part": "C427602",
+      "kind": "module",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "（输入网络明细已脱敏）",
+      "limit": "6.5 V",
+      "limit_source": "property Voltage - Supply=6.5V",
+      "limit_class": "operating",
+      "ratio": null,
+      "ratio_text": null,
+      "severity": "unknown",
+      "severity_label": "待确认",
+      "basis": "器件存在 2 个不同电位，最高 5 V / 单一额定值 6.5 V = 76.9%；无法确认该额定值适用于最低电位引脚，不能据此判定通过。",
+      "unknown_reason": "multi_rail_understated",
+      "unknown_reason_label": "多电源域，单一额定值可能低估应力",
+      "inputs": {
+        "stress_mode": "to_ground",
+        "distinct_potentials": 2
+      },
+      "suggestion": "按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。",
       "suggestion_source": "rule-template"
     },
     {

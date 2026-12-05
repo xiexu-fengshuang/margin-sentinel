@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | 1 | GitHub 公开仓库 | 完成 | <https://github.com/xiexu-fengshuang/margin-sentinel>，public |
 | 2 | 中文 README | 完成 | `README.md`：安装、快速开始、离线模式、规则、输出、案例、真实工程、LLM、赛事映射、限制 |
-| 3 | 目标验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A45，含验证证据与结果 |
+| 3 | 目标验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A51，含验证证据与结果 |
 | 4 | 真实、连续的 Commit / PR 记录 | 进行中 | 仓库保留开发提交；本次改动完成后继续提交，不做一次性导入 |
 | 5 | 至少 3 个可运行测试案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；另加 `examples/offline` |
 | 6 | README 写明安装步骤、运行命令、各案例预期结果 | 完成 | `README.md`「安装」「快速开始」「三个真实验证工程」「离线审查」 |
@@ -33,7 +33,7 @@
 | 是否真正接入嘉立创 EDA / `.eprj3` | `margin_sentinel/eda.py` 调用 `lceda-pro open/invoke`；`js/export.js` 调 `sch_ManufactureData` 导出网表/BOM；三个 `.eprj3` 案例与 EDA-Pager 真实工程报告 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 7 种 LLM 模式、离线网表模式、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`examples/offline`；测试 151 passed |
+| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`examples/offline`；测试 155 passed |
 | 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；DeepSeek `deepseek-chat` 真实运行 `ok=true`（`voltage_max_v=6.0`，2026-12-05，记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`）；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；README 20 条限制；公开工程报告脱敏；不宣称替代签核 |
 
@@ -59,7 +59,7 @@
 
 ## 5. 提交前检查清单
 
-- [ ] `python3 -m pytest` 通过（本机 151 passed；无 EDA 147 passed + 4 skipped）
+- [ ] `python3 -m pytest` 通过（本机 155 passed；无 EDA 151 passed + 4 skipped）
 - [ ] `bash scripts/run_cases.sh` 三个案例结论与 README 一致
 - [ ] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [ ] `margin-sentinel --version` 为 `0.4.0`

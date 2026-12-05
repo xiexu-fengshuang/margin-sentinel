@@ -11,14 +11,14 @@
 | 公开 GitHub 仓库 | 完成 | `gh repo view`：`visibility=PUBLIC`，topics 为 `ai-agent`、`eda`、`hardware-design`、`lceda`、`pcb` |
 | README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、20 条限制 |
 | 统一参赛话题 | 完成 | `README.md` 标题下；`demo/README.md` 视频文案模板 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A45 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A51 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
 | 第四个离线案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
 | 真实公开工程验证 | 完成 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`（已脱敏） |
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | 本机 `151 passed`；无 EDA 环境 `147 passed, 4 skipped` |
+| 单元 + 端到端 + 离线测试 | 完成 | 本机 `155 passed`；无 EDA 环境 `151 passed, 4 skipped` |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run `47498031733` success，含离线示例步骤 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.4.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
@@ -43,7 +43,7 @@
 建议在简介/视频说明中使用以下口径，避免过度承诺：
 
 - “面向 JLCEDA Pro `.eprj3` 的原理图电气裕量审查工具，输出 JSON + Markdown 报告。”
-- “真实工程 EDA-Pager：95 个审查项，43 项通过，1 项临界，51 项待确认；临界项为 IP5306 输入 5 V / 6 V = 83.3%。”
+- “真实工程 EDA-Pager：95 个审查项，41 项通过，1 项临界，53 项待确认；临界项为 IP5306 输入 5 V / 6 V = 83.3%。”
 - “同网、零电位差、0Ω、多电源域单限值等无法可靠判定的情况标为 `unknown`，不当作通过。”
 - “规则审查，不替代器件手册、热设计、EMC、安规和工程签核。”
 - “公开报告已脱敏，不分发上游工程文件。”
@@ -88,7 +88,7 @@
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
-python3 -m pytest                 # 期望 151 passed
+python3 -m pytest                 # 期望 155 passed
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

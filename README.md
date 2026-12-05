@@ -269,11 +269,11 @@ violation  fail  total=5 violation=1 critical=1 unknown=2 pass=1
 
 | 运行 | 配置 | 总项 | 违规 | 临界 | 通过 | 待确认 | verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 12 | 83 | `incomplete` |
-| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 0 | 43 | 52 | `incomplete` |
-| C | B + 宿主提取 IP5306 手册 | 95 | 0 | 1 | 43 | 51 | `warn` |
+| A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 11 | 84 | `incomplete` |
+| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 0 | 41 | 54 | `incomplete` |
+| C | B + 宿主提取 IP5306 手册 | 95 | 0 | 1 | 41 | 53 | `warn` |
 
-B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项为 43 项（37 项耐压 + 6 项电阻功率）；但 26 个“两端映射到同一电压/同网”的项被判为 `zero_voltage_differential`，不再以 0 应力通过。B 的 52 个待确认 = 14 个缺耐压 + 26 个电位差为 0 + 12 个电流无法推算。C 中 IP5306 的 5 V / 6 V = 83.3% 被判为临界。完整来源、下载/转换步骤、工程规模和问题清单见 [`docs/REAL_CASE.md`](docs/REAL_CASE.md)，报告已按 `allow_reprint=false` 脱敏，只保留结论、统计和 findings。
+B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项为 41 项（35 项耐压 + 6 项电阻功率）；但 26 个“两端映射到同一电压/同网”的项被判为 `zero_voltage_differential`，不再以 0 应力通过。B 的 54 个待确认 = 14 个缺耐压 + 26 个电位差为 0 + 12 个电流无法推算 + 2 个多电源域单一额定值可能低估应力（Q1、U2，`multi_rail_understated`）。C 中 IP5306 的 5 V / 6 V = 83.3% 被判为临界。完整来源、下载/转换步骤、工程规模和问题清单见 [`docs/REAL_CASE.md`](docs/REAL_CASE.md)，报告已按 `allow_reprint=false` 脱敏，只保留结论、统计和 findings。
 
 ## LLM 适配器（厂商中立）
 
@@ -321,7 +321,7 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 
 - 下载立创商城公开的 IP5306 手册 PDF（10 页），用 `pdftotext -layout` 提取，截取第 6/7/8 节为 `fixtures/datasheets/C181692.txt`。
 - CLI 生成 `datasheet:C181692` 请求；宿主读取后返回 `voltage_max_v = 6.0`（第 6 节绝对最大值），`power_w` / `current_rating_a` 返回 `null`，并附中文证据。
-- 应用后 U6 由「缺耐压」待确认变为临界（5/6 = 83.3%），报告 `limit_source` 为 `llm extraction`。B → C 的待确认数从 27 降到 26，未新增误报。
+- 应用后 U6 由「缺耐压」待确认变为临界（5/6 = 83.3%），报告 `limit_source` 为 `llm extraction`。B → C 的耐压待确认数从 29 降到 28（总数 54 → 53），未新增误报。
 - 未调用任何外部模型 API。命令、请求/响应 JSON、哈希和前后计数见 [`docs/HOST_RUN.md`](docs/HOST_RUN.md)。
 
 `fixture` 模式用于离线测试：样本文件明确标注 `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`，报告中的 `llm.mode` 为 `fixture`，不会伪装成真实模型输出。详细调用约定见 [`SKILL.md`](SKILL.md)。
@@ -336,7 +336,7 @@ margin-sentinel scan --project ... \
   --rewrite-suggestions
 ```
 
-`configs/default.json` 的 `llm` 段可设置 `model` / `base_url` / `api_key_env` / `max_tokens`；也支持厂商前缀键，如 `anthropic_model`、`anthropic_base_url`。仓库中不保存任何密钥。
+`configs/default.json` 的 `llm` 段可设置 `model` / `base_url` / `api_key_env` / `max_tokens`；也支持厂商前缀键，如 `anthropic_model`、`anthropic_base_url`。仓库中不保存任何密钥。厂商错误详情在写入异常、报告或运行记录前会按已知格式脱敏（URL `key=`、`Authorization`/`x-api-key`、JSON `key`/`token` 字段、`key:`/`Key =`、`sk-`/`AIza` 前缀）；这表示“堵住已知回显路径”，不是对所有自定义网关错误体的通用秘密识别，使用非标准网关时仍需在公开报告前人工检查。
 
 赛事要求“至少验证一家厂商，并注明模型名称及版本、测试样例、预期结果和运行命令”。本仓库提供一键验证脚本与真实手册样例：
 
@@ -382,7 +382,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**151 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **147 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**155 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **151 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -442,17 +442,17 @@ margin-sentinel/
 4. **headless 的硬性条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。
 5. **BOM 编码。** 编辑器落盘的 CSV 是 UTF-16LE 带 BOM、Tab 分隔；本工具也能按 NUL 字节识别无 BOM 的 UTF-16LE/BE，但 Excel/其他脚本直接按 UTF-8 读会乱码。
 6. **网表类型。** 实测 `JLCEDA`（JSON）、`Protel2`、`PADS` 可导出；`EASYEDA`、`ALLEGRO`、`JLCEDA_PRO` 返回 `null`。
-7. **规则范围有限。** 目前只有稳态耐压、电阻功率、电阻电流；没有热设计、浪涌、EMC、寿命、降额曲线、多引脚器件内部功耗等检查。电容只做耐压，不做纹波电流。
+7. **规则范围有限。** 目前只有稳态耐压、电阻功率、电阻电流；没有热设计、浪涌、EMC、寿命、降额曲线、多引脚器件内部功耗等检查。电容只做耐压，不做纹波电流。MOSFET 等器件的 `Pd` 会被解析进额定值字段，但功率规则当前只对电阻计算，不构成该器件的功耗判定。
 8. **额定值来自器件库/配置，可能缺失或过时。** 工具不会猜；缺失即「待确认」。使用 `part_ratings` 或手册抽取时必须能给出出处。
 9. **手册抽取依赖可复制文本。** 扫描版 PDF 需要 OCR；`pdftotext` 失败会作为警告，不会伪造抽取结果。
 10. **案例是自动生成的测试电路。** 已通过导出的网表验证连接关系，但没有做人工原理图审美/布线评审；它们用于验证审查流水线，不代表可直接投产的设计。
-11. **真实工程只覆盖 1 个公开项目。** EDA-Pager 的库属性、网络命名和电源拓扑不代表所有工程；宿主运行后仍有 51 个待确认项，主要缺耐压属性、电位差为 0 或无法推算电流。更多工程需要继续补充验证。
+11. **真实工程只覆盖 1 个公开项目。** EDA-Pager 的库属性、网络命名和电源拓扑不代表所有工程；宿主运行后仍有 53 个待确认项，主要为缺耐压属性、电位差为 0、无法推算电流，以及多电源域单一额定值可能低估应力。更多工程需要继续补充验证。
 12. **`.epro2` 依赖编辑器 API 转换。** 旧格式不能直接 `open`，必须通过 `importProjectByProjectFile` 转为 `.eprj3`；该 API 的可用性随编辑器版本变化。
 13. **宿主模式只校验结构，不校验证据。** CLI 接受宿主返回的数值，但无法证明该数值确实来自所附手册；`confidence` 不参与判定。宿主必须保留可复核的原文证据。数值必须是正数；`"6 V"` 这类带单位字符串会被解析，非数值会作为结构化错误记录在 `llm.errors` 并跳过该次抽取。
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
-15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`；多电源域器件只有一个额定值且最高电位超过它时也判 `unknown`（`multi_rail_ambiguous`），不直接判违规。80%–100% 区间仍按单一限值判 `critical`（保守降额），只有超过 100% 才因多电源域歧义改判 `unknown`。这些情况需要人工补充工作电流、压降或按引脚限值。
+15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值时会双向保留不确定性：最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值低于通过边界（绝对最大值按 `critical_at`，工作上限按 100%）时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”。连接器/开关/保险丝等通常一个额定值适用于所有触点，不触发该守卫。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 147 passed + 4 skipped；本机完整环境为 151 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 151 passed + 4 skipped；本机完整环境为 155 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **仅 DeepSeek 完成真实联网验证。** 2026-12-05 用 `deepseek-chat` 对 IP5306 手册摘录运行 `verify_vendor.py`，`voltage_max_v=6.0`、`ok=true`；本次 `current_rating_a` 返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核。OpenAI / Anthropic / Google 仍只有本地 mock，真实 API 待 Key；`host` 模式不算厂商 API 验证。
 20. **统一话题以活动页为准。** 活动页当前写的是 `#嘉立创EDA AI生态热身赛`，而灵感库文章底部出现更长的话题写法；提交前请以活动页/主办方通知为准，并同时保留在 README 和视频文案中。

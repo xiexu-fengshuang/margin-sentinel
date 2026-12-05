@@ -121,14 +121,25 @@ def _resolve_vendor_config(
 
 
 _SECRET_PATTERNS = (
-    (re.compile(r"(?i)(\b(?:key|api_key|apikey|access_token|token)=)[^&\s\"'<>]+"), r"\1[REDACTED]"),
+    (
+        re.compile(
+            r'(?i)("(?:authorization|x-api-key|api-key|api_key|apikey|token|key)"'
+            r'\s*:\s*")([^"]*)(")'
+        ),
+        r"\1[REDACTED]\3",
+    ),
+    (
+        re.compile(
+            r"(?i)("
+            r"(?<![A-Za-z0-9_])[\"']?(?:key|token)[\"']?\s*[:=]\s*"
+            r"|(?<![A-Za-z0-9])[\"']?(?:api[ _-]?key|apikey|access[ _-]?token)[\"']?\s*[:=]\s*"
+            r")([\"']?)([^\"'\s,;&<>]{6,})"
+        ),
+        r"\1\2[REDACTED]",
+    ),
     (
         re.compile(r"(?i)((?:authorization|x-api-key|api-key)\s*[:=]\s*)(?:bearer\s+)?[^\s,;\"'<>]+"),
         r"\1[REDACTED]",
-    ),
-    (
-        re.compile(r'(?i)("(?:authorization|x-api-key|api-key|api_key|token)"\s*:\s*")[^"]+(")'),
-        r"\1[REDACTED]\2",
     ),
     (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1[REDACTED]"),
     (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,})\b"), "[REDACTED]"),
