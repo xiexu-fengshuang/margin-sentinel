@@ -18,7 +18,7 @@
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | 本机 `193 passed`；无 EDA 环境 `189 passed, 4 skipped` |
+| 单元 + 端到端 + 离线测试 | 完成 | 本机 `196 passed`；无 EDA 环境 `192 passed, 4 skipped` |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run `47498031733` success，含离线示例步骤 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.4.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
@@ -88,7 +88,7 @@
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
-python3 -m pytest                 # 期望 193 passed
+python3 -m pytest                 # 期望 196 passed
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

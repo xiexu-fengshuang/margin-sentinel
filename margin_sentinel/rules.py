@@ -39,6 +39,13 @@ UNKNOWN_REASON_LABEL = {
 # the voltage across their own terminals.
 CONTACT_KINDS = {"connector", "switch"}
 
+# IC / module / MOSFET pin voltages are referenced to their own supply-domain
+# ground, not to the difference between two pins. With only two connected pins
+# (e.g. VDD + a signal, IN + OUT) differential mode would turn real ground
+# overstress into a small delta and pass it; these kinds always use to_ground
+# and rely on the multi-rail guard.
+SUPPLY_DOMAIN_KINDS = {"ic", "module", "mosfet"}
+
 # A single voltage rating on these kinds may describe one supply domain rather
 # than every pin. Connectors, switches, fuses and buzzers normally apply one
 # rating to all contacts/terminals, so they are not guarded here.
@@ -233,6 +240,7 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
         and len(known) == 2
         and not unknown
         and comp.kind not in CONTACT_KINDS
+        and comp.kind not in SUPPLY_DOMAIN_KINDS
     )
     mode = "differential" if two_pin_load else "to_ground"
     if unknown:

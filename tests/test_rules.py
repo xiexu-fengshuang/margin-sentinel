@@ -474,6 +474,23 @@ def test_spare_package_pins_do_not_change_two_terminal_stress(kind, package_pins
     assert finding["inputs"]["stress_mode"] == "differential"
 
 
+@pytest.mark.parametrize("kind", ["ic", "module", "mosfet"])
+def test_supply_domain_kind_with_two_connected_pins_stays_ground_referenced(kind):
+    cfg = dict(CFG)
+    cfg["rails"] = {**CFG["rails"], "GND": 0.0, "A": 5.0, "B": 3.3}
+    comp = make_comp(
+        designator="U20",
+        component_id="u20",
+        kind=kind,
+        voltage_limit_v=3.5,
+        pins={"1": "A", "2": "B"},
+    )
+    finding = [f for f in evaluate({"u20": comp}, cfg) if f["rule"] == "voltage"][0]
+    assert finding["inputs"]["stress_mode"] == "to_ground"
+    assert finding["severity"] == "unknown"
+    assert finding["unknown_reason"] == "multi_rail_ambiguous"
+
+
 def test_three_pin_connector_with_spare_pin_stays_ground_referenced():
     cfg = dict(CFG)
     cfg["rails"] = {**CFG["rails"], "A": 48.0, "B": 33.0}

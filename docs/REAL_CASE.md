@@ -167,7 +167,7 @@ A 的 84 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5
 | `$1N17` 等自动网络名无法判定 | 漏报风险 | 名称无电压语义 | 新增 `--rail NET=VOLT` 和 `configs/eda-pager.json` 示例；报告中列出全部未映射网络 | B 组 42 项非零应力通过，A 组 69 项 rail_unmapped |
 | 初次把 `SPK+` 映射成 5 V，导致 U5 误判违规 | 映射假设错误 | 蜂鸣器由 GPIO 驱动，节点实际是 3.3 V 逻辑 | 按原理图改为 3.3 V | U5 恢复通过 |
 | 两端都映射到 3.3 V 的电阻被算成 0 uW 并通过 | 假通过 | `max-min` 对同电压网络得 0，未区分“确实无压差”和“无法确定压降” | 同网/零电位差 → `zero_voltage_differential`，提示串联元件需工作电流/压降 | 13 耐压 + 12 功率由 pass 转 unknown，1 电流项原已 unknown |
-| 多电源域器件只用最高电位域的共同限值，低电位引脚可能假通过 | 假通过 | 单一额定值无法证明适用于低电位引脚 | 多脚器件在通过边界与其 50% 下界之间判 `multi_rail_understated`，低于下界按正常通过；两个已连接端子的负载按引脚间压差，连接器/开关等触点类按对地最高电位（按已连接引脚数，空置封装引脚不计） | U2 由 pass 转 unknown；Q1 16.7% 按 pass；IP5306 5/6=83.3% 仍为 critical |
+| 多电源域器件只用最高电位域的共同限值，低电位引脚可能假通过 | 假通过 | 单一额定值无法证明适用于低电位引脚 | 多脚器件在通过边界与其 50% 下界之间判 `multi_rail_understated`，低于下界按正常通过；两个已连接端子的两端负载按引脚间压差，连接器/开关等触点类及 IC/模块/MOSFET（即使只连两脚）按对地最高电位（按已连接引脚数，空置封装引脚不计） | U2 由 pass 转 unknown；Q1 16.7% 按 pass；IP5306 5/6=83.3% 仍为 critical |
 | 0Ω 电阻触发 `ZeroDivisionError`，CLI 未捕获 | 崩溃 | 功率/电流直接用 R 作分母 | R ≤ 0 → `zero_resistance`；限值入参必须 >0 | 新增回归测试，流水线继续输出报告 |
 | 多 Board 同位号 finding id 重复 | 报告歧义 | `id = rule:designator` | 改为 `rule:component_id`，多页同 component_id 合并引脚 | `test_finding_id_uses_component_id_not_designator` |
 | 多电源域 IC 单一额定值造成假违规 | 误报 | 所有引脚取 max-min，再用一个限值 | 多脚器件按对地最高电位；多电位且超限 → `multi_rail_ambiguous` | 5 V/3.6 V 示例不再判违规 |
