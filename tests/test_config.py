@@ -50,3 +50,5 @@ def test_config_rejects_invalid_llm_settings(tmp_path):
         load_config(_write(tmp_path, {"llm": {"max_tokens": 10.5}}))
     with pytest.raises(ValueError, match="llm.timeout_s must be greater than 0"):
         load_config(_write(tmp_path, {"llm": {"timeout_s": 0}}))
+    with pytest.raises(ValueError, match="llm.user_agent must be a string"):
+        load_config(_write(tmp_path, {"llm": {"user_agent": 123}}))

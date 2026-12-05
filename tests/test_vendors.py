@@ -9,6 +9,7 @@ import pytest
 
 from margin_sentinel.llm import (
     AnthropicAdapter,
+    DEFAULT_USER_AGENT,
     GoogleAdapter,
     OpenAICompatAdapter,
     build_adapter,
@@ -115,7 +116,22 @@ def test_openai_adapter_sends_bearer_and_parses(mock_api, tmp_path, monkeypatch)
     call = mock_api.calls[0]  # type: ignore[attr-defined]
     assert call["path"] == "/v1/chat/completions"
     assert _headers(call)["authorization"] == "Bearer secret-openai"
+    assert _headers(call)["user-agent"] == DEFAULT_USER_AGENT
     assert call["body"]["model"] == "test-openai-model"
+
+
+def test_user_agent_can_be_overridden_by_config(mock_api, tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_OPENAI_KEY", "secret-openai")
+    adapter = OpenAICompatAdapter(
+        {"user_agent": "relay-client/9.9"},
+        tmp_path,
+        vendor="openai",
+        base_url=_base(mock_api),
+        model="test-openai-model",
+        api_key_env="TEST_OPENAI_KEY",
+    )
+    adapter.extract_ratings("C181692", "VIN max 6 V", "datasheet:C181692")
+    assert _headers(mock_api.calls[0])["user-agent"] == "relay-client/9.9"  # type: ignore[attr-defined]
 
 
 def test_deepseek_adapter_uses_openai_shape_and_vendor_source(mock_api, tmp_path, monkeypatch):
@@ -154,6 +170,7 @@ def test_anthropic_adapter_uses_messages_api_headers(mock_api, tmp_path, monkeyp
     assert call["path"] == "/v1/messages"
     assert _headers(call)["x-api-key"] == "secret-anthropic"
     assert _headers(call)["anthropic-version"] == "2023-06-01"
+    assert _headers(call)["user-agent"] == DEFAULT_USER_AGENT
     assert call["body"]["max_tokens"] == 256
     assert call["body"]["model"] == "claude-test"
 
@@ -174,6 +191,7 @@ def test_google_adapter_uses_key_query_and_never_reports_it(mock_api, tmp_path, 
     assert result.source == "llm-google"
     call = mock_api.calls[0]  # type: ignore[attr-defined]
     assert call["path"] == "/v1/models/gemini-test:generateContent?key=secret-google"
+    assert _headers(call)["user-agent"] == DEFAULT_USER_AGENT
     assert call["body"]["contents"][0]["parts"][0]["text"]
     assert "secret-google" not in adapter.endpoint
     assert adapter.endpoint == _base(mock_api)

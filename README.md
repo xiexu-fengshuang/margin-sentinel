@@ -348,7 +348,7 @@ margin-sentinel scan --project ... \
   --rewrite-suggestions
 ```
 
-`configs/default.json` 的 `llm` 段可设置 `model` / `base_url` / `api_key_env` / `max_tokens`；也支持厂商前缀键，如 `anthropic_model`、`anthropic_base_url`。仓库中不保存任何密钥。厂商错误详情在写入异常、报告或运行记录前会按已知格式脱敏（URL `key=`、`Authorization`/`x-api-key`、JSON `key`/`token` 字段、`key:`/`Key =`、`sk-`/`AIza` 前缀）；这表示“堵住已知回显路径”，不是对所有自定义网关错误体的通用秘密识别，使用非标准网关时仍需在公开报告前人工检查。
+`configs/default.json` 的 `llm` 段可设置 `model` / `base_url` / `api_key_env` / `max_tokens` / `user_agent`（HTTP User-Agent，默认 `margin-sentinel/<版本>`）；也支持厂商前缀键，如 `anthropic_model`、`anthropic_base_url`。仓库中不保存任何密钥。厂商错误详情在写入异常、报告或运行记录前会按已知格式脱敏（URL `key=`、`Authorization`/`x-api-key`、JSON `key`/`token` 字段、`key:`/`Key =`、`sk-`/`AIza` 前缀）；这表示“堵住已知回显路径”，不是对所有自定义网关错误体的通用秘密识别，使用非标准网关时仍需在公开报告前人工检查。
 
 赛事要求“至少验证一家厂商，并注明模型名称及版本、测试样例、预期结果和运行命令”。本仓库提供一键验证脚本与真实手册样例：
 

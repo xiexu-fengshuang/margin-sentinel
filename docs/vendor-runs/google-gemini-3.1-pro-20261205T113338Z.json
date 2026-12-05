@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-05T11:33:38+00:00",
+  "ok": true,
+  "vendor": "google",
+  "model": "gemini-3.1-pro",
+  "endpoint": "https://eazydata.org/v1beta",
+  "command": "python3 scripts/verify_vendor.py --vendor google --llm-base-url https://eazydata.org/v1beta --model gemini-3.1-pro --api-key-env RELAY_API_KEY --out docs/vendor-runs",
+  "datasheet": "fixtures/datasheets/C181692.txt",
+  "datasheet_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+  "part": "C181692",
+  "request_id": "datasheet:C181692",
+  "latency_ms": 18901.1,
+  "expected": {
+    "voltage_max_v": 6.0,
+    "tolerance_v": 0.01
+  },
+  "checks": {
+    "voltage_max_v_matches": true,
+    "has_evidence": true
+  },
+  "extraction": {
+    "values": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4
+    },
+    "source": "llm-google",
+    "evidence": "端口输入电压范围 VIN -0.3 ~ 6 V; 负载电流 I 0 2.4 A",
+    "confidence": 0.95,
+    "raw": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4,
+      "evidence": "端口输入电压范围 VIN -0.3 ~ 6 V; 负载电流 I 0 2.4 A",
+      "confidence": 0.95
+    }
+  },
+  "suggestion": {
+    "text": "**Defining the Approach**\n\nI've clarified the role and task. I'm focusing now on the constraints, specifically character limits and avoiding invented measurements. The input JSON is the key.\n\n\n**Evaluating the Solution**\n\nI've analyzed the finding, focusing on component R1, its power margin violation, and the measured vs. rated power. I drafted remediation advice in Chinese. Draft 1 and 2 offer a direct replacement solution or circuit modification. Draft 3 is the most concise.\n\n\nR1估算功耗达2.304W，严重超出100mW额定功率。建议更换更高额定功率的电阻（按80%阈值要求需大于2.88W），或修改电路设计以降低功耗。",
+    "source": "llm-google"
+  },
+  "error": null,
+  "notes": "Known key echo formats are scrubbed before writing (key=/key:, JSON key/token fields, Authorization, x-api-key, sk-/AIza patterns); Gemini's key query parameter is excluded from endpoint. Custom gateway error bodies may use other secret formats and should be checked before publishing."
+}

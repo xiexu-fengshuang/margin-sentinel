@@ -28,6 +28,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import __version__
+
+DEFAULT_USER_AGENT = f"margin-sentinel/{__version__}"
+
 EXTRACTION_PROMPT = """You are an electronics datasheet extraction tool.
 Return ONLY a JSON object with these keys:
   voltage_max_v (number or null), power_w (number or null),
@@ -157,11 +161,17 @@ def _post_json(
     body: dict[str, Any],
     headers: dict[str, str],
     timeout_s: float,
+    user_agent: str | None = None,
 ) -> dict[str, Any]:
+    request_headers = {
+        "Content-Type": "application/json",
+        "User-Agent": user_agent or DEFAULT_USER_AGENT,
+    }
+    request_headers.update(headers)
     request = urllib.request.Request(
         url,
         data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json", **headers},
+        headers=request_headers,
         method="POST",
     )
     try:
@@ -324,6 +334,7 @@ class ChatAdapter(LLMAdapter):
         api_key_env: str,
         timeout_s: float,
         max_tokens: int,
+        user_agent: str | None = None,
     ):
         super().__init__(cfg, root)
         self.base_url = base_url
@@ -331,6 +342,8 @@ class ChatAdapter(LLMAdapter):
         self.api_key_env = api_key_env
         self.timeout_s = timeout_s
         self.max_tokens = max_tokens
+        configured_agent = user_agent or cfg.get("user_agent") or DEFAULT_USER_AGENT
+        self.user_agent = str(configured_agent).strip() or DEFAULT_USER_AGENT
 
     @property
     def source(self) -> str:
@@ -417,6 +430,7 @@ class OpenAICompatAdapter(ChatAdapter):
             body,
             {"Authorization": f"Bearer {self._api_key()}"},
             self.timeout_s,
+            user_agent=self.user_agent,
         )
         try:
             return data["choices"][0]["message"]["content"]
@@ -465,6 +479,7 @@ class AnthropicAdapter(ChatAdapter):
                 "anthropic-version": "2023-06-01",
             },
             self.timeout_s,
+            user_agent=self.user_agent,
         )
         blocks = data.get("content") if isinstance(data, dict) else None
         if not isinstance(blocks, list):
@@ -511,7 +526,7 @@ class GoogleAdapter(ChatAdapter):
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0, "maxOutputTokens": self.max_tokens},
         }
-        data = _post_json(url, body, {}, self.timeout_s)
+        data = _post_json(url, body, {}, self.timeout_s, user_agent=self.user_agent)
         try:
             parts = data["candidates"][0]["content"]["parts"]
         except (KeyError, IndexError, TypeError) as exc:

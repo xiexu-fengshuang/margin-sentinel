@@ -94,6 +94,8 @@ def _validate(cfg: dict) -> None:
         tokens = _finite_number(llm.get("max_tokens"), "llm.max_tokens", positive=True)
         if tokens != int(tokens):
             raise ValueError(f"llm.max_tokens must be an integer, got {llm.get('max_tokens')!r}")
+    if llm.get("user_agent") is not None and not isinstance(llm.get("user_agent"), str):
+        raise ValueError(f"llm.user_agent must be a string, got {llm.get('user_agent')!r}")
 
 
 def load_config(path: str | Path | None) -> dict:
