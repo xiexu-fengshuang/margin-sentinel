@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
 from . import __version__
 from .eda import EdaClient, EdaError
-from .pipeline import scan_project
+from .pipeline import scan_netlist, scan_project
 
 
 def _parse_rails(items: list[str] | None) -> dict[str, float]:
@@ -22,29 +23,53 @@ def _parse_rails(items: list[str] | None) -> dict[str, float]:
         if not net:
             raise ValueError(f"--rail has an empty net name: {item!r}")
         try:
-            rails[net] = float(value)
+            voltage = float(value)
         except ValueError as exc:
             raise ValueError(f"--rail voltage is not a number: {item!r}") from exc
+        if not math.isfinite(voltage):
+            raise ValueError(f"--rail voltage must be finite: {item!r}")
+        rails[net] = voltage
     return rails
 
 
 def _cmd_scan(args: argparse.Namespace) -> int:
-    result = scan_project(
-        project=Path(args.project),
+    if bool(args.project) == bool(args.netlist):
+        raise ValueError("specify exactly one of --project (live EDA) or --netlist (offline)")
+    if args.bom and not args.netlist:
+        raise ValueError("--bom is only valid together with --netlist")
+
+    common = dict(
         config_path=Path(args.config) if args.config else None,
         out_dir=Path(args.out),
         llm_mode=args.llm,
-        llm_responses=Path(args.llm_responses) if args.llm_responses else None,
-        llm_requests_out=Path(args.llm_requests_out) if args.llm_requests_out else None,
-        eda_user=args.eda_user,
-        display=args.display,
-        work_root=Path(args.work_root) if args.work_root else None,
-        keep_work=args.keep_work,
         report_name=args.report_name,
         rewrite_suggestions=args.rewrite_suggestions,
         rail_overrides=_parse_rails(args.rail),
         redact=args.redact,
+        display_path=args.project or args.netlist,
+        llm_model=args.llm_model,
+        llm_base_url=args.llm_base_url,
+        llm_api_key_env=args.llm_api_key_env,
     )
+    if args.netlist:
+        result = scan_netlist(
+            netlist=Path(args.netlist),
+            bom=Path(args.bom) if args.bom else None,
+            llm_responses=Path(args.llm_responses) if args.llm_responses else None,
+            llm_requests_out=Path(args.llm_requests_out) if args.llm_requests_out else None,
+            **common,
+        )
+    else:
+        result = scan_project(
+            project=Path(args.project),
+            llm_responses=Path(args.llm_responses) if args.llm_responses else None,
+            llm_requests_out=Path(args.llm_requests_out) if args.llm_requests_out else None,
+            eda_user=args.eda_user,
+            display=args.display,
+            work_root=Path(args.work_root) if args.work_root else None,
+            keep_work=args.keep_work,
+            **common,
+        )
     report = result["report"]
     summary = report["summary"]
     payload = {
@@ -90,19 +115,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"margin-sentinel {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    scan = sub.add_parser("scan", help="scan one .eprj3 project and write JSON/Markdown reports")
-    scan.add_argument("--project", required=True, help="path to an .eprj3 folder project")
+    scan = sub.add_parser("scan", help="scan one .eprj3 project (or an exported .enet) and write JSON/Markdown reports")
+    scan.add_argument("--project", help="path to an .eprj3 folder project (live lceda-pro export)")
+    scan.add_argument(
+        "--netlist",
+        help="offline mode: path to a JLCEDA JSON .enet netlist exported by lceda-pro (no editor needed)",
+    )
+    scan.add_argument("--bom", help="offline mode: BOM CSV exported together with --netlist")
     scan.add_argument("--config", help="rules config JSON (default: configs/default.json)")
     scan.add_argument("--out", default="reports", help="output directory (default: reports)")
     scan.add_argument("--report-name", help="base file name without extension")
     scan.add_argument(
         "--llm",
         default="none",
-        choices=["none", "fixture", "openai", "host"],
+        choices=["none", "fixture", "openai", "deepseek", "anthropic", "google", "host"],
         help="LLM adapter mode (default: none)",
     )
-    scan.add_argument("--llm-responses", help="host/openai response bundle path (host mode)")
-    scan.add_argument("--llm-requests-out", help="write host-mode extraction requests to this JSON file")
+    scan.add_argument("--llm-responses", help="host mode: response bundle written by the host agent")
+    scan.add_argument("--llm-requests-out", help="host mode: write extraction requests to this JSON file")
+    scan.add_argument("--llm-model", help="override the model name for openai/deepseek/anthropic/google")
+    scan.add_argument("--llm-base-url", help="override the API base URL (e.g. a local gateway)")
+    scan.add_argument("--llm-api-key-env", help="environment variable that holds the API key")
     scan.add_argument(
         "--rail",
         action="append",

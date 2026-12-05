@@ -1,9 +1,9 @@
-# 验收记录：裕量哨兵（MarginSentinel）v0.3.0
+# 验收记录：裕量哨兵（MarginSentinel）v0.4.0
 
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
-- 代码位置：`/data/shared/oshw-margin-agent`
-- 结论：**通过（带已知限制）**。全部 119 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
+- 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
+- 结论：**通过（带已知限制）**。全部 144 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。真实厂商 API 运行待用户 Key。
 
 ## 1. 功能验收
 
@@ -22,17 +22,17 @@
 | A10 | 缺失字段不静默通过 | 缺少额定值/网络未映射/引脚不足/电流无法推算 → `unknown`，带结构化原因 | violation：R3 两项 `unknown`；真实工程 51 个 `unknown` 按原因分组 | 通过 |
 | A11 | JSON 输出 | `report.build_report` + `write_json` | `reports/{normal,marginal,violation}.json` | 通过 |
 | A12 | Markdown 输出 | `render_markdown`：结论/判定依据/违规临界/待确认/无法判定原因/通过/限制 | `reports/{normal,marginal,violation}.md`；`tests/test_report.py` | 通过 |
-| A13 | LLM 厂商中立适配器 | `llm.py`：`none` / `fixture` / `host` / `openai` | `tests/test_llm.py` 9 项通过 | 通过 |
+| A13 | LLM 厂商中立适配器 | `llm.py`：`none` / `fixture` / `host` / `openai` / `deepseek` / `anthropic` / `google`；统一 `vendor/model/endpoint` 元数据 | `tests/test_llm.py`、`tests/test_vendors.py` mock HTTP 回归 | 通过 |
 | A14 | host-held model 模式 | CLI 写请求 JSON、宿主填响应 JSON；不调用外部 API | `tests/test_e2e.py` host 用例；真实 IP5306 运行见 `docs/HOST_RUN.md` | 通过 |
 | A15 | 离线 fixture，无需密钥 | `FixtureAdapter`，来源固定 `llm-fixture`，样本标注非真实手册 | e2e normal 断言 `llm.mode=fixture`、`source=llm-fixture`、`applied=[]` | 通过 |
 | A16 | 不伪造模型输出 | 报告记录 `llm.mode` 与 `source`；fixture 文件首行声明 `SYNTHETIC FIXTURE` | `tests/test_llm.py`、e2e 断言 | 通过 |
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 119 passed；缺少 EDA 时 115 passed + 4 skipped | 通过 |
-| A21 | 中文 README | 安装、运行、规则、输出、案例、真实工程、宿主运行、LLM、限制 | `README.md` | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 144 passed；缺少 EDA 时 140 passed + 4 skipped | 通过 |
+| A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
-| A23 | 已知限制 | README 第「已知限制」节，17 条 | `README.md` | 通过 |
+| A23 | 已知限制 | README 第「已知限制」节，20 条 | `README.md` | 通过 |
 | A24 | 真实公开工程验证 | 下载 OSHWHub EDA-Pager，`.epro2` 经官方 API 转 `.eprj3`，实际审查 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`；64 元件/50 网络/244 引脚 | 通过 |
 | A25 | 新增真实驱动修复 | 工作上限不套 80%、按器件类型别名、电压区间、未连接引脚、连接器识别 | `tests/test_normalize.py`、`tests/test_rules.py`；`docs/REAL_CASE.md` 第 7 节 | 通过 |
 | A26 | 自动网络名映射 | `configs/eda-pager.json` 显式映射 `$1N7`…`$1N167`；CLI `--rail NET=VOLT` | 真实工程 A→B 待确认 83→52；非零应力可判定 43 项；`test_report.py` 含 `$1Nx` 指引 | 通过 |
@@ -47,7 +47,14 @@
 | A35 | 多电源域保守判定 | 单额定值 + 多电位且最高值超限 → `multi_rail_ambiguous`，不直接判违规 | `tests/test_rules.py::test_multi_rail_ic_over_single_limit_is_unknown_not_violation` | 通过 |
 | A36 | 编码与合并 | 无 BOM UTF-16LE/BE 按 NUL 字节识别；多页器件合并引脚；BOM 去重策略统一为首行 | `tests/test_netlist.py` 三个用例 | 通过 |
 | A37 | 四值 verdict 与脱敏 | `fail/warn/incomplete/pass`；`--redact` 省略器件表/网络引脚/未映射清单/rail 映射 | `tests/test_rules.py`、`tests/test_report.py`；真实工程报告脱敏 | 通过 |
-| A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.3.0；GitHub Actions 跑非 e2e | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
+| A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.4.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
+| A39 | 离线网表审查 | `scan --netlist --bom` 直接读取 `.enet`/BOM，不依赖 lceda-pro；报告标记 `offline (no lceda-pro)` | `examples/offline/`；`tests/test_offline.py`；实测 `verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3` | 通过 |
+| A40 | 四家厂商适配器 | OpenAI 兼容、DeepSeek、Anthropic Messages、Gemini generateContent；密钥仅从环境变量读取 | `tests/test_vendors.py` 本地 mock 服务器验证路径、鉴权头、请求体、错误处理 | 通过（mock） |
+| A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；`docs/VENDOR_RUN.md` | 已实现，真实 API 待 Key |
+| A42 | 配置校验 | 缺失/非法 JSON/OSError 给出明确错误；阈值有限且 critical≤violation；rail 可 0/负但仍须有限；正则与额定值校验 | `tests/test_config.py`、`tests/test_cli.py` | 通过 |
+| A43 | 报告可移植与限值类型 | 参考报告使用相对工程路径；Markdown 阈值动态读取配置；新增限值类型统计；LLM 头部仅在实际启用时显示厂商/模型 | `reports/*.md`、`tests/test_report.py` | 通过 |
+| A44 | 赛事材料 | README 顶部统一话题、中文 README、验收表、提交清单、逐项对照、视频文案模板 | `README.md`、`docs/SUBMISSION.md`、`docs/EVENT_COMPLIANCE.md`、`demo/README.md` | 通过 |
+| A45 | 厂商运行记录目录 | `docs/vendor-runs/README.md` 说明记录格式与“尚无真实运行”状态，避免把 mock/fixture 当实测 | `docs/vendor-runs/` | 通过 |
 
 ## 2. 三个案例的实际结果
 
@@ -92,7 +99,10 @@ B 的 43 个通过项都是非零应力项（37 个耐压 + 6 个电阻功率）
 | `tests/test_rules.py` | 轨道解析、阈值边界、绝对/工作限值、同网两脚、零电位差、0Ω、多电源域、finding id、四值 verdict、耐压/功率/电流 |
 | `tests/test_netlist.py` | `.enet` 解析、UTF-16LE BOM、无 BOM UTF-16LE、重复元件合并引脚、BOM 去重冲突、net index |
 | `tests/test_llm.py` | fixture 标注、host 请求/响应、none、openai 缺密钥、抽取只补缺失、提示词约束 |
-| `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、未知项不混入通过、JSON 往返、脱敏 |
+| `tests/test_vendors.py` | OpenAI/DeepSeek/Anthropic/Google 的路径、鉴权头、请求体、错误处理、建议改写、缺密钥；厂商默认值 |
+| `tests/test_offline.py` | 离线 `.enet` + BOM 摘要与关键 finding、`--fail-on`、参数组合错误、缺失文件、脱敏 |
+| `tests/test_config.py` | 缺失配置、非法 JSON、NaN rail、critical>violation、非法正则、零/负 rail |
+| `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、限值类型统计、未知项不混入通过、JSON 往返、脱敏 |
 | `tests/test_cli.py` | `--version` 与包版本一致、非法 `--rail`、缺失工程的结构化错误 |
 | `tests/test_eda.py` | 从 `--help` 提取版本号、`ExportResult` 警告列表隔离 |
 | `tests/test_e2e.py` | 三个真实工程的完整 headless 审查与关键结论断言 |
@@ -101,12 +111,14 @@ B 的 43 个通过项都是非零应力项（37 个耐压 + 6 个电阻功率）
 
 ```text
 $ python3 -m pytest
-119 passed in 36.44s
+144 passed in 39.37s
+$ python3 -m pytest -m "not e2e"
+140 passed, 4 deselected in 2.67s
 $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
-115 passed, 4 skipped in 0.07s
+140 passed, 4 skipped
 ```
 
-端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"`。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。
+端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"` 并额外执行一次离线示例。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。
 
 ## 5. 未验证 / 限制
 
@@ -115,7 +127,7 @@ $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
 3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核；真实工程中 `$1Nx` 的电压来自人工按原理图配置。
 4. 没有做热、浪涌、EMC、寿命、降额曲线等检查；规则范围见 README。
 5. 器件库额定值可能缺失或过时；`part_ratings` 与 LLM 抽取都需要可追溯出处。
-6. OpenAI 兼容模式未在真实付费端点上运行（环境中无密钥）；其请求构造与缺密钥错误由单元测试覆盖。
+6. 四家厂商适配器（OpenAI/DeepSeek/Anthropic/Google）未在真实付费端点上运行（环境中无 Key）；请求构造、鉴权、错误处理与缺密钥由本地 mock HTTP 测试覆盖。真实厂商记录待用户 Key。
 7. 宿主模式只用 1 个真实器件（IP5306）验证，`pdftotext` 只处理过这一份可复制文本 PDF；未做多器件抽取准确率评估，扫描版 PDF 需要 OCR。
 8. host 模式只校验 JSON 结构与类型，不校验证据语义；`confidence` 不参与判定，结果仍须工程师复核。
 9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。
@@ -123,5 +135,8 @@ $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
 11. 同网两脚、不同网络但声明电压相同、0Ω 电阻一律判 `unknown`，可能把确实无应力的项目也列入待确认；这是有意的保守策略。
 12. 多电源域器件只有一个额定值且最高电位超过它时判 `multi_rail_ambiguous`，不会按单引脚限值细分；需要人工按引脚复核。
 13. 公开真实工程报告已脱敏，不能从仓库重建上游 64 器件/50 网络的完整连接；复现需自行下载 `.epro2`。
-14. `openai` 模式会把 finding（含位号、料号、网络名）发往第三方端点；README 已披露，保密设计应使用 `host` 模式。
-15. 未添加 LICENSE；授权方式待项目所有者决定。
+14. 所有厂商 API 模式都会把 finding（含位号、料号、网络名）发往第三方端点；README 已披露，保密设计应使用 `host` 模式。
+15. 离线模式只读取已导出的 `.enet`/BOM，不重新打开工程，也没有 EDA 版本、页面和导出警告；工程变更后必须重新导出。
+16. 厂商统一话题在活动页与灵感库文章中存在两种写法，提交前须以活动页/主办方通知为准；README 已按活动页写入 `#嘉立创EDA AI生态热身赛`。
+17. 赛事评审权重和专项加分规则尚未公布；本仓库只按公开要求准备材料，不预测得分。
+18. LICENSE 为 MIT，`pyproject.toml` 与打包元数据一致；不再存在“未添加 LICENSE”的缺口。

@@ -1,0 +1,6 @@
+No.	Quantity	Comment	Designator	Footprint	Value	Manufacturer Part	Manufacturer	Supplier Part	Supplier
+1	1	1kΩ	R1	R0603	1kΩ	TEST-R1	Synthetic Example		LCSC
+2	1	100nF	C1	C0603	100nF	TEST-C1	Synthetic Example		LCSC
+3	1	10kΩ	R2	R0603	10kΩ	TEST-R2	Synthetic Example		LCSC
+4	1	100kΩ	R3	R0603	100kΩ	TEST-R3	Synthetic Example		LCSC
+5	1	SS34	D1	SMA	SS34	TEST-D1	Synthetic Example		LCSC

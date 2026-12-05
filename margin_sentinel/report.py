@@ -184,14 +184,19 @@ def render_markdown(report: dict[str, Any]) -> str:
     summary = report["summary"]
     sev = summary["by_severity"]
     project = report["project"]
+    critical_pct = report["config"]["severity"]["critical_at"] * 100
+    llm = report.get("llm") or {}
+    llm_line = f"- LLM 模式：{llm.get('mode')}"
+    if llm.get("mode") != "none" and (llm.get("vendor") or llm.get("model")):
+        llm_line += f"（{llm.get('vendor') or 'n/a'} / {llm.get('model') or 'n/a'}）"
     lines = [
         f"# 裕量哨兵审查报告：{project['name']}",
         "",
         f"- 工程：`{project['path']}`",
         f"- 生成时间：{report['generated_at']}",
         f"- EDA 版本：{report['eda']['version']}",
-        f"- 规则配置：{report['config']['name']}（耐压/功率/电流阈值 {report['config']['severity']['critical_at'] * 100:.0f}%）",
-        f"- LLM 模式：{report['llm'].get('mode')}",
+        f"- 规则配置：{report['config']['name']}（耐压/功率/电流阈值 {critical_pct:.0f}%）",
+        llm_line,
         "",
         "## 结论",
         "",
@@ -223,9 +228,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "| 规则 | 计算式 | 判定阈值 |",
         "| --- | --- | --- |",
-        f"| 耐压裕量 | 两脚无源件：\\|最高引脚电压 − 最低引脚电压\\|；多脚器件：\\|最高引脚对地电压\\|；再除以最大额定电压 | 绝对最大值：临界 {report['config']['severity']['critical_at'] * 100:.0f}%，违规 100%；工作上限：>100% 违规；电位差为 0 或多电源域超出单一限值时判待确认 |",
-        "| 功率裕量 | U² / R / 额定功率（仅电阻；R 必须大于 0） | 临界 80%，违规 100% |",
-        "| 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 80%，违规 100% |",
+        f"| 耐压裕量 | 两脚无源件：\\|最高引脚电压 − 最低引脚电压\\|；多脚器件：\\|最高引脚对地电压\\|；再除以最大额定电压 | 绝对最大值：临界 {critical_pct:.0f}%，违规 100%；工作上限：>100% 违规；电位差为 0 或多电源域超出单一限值时判待确认 |",
+        f"| 功率裕量 | U² / R / 额定功率（仅电阻；R 必须大于 0） | 临界 {critical_pct:.0f}%，违规 100% |",
+        f"| 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 {critical_pct:.0f}%，违规 100% |",
         "",
     ]
     source_counts = diagnostics.get("limit_source_counts") or {}
@@ -233,6 +238,13 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines += ["本次限额来源统计：", "", "| 来源 | 数量 |", "| --- | --- |"]
         for source, count in sorted(source_counts.items(), key=lambda kv: (-kv[1], kv[0])):
             lines.append(f"| {_escape(source)} | {count} |")
+        lines.append("")
+    class_counts = diagnostics.get("limit_class_counts") or {}
+    if class_counts:
+        labels = {"absolute": "绝对最大值", "operating": "推荐工作上限"}
+        lines += ["限值类型统计：", "", "| 类型 | 数量 |", "| --- | --- |"]
+        for limit_class, count in sorted(class_counts.items(), key=lambda kv: (-kv[1], kv[0])):
+            lines.append(f"| {labels.get(limit_class, limit_class)} | {count} |")
         lines.append("")
 
     details = problems + unknown

@@ -1,12 +1,16 @@
 # 裕量哨兵（MarginSentinel）
 
+`#嘉立创EDA AI生态热身赛`
+
 面向嘉立创 EDA 专业版（JLCEDA Pro）`.eprj3` 工程的**原理图电气安全裕量审查 Agent**。
 
-输入一个 `.eprj3` 工程，工具通过 `lceda-pro` 命令行在 headless 模式下打开工程、激活原理图页，导出 JLCEDA JSON 网表与 BOM，归一化器件属性后按可配置规则检查耐压、功率、电流裕量，输出 JSON + Markdown 报告。
+输入一个 `.eprj3` 工程，工具通过 `lceda-pro` 命令行在 headless 模式下打开工程、激活原理图页，导出 JLCEDA JSON 网表与 BOM，归一化器件属性后按可配置规则检查耐压、功率、电流裕量，输出 JSON + Markdown 报告。没有 EDA 环境时，也可以直接审查已导出的 `.enet` 网表与 BOM（见「离线审查」）。
 
 无法取得额定值、网络电压或引脚连接的项目会单独列为「待人工确认」；同网两脚、电位差为 0、0Ω 电阻、单一额定值覆盖多电源域等无法可靠判定的情况也不会被当作通过。
 
 > 这是规则审查工具，不是设计签核的替代品；报告中的结论必须由工程师复核。
+
+赛事信息：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)（报名与提交 2026-12-03 至 2027-02-12，评审公示 2027-03-01 至 03-08）。本仓库的提交材料映射见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md)，逐项对照见 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。
 
 ## 已实测环境
 
@@ -51,7 +55,8 @@ sudo -u user -H env DISPLAY=:1 HOME=/home/user lceda-pro doctor
 ### 2. Python 包
 
 ```bash
-cd /data/shared/oshw-margin-agent
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
 python3 -m pip install -e '.[dev]'
 ```
 
@@ -70,6 +75,14 @@ margin-sentinel scan \
   --report-name normal \
   --print-markdown
 
+# 没有 EDA 环境：直接审查导出的网表 + BOM
+margin-sentinel scan \
+  --netlist examples/offline/demo.enet \
+  --bom examples/offline/demo_bom.csv \
+  --out reports \
+  --report-name offline-demo \
+  --print-markdown
+
 # 重新生成三个参考报告
 bash scripts/run_cases.sh
 
@@ -83,8 +96,13 @@ bash scripts/run_all.sh
 
 | 参数 | 说明 |
 | --- | --- |
+| `--project` | 要审查的 `.eprj3` 工程目录；与 `--netlist` 二选一 |
+| `--netlist` / `--bom` | 离线模式：已导出的 JLCEDA JSON 网表（`.enet`）和可选 BOM；不需要 lceda-pro |
 | `--config` | 规则配置；省略时使用 `configs/default.json` |
-| `--llm` | `none`（默认）/ `fixture` / `host` / `openai` |
+| `--llm` | `none`（默认）/ `fixture` / `host` / `openai` / `deepseek` / `anthropic` / `google` |
+| `--llm-model` | 覆盖厂商默认模型；提交厂商验证记录时必须传精确名称/版本 |
+| `--llm-base-url` | 覆盖厂商 API 根地址（OpenAI 兼容网关、自建代理） |
+| `--llm-api-key-env` | 覆盖读取 API Key 的环境变量名 |
 | `--rewrite-suggestions` | 允许适配器改写非通过项的整改建议 |
 | `--llm-requests-out` | host 模式：写出待宿主模型处理的请求 JSON |
 | `--llm-responses` | host 模式：读取宿主模型返回的响应 JSON |
@@ -92,6 +110,43 @@ bash scripts/run_all.sh
 | `--redact` | 省略完整器件表、网络引脚、未映射网络清单和配置中的 rail 映射，只保留结论/统计/findings（用于禁止转载的工程） |
 | `--fail-on violation\|critical\|unknown\|incomplete` | CI 退出码策略，默认 `never`；`unknown` 与 `incomplete` 等价，均表示存在待确认项 |
 | `--eda-user` / `--display` | 启动 lceda-pro 的 OS 用户与 X display，默认 `user` / `:1` |
+
+## 离线审查（无需 lceda-pro）
+
+`scan --netlist` 直接读取 lceda-pro 导出的 JLCEDA JSON 网表，可选合并 UTF-16LE BOM；规则、rail 映射、报告和 `--fail-on` 退出码与实时扫描完全一致，报告中的 EDA 版本标记为 `offline (no lceda-pro)`。这条路径用于 CI、演示和无法安装桌面版的评审环境，不替代真实工程验证。
+
+```bash
+margin-sentinel scan \
+  --netlist examples/offline/demo.enet \
+  --bom examples/offline/demo_bom.csv \
+  --out reports --report-name offline-demo
+```
+
+`examples/offline/` 是手工构造的合成网表（器件均为 `TEST-*`，不是真实器件数据），预期结果：
+
+```text
+verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3
+D1 耐压 48/40 = 120.0% violation
+R1 功率 2.304 W/0.1 W = 2304.0% violation
+C1 耐压 40/50 = 80.0% critical
+R3 耐压/功率 unknown（$1N5 未映射）
+```
+
+用真实工程导出网表后离线复跑：
+
+```bash
+# 1. 在有 lceda-pro 的机器上扫描并保留导出目录
+margin-sentinel scan --project /path/to/MyBoard.eprj3 \
+  --out reports --report-name myboard \
+  --keep-work --work-root /tmp/margin-export
+
+# 2. 取 /tmp/margin-export/<工程名>-<后缀>/exports/ 下的 *_netlist.enet 与 *_bom.csv
+# 3. 在任意机器离线复核
+margin-sentinel scan --netlist MyBoard_netlist.enet --bom MyBoard_bom.csv \
+  --out reports --report-name myboard-offline
+```
+
+工程变更后必须重新导出；离线模式不会重新打开工程。细节见 [`examples/offline/README.md`](examples/offline/README.md)。
 
 ## 处理流水线
 
@@ -221,14 +276,19 @@ B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射�
 
 ## LLM 适配器（厂商中立）
 
+本作品通过 `host` 模式或厂商 API 接入模型；规则计算本身不依赖模型，模型只做手册额定值抽取和整改建议改写。这样即使模型不可用，规则审查和「待人工确认」清单仍然完整输出，不会因模型故障伪造结论。
+
 | 模式 | 行为 | 是否需要密钥 |
 | --- | --- | --- |
 | `none` | 只输出规则模板建议 | 否 |
 | `fixture` | 读取 `fixtures/` 下的离线样本，来源标记 `llm-fixture` | 否 |
 | `host` | 不调用模型；CLI 写请求 JSON，宿主 Agent 填响应 JSON | 否 |
-| `openai` | 任意 OpenAI 兼容 `/chat/completions` | 是，环境变量 `MARGIN_LLM_API_KEY` |
+| `openai` | OpenAI Chat Completions，或任意兼容 `/chat/completions` 的网关 | 是，`MARGIN_LLM_API_KEY` |
+| `deepseek` | DeepSeek（OpenAI 兼容 API） | 是，`DEEPSEEK_API_KEY` |
+| `anthropic` | Anthropic Messages API | 是，`ANTHROPIC_API_KEY` |
+| `google` | Google Gemini `generateContent` | 是，`GEMINI_API_KEY` |
 
-LLM 只做两件事：从手册文本抽取绝对最大额定值；改写整改建议。抽取结果只补齐缺失字段，不覆盖网表/配置中已有的值，且 `llm.extractions[].source` 会记录来源。
+LLM 只做两件事：从手册文本抽取绝对最大额定值；改写整改建议。抽取结果只补齐缺失字段，不覆盖网表/配置中已有的值，且 `llm.extractions[].source` 会记录来源。报告 JSON 的 `llm` 字段和 Markdown 头部都会记录实际使用的 `vendor` / `model` / `endpoint`，便于复现。
 
 ### host 模式工作流
 
@@ -265,16 +325,49 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 
 `fixture` 模式用于离线测试：样本文件明确标注 `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`，报告中的 `llm.mode` 为 `fixture`，不会伪装成真实模型输出。详细调用约定见 [`SKILL.md`](SKILL.md)。
 
-### openai 兼容模式
+### 厂商 API 模式与验证
 
 ```bash
-export MARGIN_LLM_API_KEY='...'
-margin-sentinel scan --project ... --llm openai --rewrite-suggestions
+export ANTHROPIC_API_KEY='...'
+margin-sentinel scan --project ... \
+  --llm anthropic \
+  --llm-model claude-sonnet-4-5-20250929 \
+  --rewrite-suggestions
 ```
 
-`configs/default.json` 的 `llm.base_url` / `llm.model` / `llm.api_key_env` 可覆盖默认值。仓库中不保存任何密钥。
+`configs/default.json` 的 `llm` 段可设置 `model` / `base_url` / `api_key_env` / `max_tokens`；也支持厂商前缀键，如 `anthropic_model`、`anthropic_base_url`。仓库中不保存任何密钥。
 
-> **数据外发提示**：`openai` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到配置的 `/chat/completions` 端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture`/`host` 模式不会访问外部 API。
+赛事要求“至少验证一家厂商，并注明模型名称及版本、测试样例、预期结果和运行命令”。本仓库提供一键验证脚本与真实手册样例：
+
+```bash
+export ANTHROPIC_API_KEY='...'
+python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20250929
+```
+
+脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。当前适配器均已实现并通过本地 mock HTTP 测试，但**真实厂商 API 调用待用户提供 Key**；`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
+
+> **数据外发提示**：`openai` / `deepseek` / `anthropic` / `google` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到对应厂商端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture` / `host` 模式不会访问外部 API。
+
+## 赛事提交与复现
+
+本仓库参加「AI驱动硬件开发工具生态热身赛」AI Agent 赛道，统一参赛话题为：
+
+```text
+#嘉立创EDA AI生态热身赛
+```
+
+该话题已同时写入本 README 和 [`demo/`](demo/) 中的视频发布文案模板；视频发布时还需要把话题原样放进标题/发布话题或简介。赛事关键要求与本仓库对应材料：
+
+| 赛事要求 | 本仓库对应 |
+| --- | --- |
+| GitHub 公开仓库、中文 README、目标验收表 | 本文件、[`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) |
+| 真实、连续的 Commit / PR 记录 | `git log`；提交时保留开发过程，不做一次性导入 |
+| 至少 3 个可运行测试案例、安装步骤、命令、预期结果 | `cases/normal`、`cases/marginal`、`cases/violation`，命令与预期见上文；另有 `examples/offline` 离线案例 |
+| 真实输入、操作过程、可核验输出、异常处理、功能与限制 | `demo/SCRIPT.md` 分镜、[`demo/README.md`](demo/README.md) 录制说明、本文件「已知限制」 |
+| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`docs/vendor-runs/`（真实运行待 Key） |
+| 统一话题 | 本 README 顶部与视频文案模板 |
+
+完整提交清单和逐项状态见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md) 与 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。赛事页面：<https://oshwhub.com/activities/ai-hardware-tool-ecosystem>。
 
 ## 测试与验收
 
@@ -286,14 +379,14 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**119 passed**（含 3 个自建工程的端到端审查与新增回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **115 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**144 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **140 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
 ## 目录结构
 
 ```text
-oshw-margin-agent/
+margin-sentinel/
 ├── README.md
 ├── SKILL.md                     # Agent 宿主调用说明、提示词、错误处理
 ├── pyproject.toml
@@ -302,23 +395,29 @@ oshw-margin-agent/
 │   └── eda-pager.json           # 真实工程 rail 映射（含 $1Nx）
 ├── margin_sentinel/
 │   ├── cli.py                   # margin-sentinel scan / doctor
+│   ├── config.py                # 配置加载与校验
 │   ├── eda.py                   # lceda-pro CLI 封装、工程复制
 │   ├── js/export.js             # 编辑器内导出脚本（网表 + BOM）
 │   ├── netlist.py               # .enet / UTF-16 BOM 解析
 │   ├── normalize.py             # 属性别名、单位解析
 │   ├── rules.py                 # 耐压 / 功率 / 电流规则
-│   ├── llm.py                   # none / fixture / host / openai 适配器
-│   ├── pipeline.py              # 端到端流水线
+│   ├── llm.py                   # 厂商适配器（none/fixture/host/openai/deepseek/anthropic/google）
+│   ├── pipeline.py              # 端到端与离线流水线
 │   └── report.py                # JSON + Markdown 报告
 ├── cases/
 │   ├── normal/                  # 真实 .eprj3 + case.json
 │   ├── marginal/
 │   └── violation/
+├── examples/offline/            # 合成 .enet + BOM，无 EDA 环境可运行
 ├── fixtures/                    # 离线 LLM 样本与手册摘录
 ├── real-cases/eda-pager/        # 真实公开工程（源文件不入库）与报告
+├── demo/                        # 演示视频脚本、录制说明、发布文案
 ├── docs/
 │   ├── REAL_CASE.md             # 真实工程来源、规模、结论与修复记录
 │   ├── HOST_RUN.md              # 宿主 LLM 模式真实运行存档
+│   ├── VENDOR_RUN.md            # 厂商验证命令与记录格式
+│   ├── SUBMISSION.md            # 赛事提交清单
+│   ├── EVENT_COMPLIANCE.md      # 赛事要求逐项对照
 │   └── ACCEPTANCE.md            # 验收对照
 ├── reports/                     # 三个案例的参考输出
 ├── scripts/
@@ -326,9 +425,10 @@ oshw-margin-agent/
 │   ├── build_cases.py           # 批量创建三个工程
 │   ├── import_project.js        # .epro2/.eprj2 官方导入为 .eprj3
 │   ├── fetch_real_case.sh       # 下载并转换真实公开工程
+│   ├── verify_vendor.py         # 厂商 API 一键验证与记录
 │   ├── run_cases.sh             # 重新生成参考报告
 │   └── run_all.sh               # 一键测试
-└── tests/                       # 单元 + 端到端
+└── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock
 ```
 
 ## 已知限制
@@ -349,7 +449,10 @@ oshw-margin-agent/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`；多电源域器件只有一个额定值且最高电位超过它时也判 `unknown`（`multi_rail_ambiguous`），不直接判违规。这些情况需要人工补充工作电流、压降或按引脚限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 115 passed + 4 skipped；本机完整环境为 119 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 140 passed + 4 skipped；本机完整环境为 144 passed。
+18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
+19. **厂商 API 适配器尚未做真实联网验证。** 已用本地 mock HTTP 覆盖四家厂商的请求格式、鉴权和错误处理，但真实调用需要用户自己的 API Key；在产生 `docs/vendor-runs/` 记录前，赛事“厂商验证”项只能算未完成。`host` 模式不算厂商 API 验证。
+20. **统一话题以活动页为准。** 活动页当前写的是 `#嘉立创EDA AI生态热身赛`，而灵感库文章底部出现更长的话题写法；提交前请以活动页/主办方通知为准，并同时保留在 README 和视频文案中。
 
 ## License
 

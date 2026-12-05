@@ -2,19 +2,25 @@
 
 > 截至 2026-12-05。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
 
+赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。报名与作品提交：2026-12-03 至 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
+
 ## 1. 已具备
 
 | 项目 | 状态 | 证据 |
 | --- | --- | --- |
 | 公开 GitHub 仓库 | 完成 | `gh repo view`：`visibility=PUBLIC`，topics 为 `ai-agent`、`eda`、`hardware-design`、`lceda`、`pcb` |
-| README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、真实工程结论、17 条限制 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A38 |
+| README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、20 条限制 |
+| 统一参赛话题 | 完成 | `README.md` 标题下；`demo/README.md` 视频文案模板 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A45 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
+| 第四个离线案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
 | 真实公开工程验证 | 完成 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`（已脱敏） |
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
-| 单元 + 端到端测试 | 完成 | 本机 `119 passed`；无 EDA 环境 `115 passed, 4 skipped` |
-| GitHub Actions（非 e2e） | 已生效 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run 47483447173 success |
-| 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.3.0` |
+| 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
+| 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
+| 单元 + 端到端 + 离线测试 | 完成 | 本机 `144 passed`；无 EDA 环境 `140 passed, 4 skipped` |
+| GitHub Actions（非 e2e + 离线示例） | 已生效 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；待本次提交后复核新 run |
+| 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.4.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
 | 分镜 / 旁白 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
 | 报告脱敏 | 完成 | 三份真实报告使用 `--redact`；不包含上游 64 器件 / 50 网络明细 |
@@ -24,12 +30,13 @@
 
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
-| 视频上传到指定平台 | 待办 | 视频文件已在 `demo/`；上传账号、标题、简介、封面由提交方填写 |
+| 真实厂商 API 运行 | 待办（需要 Key） | 四家适配器已实现并通过 mock 测试；选择至少一家，设置对应环境变量后运行 `python3 scripts/verify_vendor.py --vendor <vendor> --model <精确版本>`，把生成的 JSON 提交到 `docs/vendor-runs/` |
+| 视频上传到指定平台 | 待办 | 视频文件已在 `demo/`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
 | LICENSE | 完成 | MIT，`LICENSE`，Copyright (c) 2026 xiexu-fengshuang |
 | 第二个真实工程 | 可选 | 当前只验证 1 个公开工程；增加工程能提升泛化证据，但不是流程阻塞 |
-| 多家模型厂商实测 | 未做 | 仅验证 `host` 模式（模型在宿主侧）与确定性 `fixture`；`openai` 兼容适配器未在本环境对接真实厂商端点，不应对外宣称“多厂商已测” |
+| 多家模型厂商实测 | 部分完成 | 适配器与 mock 测试覆盖四家；真实联网调用待 Key，当前不应宣称“多厂商已实测通过” |
 
 ## 3. 提交时的表述边界
 
@@ -45,22 +52,49 @@
 
 - “自动完成硬件设计签核”“保证设计安全”“零漏报”；
 - “已支持所有 EDA / 所有器件”；
-- “多家大模型均已验证”（当前只有 host 模式真实手册运行）。
+- “多家大模型均已实测通过”（当前仅有适配器 + mock 测试，真实厂商调用待 Key）。
 
-## 4. LICENSE
+## 4. 演示视频发布文案
+
+标题（任选，保留话题）：
+
+```text
+裕量哨兵：嘉立创EDA .eprj3 电气安全裕量审查 Agent #嘉立创EDA AI生态热身赛
+```
+
+简介模板：
+
+```text
+裕量哨兵（MarginSentinel）是一个面向嘉立创 EDA 专业版 .eprj3 工程的原理图电气安全裕量审查 Agent。
+它通过 lceda-pro headless 导出网表与 BOM，检查耐压、功率、电流降额，输出 JSON + Markdown 报告；
+无法判定的项目单列为“待人工确认”，不会当作通过。
+仓库：https://github.com/xiexu-fengshuang/margin-sentinel
+
+#嘉立创EDA AI生态热身赛
+```
+
+发布时至少保证标题或简介其中一处包含完整话题；建议两处都放，且不要改写话题文字。
+
+## 5. LICENSE
 
 已采用 **MIT**，全文见 [`LICENSE`](../LICENSE)，版权行为 `Copyright (c) 2026 xiexu-fengshuang`。
 `pyproject.toml` 使用 SPDX 标识 `license = "MIT"` 并声明 `license-files = ["LICENSE"]`。
 
 注意：本仓库不包含 EDA-Pager 的上游工程文件；若未来引入第三方代码/数据，需单独核对其许可证，不能仅凭本仓库的 LICENSE 覆盖。
 
-## 5. 提交前复跑
+## 6. 提交前复跑
 
 ```bash
-cd /data/shared/oshw-margin-agent
-python3 -m pytest                 # 期望 119 passed
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
+python3 -m pip install -e '.[dev]'
+python3 -m pytest                 # 期望 144 passed
 bash scripts/run_cases.sh         # normal / marginal / violation
-margin-sentinel --version         # 0.3.0
+python3 -m margin_sentinel.cli scan \
+  --netlist examples/offline/demo.enet \
+  --bom examples/offline/demo_bom.csv \
+  --out reports --report-name offline-demo   # 期望 fail, total=8
+margin-sentinel --version         # 0.4.0
 ffprobe -v error -show_entries format=duration,size \
   -of default=noprint_wrappers=1 demo/margin-sentinel-demo.mp4
 ```

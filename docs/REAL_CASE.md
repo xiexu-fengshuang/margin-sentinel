@@ -189,7 +189,9 @@ A 的 83 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5
 ## 9. 复现步骤
 
 ```bash
-cd /data/shared/oshw-margin-agent
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
+python3 -m pip install -e '.[dev]'
 bash scripts/fetch_real_case.sh
 ```
 

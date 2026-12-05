@@ -35,19 +35,30 @@ def _chown_tree(path: Path, uid: int, gid: int) -> None:
             os.chown(os.path.join(root, name), uid, gid)
 
 
+def _user_home(user: str | None) -> str:
+    if user:
+        try:
+            import pwd
+
+            return pwd.getpwnam(user).pw_dir
+        except (ImportError, KeyError):
+            return f"/home/{user}"
+    return os.path.expanduser("~")
+
+
 class EdaClient:
     def __init__(
         self,
         binary: str = "lceda-pro",
         user: str | None = "user",
         display: str = ":1",
-        home: str = "/home/user",
+        home: str | None = None,
         timeout_s: int = 300,
     ):
         self.binary = binary
         self.user = user
         self.display = display
-        self.home = home
+        self.home = home or _user_home(user)
         self.timeout_s = timeout_s
         self._version: str | None = None
 
@@ -192,7 +203,12 @@ class EdaClient:
         return ExportResult(project=value.get("project", {}), pages=pages, out_dir=out_dir, warnings=warnings)
 
 
-def prepare_workdir(project: Path, work_root: Path | None = None) -> tuple[Path, Path]:
+def prepare_workdir(
+    project: Path,
+    work_root: Path | None = None,
+    eda_user: str | None = "user",
+    eda_home: str | None = None,
+) -> tuple[Path, Path]:
     """Copy a project to a user-writable working directory.
 
     Returns (copied_project, exports_dir). The editor may write lock/index files,
@@ -201,7 +217,10 @@ def prepare_workdir(project: Path, work_root: Path | None = None) -> tuple[Path,
     project = project.resolve()
     root = work_root
     if root is None:
-        root = Path("/home/user/margin-work") if os.geteuid() == 0 else Path(tempfile.mkdtemp(prefix="margin-"))
+        if os.geteuid() == 0 and eda_user:
+            root = Path(eda_home or _user_home(eda_user)) / "margin-work"
+        else:
+            root = Path(tempfile.mkdtemp(prefix="margin-"))
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
 
@@ -213,9 +232,13 @@ def prepare_workdir(project: Path, work_root: Path | None = None) -> tuple[Path,
     exports = run_dir / "exports"
     exports.mkdir(parents=True, exist_ok=True)
 
-    if os.geteuid() == 0 and shutil.os.path.exists("/home/user"):
+    if os.geteuid() == 0 and eda_user:
         import pwd
 
-        pw = pwd.getpwnam("user")
-        _chown_tree(run_dir, pw.pw_uid, pw.pw_gid)
+        try:
+            pw = pwd.getpwnam(eda_user)
+        except KeyError:
+            pass
+        else:
+            _chown_tree(run_dir, pw.pw_uid, pw.pw_gid)
     return target, exports

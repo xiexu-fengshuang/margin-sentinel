@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import re
 from pathlib import Path
 
 DEFAULT_CONFIG: dict = {
@@ -24,6 +25,7 @@ DEFAULT_CONFIG: dict = {
         "model": "gpt-4o-mini",
         "api_key_env": "MARGIN_LLM_API_KEY",
         "timeout_s": 60,
+        "max_tokens": 1024,
     },
 }
 
@@ -38,17 +40,42 @@ def _deep_merge(base: dict, override: dict) -> dict:
     return out
 
 
+def _finite_number(value: object, where: str, positive: bool) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{where} must be a number, got {value!r}")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{where} must be finite, got {value!r}")
+    if positive and number <= 0:
+        raise ValueError(f"{where} must be greater than 0, got {value!r}")
+    return number
+
+
 def _positive_number(value: object, where: str) -> None:
     if value is None:
         return
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{where} must be a positive number or null, got {value!r}")
-    number = float(value)
-    if not math.isfinite(number) or number <= 0:
-        raise ValueError(f"{where} must be greater than 0, got {value!r}")
+    _finite_number(value, where, positive=True)
 
 
 def _validate(cfg: dict) -> None:
+    severity = cfg.get("severity") or {}
+    critical_at = _finite_number(severity.get("critical_at"), "severity.critical_at", positive=True)
+    violation_at = _finite_number(severity.get("violation_at"), "severity.violation_at", positive=True)
+    if critical_at > violation_at:
+        raise ValueError(
+            f"severity.critical_at ({critical_at}) must not exceed severity.violation_at ({violation_at})"
+        )
+
+    for net, value in (cfg.get("rails") or {}).items():
+        _finite_number(value, f"rails[{net}]", positive=False)
+    for pattern in cfg.get("rail_name_patterns") or []:
+        if not isinstance(pattern, str):
+            raise ValueError(f"rail_name_patterns entries must be strings, got {pattern!r}")
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise ValueError(f"rail_name_patterns entry {pattern!r} is not a valid regex: {exc}") from exc
+
     for part, ratings in (cfg.get("part_ratings") or {}).items():
         if not isinstance(ratings, dict):
             raise ValueError(f"part_ratings[{part}] must be an object")
@@ -57,13 +84,32 @@ def _validate(cfg: dict) -> None:
     for designator, estimate in (cfg.get("current_estimates") or {}).items():
         _positive_number(estimate, f"current_estimates[{designator}]")
 
+    llm = cfg.get("llm")
+    if llm is not None and not isinstance(llm, dict):
+        raise ValueError(f"llm must be an object, got {llm!r}")
+    llm = llm or {}
+    if llm.get("timeout_s") is not None:
+        _positive_number(llm.get("timeout_s"), "llm.timeout_s")
+    if llm.get("max_tokens") is not None:
+        tokens = _finite_number(llm.get("max_tokens"), "llm.max_tokens", positive=True)
+        if tokens != int(tokens):
+            raise ValueError(f"llm.max_tokens must be an integer, got {llm.get('max_tokens')!r}")
+
 
 def load_config(path: str | Path | None) -> dict:
     if path is None:
         cfg = copy.deepcopy(DEFAULT_CONFIG)
         _validate(cfg)
         return cfg
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    config_path = Path(path)
+    if not config_path.exists():
+        raise ValueError(f"config file not found: {config_path}")
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON in config {config_path}: {exc}") from exc
+    except OSError as exc:
+        raise ValueError(f"cannot read config {config_path}: {exc}") from exc
     cfg = _deep_merge(DEFAULT_CONFIG, data)
     _validate(cfg)
     return cfg
@@ -76,6 +122,7 @@ def dump_effective_config(cfg: dict) -> dict:
         "severity": cfg.get("severity"),
         "checks": cfg.get("checks"),
         "rails": cfg.get("rails"),
+        "rail_name_patterns": cfg.get("rail_name_patterns"),
         "part_ratings": cfg.get("part_ratings"),
         "current_estimates": cfg.get("current_estimates"),
     }

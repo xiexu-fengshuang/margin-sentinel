@@ -17,6 +17,8 @@
   },
   "part_ratings": {},
   "llm": {
-    "mode": "none"
+    "mode": "none",
+    "timeout_s": 60,
+    "max_tokens": 1024
   }
 }

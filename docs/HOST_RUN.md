@@ -176,7 +176,9 @@ U6 的最终 finding 关键字段：
 ## 8. 复现步骤
 
 ```bash
-cd /data/shared/oshw-margin-agent
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
+python3 -m pip install -e '.[dev]'
 
 # 1. 下载并提取手册（需要网络；PDF 已在本地时跳过下载）
 curl -4 -L --retry 3 --max-time 300 \

@@ -7,6 +7,16 @@
 - 封面：`cover.png`（取自视频第 2 秒）
 - 分镜与旁白文字稿：`SCRIPT.md`
 
+## 发布文案
+
+赛事要求视频的发布话题或简介完整保留统一参赛话题。建议标题：
+
+```text
+裕量哨兵：嘉立创EDA .eprj3 电气安全裕量审查 Agent #嘉立创EDA AI生态热身赛
+```
+
+简介模板与注意事项见 [`docs/SUBMISSION.md`](../docs/SUBMISSION.md) 第 4 节。上传后请确认话题未被平台截断或改写。
+
 ## 录制方式
 
 终端画面来自独立的 Xvfb `:21`，由 `xterm` 运行 `run_demo.sh`，`ffmpeg` 直接抓取该 display。
@@ -35,7 +45,9 @@
 ## 复现
 
 ```bash
-cd /data/shared/oshw-margin-agent
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
+python3 -m pip install -e '.[dev]'
 bash demo/record.sh
 ```
 

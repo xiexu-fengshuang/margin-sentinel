@@ -19,6 +19,12 @@ def test_cli_rejects_bad_rail_value(capsys):
     assert "not a number" in capsys.readouterr().err
 
 
+def test_cli_rejects_non_finite_rail_value(capsys):
+    code = main(["scan", "--project", "x.eprj3", "--rail", "VCC=nan"])
+    assert code == 2
+    assert "must be finite" in capsys.readouterr().err
+
+
 def test_cli_reports_structured_error_for_missing_project(capsys):
     code = main(["scan", "--project", "/nonexistent/x.eprj3"])
     assert code == 2

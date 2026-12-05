@@ -1,0 +1,13 @@
+{
+  "key": "offline-demo",
+  "friendly": "demo",
+  "description": "Synthetic JLCEDA .enet + BOM used to verify the rule engine without lceda-pro",
+  "expected": {
+    "verdict": "fail",
+    "total": 8,
+    "violation": 2,
+    "critical": 1,
+    "unknown": 2,
+    "pass": 3
+  }
+}

@@ -1,14 +1,18 @@
-"""Vendor-neutral LLM adapter for datasheet extraction and remediation text.
+"""Vendor-neutral LLM adapters for datasheet extraction and remediation text.
 
 Modes
 -----
-none      No model call. Only rule-template suggestions are produced.
-fixture   Offline fixtures (clearly labelled as fixtures, not model output).
-openai    Any OpenAI-compatible /chat/completions endpoint.
-host      The CLI never calls a model; the host agent (Qoder / Claude Code /
-          Codex ...) writes responses to a JSON file which is then applied.
+none       No model call. Only rule-template suggestions are produced.
+fixture    Offline fixtures (clearly labelled as fixtures, not model output).
+host       The CLI never calls a model; the host agent (Qoder / Claude Code /
+           Codex ...) writes responses to a JSON file which is then applied.
+openai     Any OpenAI-compatible /chat/completions endpoint.
+deepseek   DeepSeek's OpenAI-compatible endpoint (same request shape).
+anthropic  Anthropic Messages API (/v1/messages).
+google     Google Gemini generateContent API.
 
-No mode pretends that fixture data came from a real model.
+No mode pretends that fixture data came from a real model. Every API mode
+records the vendor and model in the report so a run can be reproduced.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ import os
 import re
 import subprocess
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,6 +45,29 @@ and do not invent new measurements. Return plain text only.
 Finding JSON: {finding}
 """
 
+VENDOR_DEFAULTS: dict[str, dict[str, str]] = {
+    "openai": {
+        "base_url": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "api_key_env": "MARGIN_LLM_API_KEY",
+    },
+    "deepseek": {
+        "base_url": "https://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "api_key_env": "DEEPSEEK_API_KEY",
+    },
+    "anthropic": {
+        "base_url": "https://api.anthropic.com/v1",
+        "model": "claude-sonnet-4-5",
+        "api_key_env": "ANTHROPIC_API_KEY",
+    },
+    "google": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta",
+        "model": "gemini-2.5-flash",
+        "api_key_env": "GEMINI_API_KEY",
+    },
+}
+
 
 @dataclass
 class LLMResult:
@@ -50,8 +78,79 @@ class LLMResult:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
+def _resolve_vendor_config(
+    vendor: str,
+    cfg: dict[str, Any],
+    model: str | None = None,
+    base_url: str | None = None,
+    api_key_env: str | None = None,
+    timeout_s: float | None = None,
+    max_tokens: int | None = None,
+) -> dict[str, Any]:
+    defaults = VENDOR_DEFAULTS[vendor]
+    prefix = f"{vendor}_"
+    legacy = vendor == "openai"
+    timeout = float(timeout_s if timeout_s is not None else cfg.get("timeout_s", 60))
+    tokens = int(max_tokens if max_tokens is not None else cfg.get("max_tokens", 1024))
+    if timeout <= 0:
+        raise ValueError("llm.timeout_s must be greater than 0")
+    if tokens <= 0:
+        raise ValueError("llm.max_tokens must be greater than 0")
+    return {
+        "base_url": (
+            base_url
+            or cfg.get(prefix + "base_url")
+            or (cfg.get("base_url") if legacy else None)
+            or defaults["base_url"]
+        ).rstrip("/"),
+        "model": (
+            model
+            or cfg.get(prefix + "model")
+            or (cfg.get("model") if legacy else None)
+            or defaults["model"]
+        ),
+        "api_key_env": (
+            api_key_env
+            or cfg.get(prefix + "api_key_env")
+            or (cfg.get("api_key_env") if legacy else None)
+            or defaults["api_key_env"]
+        ),
+        "timeout_s": timeout,
+        "max_tokens": tokens,
+    }
+
+
+def _post_json(
+    url: str,
+    body: dict[str, Any],
+    headers: dict[str, str],
+    timeout_s: float,
+) -> dict[str, Any]:
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", **headers},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_s) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:400]
+        raise RuntimeError(f"LLM HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"LLM request failed: {exc}") from exc
+    except TimeoutError as exc:
+        raise RuntimeError(f"LLM request timed out after {timeout_s:g}s") from exc
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"LLM returned invalid JSON: {exc}") from exc
+
+
 class LLMAdapter:
     mode = "none"
+    vendor = "none"
+    model = ""
+    endpoint = ""
 
     def __init__(self, cfg: dict[str, Any], root: Path):
         self.cfg = cfg
@@ -71,10 +170,13 @@ class LLMAdapter:
 
 class NoneAdapter(LLMAdapter):
     mode = "none"
+    vendor = "none"
 
 
 class FixtureAdapter(LLMAdapter):
     mode = "fixture"
+    vendor = "fixture"
+    model = "offline-fixture"
 
     def extract_ratings(self, part: str, text: str, request_id: str) -> LLMResult | None:
         path = self.root / "fixtures" / "extractions" / f"{part}.json"
@@ -111,6 +213,8 @@ class HostAdapter(LLMAdapter):
     """Model lives in the host agent; the CLI only prepares/consumes JSON."""
 
     mode = "host"
+    vendor = "host"
+    model = "host-agent"
 
     def __init__(self, cfg: dict[str, Any], root: Path, responses_path: Path | None, requests_out: Path | None):
         super().__init__(cfg, root)
@@ -176,39 +280,38 @@ class HostAdapter(LLMAdapter):
         return self.requests_out
 
 
-class OpenAICompatAdapter(LLMAdapter):
-    mode = "openai"
+class ChatAdapter(LLMAdapter):
+    """Shared extraction/suggestion flow for HTTP chat APIs."""
+
+    def __init__(
+        self,
+        cfg: dict[str, Any],
+        root: Path,
+        base_url: str,
+        model: str,
+        api_key_env: str,
+        timeout_s: float,
+        max_tokens: int,
+    ):
+        super().__init__(cfg, root)
+        self.base_url = base_url
+        self.model = model
+        self.api_key_env = api_key_env
+        self.timeout_s = timeout_s
+        self.max_tokens = max_tokens
+
+    @property
+    def source(self) -> str:
+        return f"llm-{self.vendor}"
+
+    def _api_key(self) -> str:
+        api_key = os.environ.get(self.api_key_env)
+        if not api_key:
+            raise RuntimeError(f"environment variable {self.api_key_env} is not set")
+        return api_key
 
     def _chat(self, prompt: str) -> str:
-        base = (self.cfg.get("base_url") or "https://api.openai.com/v1").rstrip("/")
-        api_key_env = self.cfg.get("api_key_env", "MARGIN_LLM_API_KEY")
-        api_key = os.environ.get(api_key_env)
-        if not api_key:
-            raise RuntimeError(f"environment variable {api_key_env} is not set")
-        body = json.dumps(
-            {
-                "model": self.cfg.get("model", "gpt-4o-mini"),
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0,
-            }
-        ).encode("utf-8")
-        request = urllib.request.Request(
-            base + "/chat/completions",
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}",
-            },
-            method="POST",
-        )
-        timeout = float(self.cfg.get("timeout_s", 60))
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                data = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:400]
-            raise RuntimeError(f"LLM HTTP {exc.code}: {detail}") from exc
-        return data["choices"][0]["message"]["content"]
+        raise NotImplementedError
 
     @staticmethod
     def _parse_json(text: str) -> dict[str, Any]:
@@ -226,7 +329,7 @@ class OpenAICompatAdapter(LLMAdapter):
                 "power_w": payload.get("power_w"),
                 "current_rating_a": payload.get("current_rating_a"),
             },
-            source="llm-openai",
+            source=self.source,
             evidence=str(payload.get("evidence", "")),
             confidence=payload.get("confidence"),
             raw=payload,
@@ -234,7 +337,147 @@ class OpenAICompatAdapter(LLMAdapter):
 
     def rewrite_suggestion(self, finding: dict[str, Any]) -> LLMResult | None:
         text = self._chat(SUGGESTION_PROMPT.format(finding=json.dumps(finding, ensure_ascii=False)))
-        return LLMResult(values={}, source="llm-openai", evidence=text.strip())
+        return LLMResult(values={}, source=self.source, evidence=text.strip())
+
+
+class OpenAICompatAdapter(ChatAdapter):
+    """OpenAI-compatible chat completions (OpenAI, DeepSeek, local gateways)."""
+
+    def __init__(
+        self,
+        cfg: dict[str, Any],
+        root: Path,
+        vendor: str = "openai",
+        model: str | None = None,
+        base_url: str | None = None,
+        api_key_env: str | None = None,
+        timeout_s: float | None = None,
+        max_tokens: int | None = None,
+    ):
+        settings = _resolve_vendor_config(
+            vendor, cfg, model=model, base_url=base_url, api_key_env=api_key_env,
+            timeout_s=timeout_s, max_tokens=max_tokens,
+        )
+        super().__init__(cfg, root, **settings)
+        self.vendor = vendor
+        self.mode = vendor
+
+    @property
+    def endpoint(self) -> str:
+        return self.base_url + "/chat/completions"
+
+    def _chat(self, prompt: str) -> str:
+        body = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+        }
+        if self.max_tokens:
+            body["max_tokens"] = self.max_tokens
+        data = _post_json(
+            self.endpoint,
+            body,
+            {"Authorization": f"Bearer {self._api_key()}"},
+            self.timeout_s,
+        )
+        try:
+            return data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"unexpected OpenAI-compatible response: {str(data)[:400]}") from exc
+
+
+class AnthropicAdapter(ChatAdapter):
+    mode = "anthropic"
+    vendor = "anthropic"
+
+    def __init__(
+        self,
+        cfg: dict[str, Any],
+        root: Path,
+        model: str | None = None,
+        base_url: str | None = None,
+        api_key_env: str | None = None,
+        timeout_s: float | None = None,
+        max_tokens: int | None = None,
+    ):
+        settings = _resolve_vendor_config(
+            "anthropic", cfg, model=model, base_url=base_url, api_key_env=api_key_env,
+            timeout_s=timeout_s, max_tokens=max_tokens,
+        )
+        super().__init__(cfg, root, **settings)
+
+    @property
+    def endpoint(self) -> str:
+        return self.base_url + "/messages"
+
+    def _chat(self, prompt: str) -> str:
+        body = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "temperature": 0,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        data = _post_json(
+            self.endpoint,
+            body,
+            {
+                "x-api-key": self._api_key(),
+                "anthropic-version": "2023-06-01",
+            },
+            self.timeout_s,
+        )
+        blocks = data.get("content") if isinstance(data, dict) else None
+        if not isinstance(blocks, list):
+            raise RuntimeError(f"unexpected Anthropic response: {str(data)[:400]}")
+        texts = [str(block.get("text", "")) for block in blocks if isinstance(block, dict) and block.get("type") == "text"]
+        if not texts:
+            raise RuntimeError(f"Anthropic response contained no text block: {str(data)[:400]}")
+        return "".join(texts)
+
+
+class GoogleAdapter(ChatAdapter):
+    mode = "google"
+    vendor = "google"
+
+    def __init__(
+        self,
+        cfg: dict[str, Any],
+        root: Path,
+        model: str | None = None,
+        base_url: str | None = None,
+        api_key_env: str | None = None,
+        timeout_s: float | None = None,
+        max_tokens: int | None = None,
+    ):
+        settings = _resolve_vendor_config(
+            "google", cfg, model=model, base_url=base_url, api_key_env=api_key_env,
+            timeout_s=timeout_s, max_tokens=max_tokens,
+        )
+        super().__init__(cfg, root, **settings)
+
+    @property
+    def endpoint(self) -> str:
+        # The API key is deliberately not part of the reported endpoint.
+        return self.base_url
+
+    def _chat(self, prompt: str) -> str:
+        url = (
+            f"{self.base_url}/models/{urllib.parse.quote(self.model, safe='')}"
+            f":generateContent?key={urllib.parse.quote(self._api_key(), safe='')}"
+        )
+        body = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0, "maxOutputTokens": self.max_tokens},
+        }
+        data = _post_json(url, body, {}, self.timeout_s)
+        try:
+            parts = data["candidates"][0]["content"]["parts"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError(f"unexpected Gemini response: {str(data)[:400]}") from exc
+        texts = [str(part.get("text", "")) for part in parts if isinstance(part, dict)]
+        if not texts:
+            raise RuntimeError(f"Gemini response contained no text part: {str(data)[:400]}")
+        return "".join(texts)
 
 
 def build_adapter(
@@ -243,15 +486,31 @@ def build_adapter(
     root: Path,
     responses_path: Path | None = None,
     requests_out: Path | None = None,
+    model: str | None = None,
+    base_url: str | None = None,
+    api_key_env: str | None = None,
+    timeout_s: float | None = None,
+    max_tokens: int | None = None,
 ) -> LLMAdapter:
     mode = (mode or "none").lower()
     merged = dict(cfg)
+    overrides = {
+        "model": model,
+        "base_url": base_url,
+        "api_key_env": api_key_env,
+        "timeout_s": timeout_s,
+        "max_tokens": max_tokens,
+    }
     if mode == "fixture":
         return FixtureAdapter(merged, root)
     if mode == "host":
         return HostAdapter(merged, root, responses_path, requests_out)
-    if mode == "openai":
-        return OpenAICompatAdapter(merged, root)
+    if mode in ("openai", "deepseek"):
+        return OpenAICompatAdapter(merged, root, vendor=mode, **overrides)
+    if mode == "anthropic":
+        return AnthropicAdapter(merged, root, **overrides)
+    if mode == "google":
+        return GoogleAdapter(merged, root, **overrides)
     if mode == "none":
         return NoneAdapter(merged, root)
     raise ValueError(f"unknown LLM mode: {mode}")

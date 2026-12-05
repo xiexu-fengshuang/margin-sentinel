@@ -1,0 +1,39 @@
+# 厂商运行记录
+
+本目录保存 `scripts/verify_vendor.py` 生成的真实厂商 API 运行记录，每个厂商每次运行一个 JSON 文件。
+
+**当前状态：尚无真实厂商运行记录。** 四个适配器已实现并通过本地 mock HTTP 测试，但本机没有厂商 API Key；`fixture` 与 `host` 运行不计入赛事厂商验证。请不要把 mock、fixture 或手工填写的 JSON 放入本目录冒充真实记录。
+
+## 生成一条记录
+
+```bash
+export ANTHROPIC_API_KEY='...'   # 或 MARGIN_LLM_API_KEY / DEEPSEEK_API_KEY / GEMINI_API_KEY
+python3 scripts/verify_vendor.py \
+  --vendor anthropic \
+  --model claude-sonnet-4-5-20250929
+```
+
+脚本默认使用 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录），预期 `voltage_max_v = 6.0`。也可用 `--datasheet` / `--part` / `--expected-voltage` 换样例，但同一作品横向比较多家厂商时应保持同一组样例。
+
+## 记录字段
+
+| 字段 | 含义 |
+| --- | --- |
+| `ok` | 抽取成功且数值在容差内 |
+| `vendor` / `model` / `endpoint` | 实际厂商、精确模型名/版本、API 根地址（不含 Key） |
+| `command` | 可复现命令 |
+| `datasheet` / `datasheet_sha256` | 样例路径与 SHA-256 |
+| `part` / `request_id` | 器件料号与请求 id |
+| `latency_ms` | 抽取 + 建议改写的总耗时 |
+| `expected` / `checks` | 预期值、容差与校验结果 |
+| `extraction` | 原始数值、来源、原文证据、置信度、厂商原始返回 |
+| `suggestion` | 整改建议改写结果（`--no-suggestion` 时为空） |
+| `error` | 失败原因；成功为 `null` |
+| `notes` | 密钥不落盘说明 |
+
+## 提交前
+
+1. 检查 `ok=true` 且 `extraction.evidence` 能在手册中复核。
+2. 在 `README.md` / `docs/VENDOR_RUN.md` 的状态表中更新厂商、模型版本、日期和文件名。
+3. 不要把 API Key、完整厂商 PDF 或上游工程文件提交到仓库。
+4. 同一厂商只计一次；失败记录可以保留用于排查，但不要删除后伪造成功记录。

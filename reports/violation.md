@@ -1,7 +1,7 @@
 # 裕量哨兵审查报告：MarginViolation1205033104
 
-- 工程：`/data/shared/oshw-margin-agent/cases/violation/MarginViolation1205033104.eprj3`
-- 生成时间：2026-12-05T05:16:31+00:00
+- 工程：`cases/violation/MarginViolation1205033104.eprj3`
+- 生成时间：2026-12-05T07:52:56+00:00
 - EDA 版本：4.1.126.e878aa07
 - 规则配置：default（耐压/功率/电流阈值 80%）
 - LLM 模式：none
@@ -25,6 +25,12 @@
 | 来源 | 数量 |
 | --- | --- |
 | 器件属性 | 5 |
+
+限值类型统计：
+
+| 类型 | 数量 |
+| --- | --- |
+| 绝对最大值 | 5 |
 
 非通过项输入明细：
 

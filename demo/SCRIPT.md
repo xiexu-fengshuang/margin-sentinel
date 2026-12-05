@@ -4,6 +4,8 @@
 - 规格：1280×720，25 fps，H.264，无音轨；`ffprobe` 实测 203.08 秒（3:23），1,823,349 字节
 - 录制现场：独立 Xvfb `:21` + `xterm` + `ffmpeg x11grab`；终端命令全部真实执行，未剪辑、未替换输出
 - 生成部分：11 秒标题卡、12 秒结尾卡由 `ffmpeg` 生成；字幕由实际章节时间戳生成后压制
+- 发布话题：标题或简介须完整保留 `#嘉立创EDA AI生态热身赛`；模板见 [`docs/SUBMISSION.md`](../docs/SUBMISSION.md) 第 4 节
+- 版本说明：本文件对应已录制视频；录制时测试数为 119，v0.4.0 当前为 144。视频未包含新增的离线网表模式与厂商适配器演示；如需在视频中展示，按本文件重新录制。
 
 ## 时间轴
 
@@ -63,7 +65,9 @@ git remote get-url origin
 ## 录制与复现
 
 ```bash
-cd /data/shared/oshw-margin-agent
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
+python3 -m pip install -e '.[dev]'
 bash demo/record.sh
 ```
 

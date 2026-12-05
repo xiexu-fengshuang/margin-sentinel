@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T05:16:10+00:00",
+  "generated_at": "2026-12-05T07:52:37+00:00",
   "project": {
-    "path": "/data/shared/oshw-margin-agent/cases/normal/MarginNormal1205033104.eprj3",
+    "path": "cases/normal/MarginNormal1205033104.eprj3",
     "name": "MarginNormal1205033104",
     "boards": [
       "Board1",
@@ -36,11 +36,18 @@
       "VIN_40V": 40.0,
       "VIN_48V": 48.0
     },
+    "rail_name_patterns": [
+      "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+)V(\\d+)$",
+      "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"
+    ],
     "part_ratings": {},
     "current_estimates": {}
   },
   "llm": {
     "mode": "none",
+    "vendor": "none",
+    "model": "",
+    "endpoint": "",
     "extractions": [],
     "errors": [],
     "request_file": null

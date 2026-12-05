@@ -11,10 +11,13 @@ The CLI is the source of truth. Do not invent measurements, ratings or conclusio
 
 ## Preconditions
 
+For a full `.eprj3` review:
+
 - `lceda-pro` is installed and on `PATH` (tested with `4.1.126.e878aa07`).
 - A non-root OS user (default `user`) and an X display (default `:1`, e.g. Xvfb) are available.
 - Run `margin-sentinel doctor` first. If it fails, report the error and stop; do not fabricate a review.
-- No API key is needed for `none`, `fixture` or `host` modes.
+
+For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM) is needed; `lceda-pro` and Xvfb are not required. No API key is needed for `none`, `fixture` or `host` modes.
 
 ## One-shot workflow
 
@@ -28,6 +31,15 @@ The CLI is the source of truth. Do not invent measurements, ratings or conclusio
      --out reports \
      --report-name myboard \
      --print-markdown
+   ```
+
+   Without an EDA installation, use an exported netlist instead:
+
+   ```bash
+   margin-sentinel scan \
+     --netlist /path/to/MyBoard_netlist.enet \
+     --bom /path/to/MyBoard_bom.csv \
+     --out reports --report-name myboard-offline
    ```
 
 3. Read `reports/myboard.json`. Base every statement on `summary`, `findings` and (unless `--redact` was used) `components`.
@@ -53,8 +65,7 @@ Rules:
 
 - voltage: two-terminal passives use `max(pin voltage) - min(pin voltage)`; multi-pin devices use `max(abs(pin voltage))` to ground; divide by `voltage_limit_v`. Same-net or zero-differential inputs and a single limit covering multiple rail domains become `unknown`, never `pass`.
 - power: `U² / R` / `power_limit_w`, resistors only, with `R > 0`; `R <= 0` is `zero_resistance`.
-- current: `U / R` or `current_estimates` / `current_limit_a`; `R <= 0` is `zero_resistance`.
-- current: `U / R`, or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists.
+- current: `U / R` or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists. `R <= 0` is `zero_resistance`.
 
 Limits carry a class:
 
@@ -185,14 +196,28 @@ A real end-to-end host run on IP5306 (public datasheet PDF → `voltage_max_v = 
 
 The repository's datasheet fixture starts with `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`.
 
-## OpenAI-compatible mode
+## Vendor API modes
+
+`openai`, `deepseek`, `anthropic` and `google` call the vendor API directly. Keys are read from environment variables and never written to reports, commands or repository files:
+
+| `--llm` | API | Default model | Key env |
+| --- | --- | --- | --- |
+| `openai` | Chat Completions (or compatible gateway) | `gpt-4o-mini` | `MARGIN_LLM_API_KEY` |
+| `deepseek` | DeepSeek (OpenAI-compatible) | `deepseek-chat` | `DEEPSEEK_API_KEY` |
+| `anthropic` | Messages API | `claude-sonnet-4-5` | `ANTHROPIC_API_KEY` |
+| `google` | Gemini `generateContent` | `gemini-2.5-flash` | `GEMINI_API_KEY` |
 
 ```bash
-export MARGIN_LLM_API_KEY='...'
-margin-sentinel scan --project MyBoard.eprj3 --llm openai --rewrite-suggestions
+export ANTHROPIC_API_KEY='...'
+margin-sentinel scan --project MyBoard.eprj3 \
+  --llm anthropic \
+  --llm-model claude-sonnet-4-5-20250929 \
+  --rewrite-suggestions
 ```
 
-Configure `llm.base_url`, `llm.model`, `llm.api_key_env` and `llm.timeout_s` in the rules config. Never print the key or put it in a command line or repository file.
+Use `--llm-model` to pin the exact model name/version, `--llm-base-url` for a gateway or proxy, and `--llm-api-key-env` to read the key from a different variable. Configure defaults under `llm.model` / `llm.base_url` / `llm.api_key_env` / `llm.max_tokens`, or vendor-prefixed keys such as `anthropic_model`. Never print the key or put it in a command line or repository file.
+
+For a reproducible vendor check, run `scripts/verify_vendor.py` against the real IP5306 excerpt; it writes a record under `docs/vendor-runs/` with vendor, exact model, endpoint, command, datasheet hash, latency, evidence and pass/fail. See `docs/VENDOR_RUN.md`. Do not present a mock/fixture/host run as a real vendor API run.
 
 ## Error handling
 
@@ -206,7 +231,9 @@ Configure `llm.base_url`, `llm.model`, `llm.api_key_env` and `llm.timeout_s` in 
 | netlist/BOM empty | document not activated | export script opens each page; if still empty, open/save in the GUI and retry |
 | `PERSIST_TIMEOUT` | save took too long | retry with a larger timeout; check disk space |
 | `no netlist could be exported` | all pages skipped | inspect `warnings`, verify the project in the editor |
-| `MARGIN_LLM_API_KEY` not set | openai mode without key | switch to `none`/`fixture`/`host`; do not block the rule report |
+| `exactly one of --project or --netlist is required` | both or neither passed | pass one input mode; `--bom` only works with `--netlist` |
+| `config not found` / `invalid JSON` / `must be ...` | bad or missing rule config | fix the path/JSON; all thresholds and rails must be finite positive numbers |
+| `MARGIN_LLM_API_KEY` / `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` not set | vendor mode without key | export the matching key, or switch to `none`/`fixture`/`host`; do not block the rule report |
 | LLM HTTP error / invalid JSON | endpoint or model failure | keep rule-template suggestions, report the failure as a warning |
 | PDF text extraction failed | no `pdftotext`, or scanned PDF | install `poppler-utils` or supply text; no OCR is performed |
 
@@ -216,8 +243,8 @@ If the environment cannot run `lceda-pro`, report the blocker. Do not produce a 
 
 Always return:
 
-- the project path you reviewed;
-- the command and mode used (`none` / `fixture` / `host` / `openai`);
+- the project path (or netlist path) you reviewed;
+- the command and mode used (`none` / `fixture` / `host` / `openai` / `deepseek` / `anthropic` / `google`) and, for vendor modes, the exact model;
 - JSON and Markdown paths;
 - summary counts and verdict;
 - violations/criticals with evidence and `basis`;
@@ -225,6 +252,6 @@ Always return:
 - the `diagnostics` counts (limit sources, limit classes, unmapped nets) when explaining coverage; if `--redact` was used, `components`/`nets`/`unmapped_nets` are empty by design and only findings/statistics remain;
 - zero-differential, zero-resistance and multi-rail-ambiguous items under **待人工确认**, not under pass;
 - skipped pages / warnings;
-- the applicable limitations from `README.md` (active-document export, junctions, automatic net names needing explicit rails, non-root/Xvfb, UTF-16 BOM, limited rule scope, `.epro2` needs official import, host evidence not machine-verified).
+- the applicable limitations from `README.md` (active-document export, junctions, automatic net names needing explicit rails, non-root/Xvfb, UTF-16 BOM, limited rule scope, `.epro2` needs official import, offline netlists are snapshots, host evidence not machine-verified, real vendor API runs still needing a user key).
 
 Use the user's language. Keep the report's measurement units (V, mW/W, mA/A) and do not round away a violation.

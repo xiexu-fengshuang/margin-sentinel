@@ -1,0 +1,84 @@
+{
+  "version": "2.0.0",
+  "projectId": "margin-sentinel-offline-example",
+  "components": {
+    "offline-r1": {
+      "props": {
+        "Designator": "R1",
+        "Value": "1kΩ",
+        "Type": "厚膜电阻",
+        "Voltage-Supply(Max)": "75V",
+        "Power(Watts)": "100mW",
+        "Footprint": "R0603",
+        "Manufacturer Part": "TEST-R1",
+        "Manufacturer": "Synthetic Example"
+      },
+      "pinInfoMap": {
+        "1": {"name": "1", "number": "1", "net": "GND"},
+        "2": {"name": "2", "number": "2", "net": "VIN_48V"}
+      }
+    },
+    "offline-c1": {
+      "props": {
+        "Designator": "C1",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "50V",
+        "Footprint": "C0603",
+        "Manufacturer Part": "TEST-C1",
+        "Manufacturer": "Synthetic Example"
+      },
+      "pinInfoMap": {
+        "1": {"name": "1", "number": "1", "net": "GND"},
+        "2": {"name": "2", "number": "2", "net": "VIN_40V"}
+      }
+    },
+    "offline-r2": {
+      "props": {
+        "Designator": "R2",
+        "Value": "10kΩ",
+        "Type": "厚膜电阻",
+        "Voltage-Supply(Max)": "75V",
+        "Power(Watts)": "100mW",
+        "Footprint": "R0603",
+        "Manufacturer Part": "TEST-R2",
+        "Manufacturer": "Synthetic Example"
+      },
+      "pinInfoMap": {
+        "1": {"name": "1", "number": "1", "net": "GND"},
+        "2": {"name": "2", "number": "2", "net": "VCC_5V"}
+      }
+    },
+    "offline-r3": {
+      "props": {
+        "Designator": "R3",
+        "Value": "100kΩ",
+        "Type": "厚膜电阻",
+        "Voltage-Supply(Max)": "75V",
+        "Power(Watts)": "100mW",
+        "Footprint": "R0603",
+        "Manufacturer Part": "TEST-R3",
+        "Manufacturer": "Synthetic Example"
+      },
+      "pinInfoMap": {
+        "1": {"name": "1", "number": "1", "net": "GND"},
+        "2": {"name": "2", "number": "2", "net": "$1N5"}
+      }
+    },
+    "offline-d1": {
+      "props": {
+        "Designator": "D1",
+        "Value": "SS34",
+        "Type": "肖特基二极管",
+        "Reverse Voltage": "40V",
+        "Footprint": "SMA",
+        "Manufacturer Part": "TEST-D1",
+        "Manufacturer": "Synthetic Example"
+      },
+      "pinInfoMap": {
+        "1": {"name": "A", "number": "1", "net": "GND"},
+        "2": {"name": "K", "number": "2", "net": "VIN_48V"}
+      }
+    }
+  }
+}
