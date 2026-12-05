@@ -258,6 +258,16 @@ violation  fail  total=5 violation=1 critical=1 unknown=2 pass=1
 
 `violation` 中的 R3 第二个引脚经导线形成一个自动命名网络 `$1N5`。由于没有配置该网络电压，耐压与功率两项都进入「待人工确认」，依据中明确写出 `pin 2 net $1N5 未配置 rail 电压`。
 
+单独复跑某个案例（以 `marginal` 为例；`normal` / `violation` 替换目录与报告名即可）：
+
+```bash
+margin-sentinel scan \
+  --project cases/marginal/MarginMarginal1205033104.eprj3 \
+  --out reports --report-name marginal
+```
+
+一次生成三份报告用 `bash scripts/run_cases.sh`；预期结果见上表。`normal` 为 `pass`（5 项通过），`marginal` 为 `warn`（4 通过 + 1 临界），`violation` 为 `fail`（1 违规 + 1 临界 + 1 通过 + 2 待确认）。
+
 当前三个工程中的库器件没有额定电流属性，因此端到端报告没有电流检查项；电流规则由 `tests/test_rules.py` 用显式额定电流的合成器件验证。
 
 ## 真实公开工程验证（EDA-Pager）
@@ -457,7 +467,7 @@ margin-sentinel/
 17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 192 passed + 4 skipped；本机完整环境为 196 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **仅 DeepSeek 完成真实联网验证。** 2026-12-05 用 `deepseek-chat` 对 IP5306 手册摘录运行 `verify_vendor.py`，`voltage_max_v=6.0`、`ok=true`；本次 `current_rating_a` 返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核。OpenAI / Anthropic / Google 仍只有本地 mock，真实 API 待 Key；`host` 模式不算厂商 API 验证。
-20. **统一话题以活动页为准。** 活动页当前写的是 `#嘉立创EDA AI生态热身赛`，而灵感库文章底部出现更长的话题写法；提交前请以活动页/主办方通知为准，并同时保留在 README 和视频文案中。
+20. **统一话题使用官方原文。** 统一参赛话题为 `#嘉立创EDA AI生态热身赛`，README 与视频标题/简介必须完整保留该字符串，不得增删空格或改写为其他长短变体。
 
 ## License
 

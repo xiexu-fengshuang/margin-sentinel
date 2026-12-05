@@ -6,23 +6,27 @@
 - 评审结果公示：2027-03-01 至 03-08
 - 对照日期：2026-12-05
 
-## 1. 硬性提交要求
+## 1. 官方要求逐项映射
 
-| # | 要求 | 状态 | 证据 / 说明 |
+### 01 开源交付
+
+| # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
-| 1 | GitHub 公开仓库 | 完成 | <https://github.com/xiexu-fengshuang/margin-sentinel>，public |
-| 2 | 中文 README | 完成 | `README.md`：安装、快速开始、离线模式、规则、输出、案例、真实工程、LLM、赛事映射、限制 |
-| 3 | 目标验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A51，含验证证据与结果 |
-| 4 | 真实、连续的 Commit / PR 记录 | 进行中 | 仓库保留开发提交；本次改动完成后继续提交，不做一次性导入 |
-| 5 | 至少 3 个可运行测试案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；另加 `examples/offline` |
-| 6 | README 写明安装步骤、运行命令、各案例预期结果 | 完成 | `README.md`「安装」「快速开始」「三个真实验证工程」「离线审查」 |
-| 7 | 项目演示视频，真实输入/操作/可核验输出/异常处理/功能与限制 | 已完成录制，待上传 | `demo/margin-sentinel-demo.mp4`；分镜与复现见 `demo/SCRIPT.md`、`demo/README.md` |
-| 8 | README.md 完整保留统一参赛话题 | 完成 | 顶部 `#嘉立创EDA AI生态热身赛` |
-| 9 | 视频发布话题或简介完整保留统一参赛话题 | 待上传时确认 | `docs/SUBMISSION.md` 第 4 节提供标题/简介模板 |
-| 10 | 至少验证一家模型厂商，注明模型名称及版本、测试样例、预期结果、运行命令 | 完成（DeepSeek） | 2026-12-05 用 `deepseek-chat` 对 `fixtures/datasheets/C181692.txt` 运行 `python3 scripts/verify_vendor.py --vendor deepseek --model deepseek-chat`；`ok=true`、`voltage_max_v=6.0`、耗时 1332.4 ms；记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json` |
-| 11 | 同一作品版本、同一组样例验证多家厂商可获兼容性加分 | 部分完成（可继续加分） | DeepSeek 已实测；OpenAI / Anthropic / Google 适配器与 mock 已就绪，待 Key 后可用同一 `C181692` 样例、同一预期 6.0 V 继续验证 |
-| 12 | 作品须为赛事期间新立项，不接受赛前成品 | 需用户确认 | 仓库首个提交为 2026-12-05；请提交方确认立项时间与原创性 |
-| 13 | 报名信息、参赛者身份、提交表单 | 待用户完成 | 工具不代填账号、实名或表单 |
+| 1.1 | GitHub 公开仓库，公开源码与开发记录，方便评委复现 | 已满足 | <https://github.com/xiexu-fengshuang/margin-sentinel>（public）；未压缩源码；`git log`、`README.md` 快速开始与 `docs/REAL_CASE.md` 提供复现路径 |
+| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A51，含验证证据），README 顶部与「测试与验收」均有直达链接 |
+| 1.3 | 从项目启动起保留真实、连续的 Commit/PR 记录，不得临近截止日期一次性上传成品 | 部分满足，需持续提交 | `git log` 在本次文档补丁前已有 15 个增量提交（`10c5124` → `f86462c`），每步对应功能/修复/文档，不是单提交灌入；但全部提交日期为 2026-12-05，尚未形成跨日连续记录。提交方应在赛期内按开发节奏继续提交，不要在截止前集中导入 |
+| 1.4 | 至少 3 个可运行测试案例；README 写明安装步骤、运行命令和各案例预期结果 | 已满足 | `cases/normal`、`cases/marginal`、`cases/violation`（另有 `examples/offline`）；`README.md`「安装」「快速开始」「三个真实验证工程」「离线审查」给出命令与预期；实测 `normal` pass 5、`marginal` warn 4+1 临界、`violation` fail 1 违规+1 临界+1 通过+2 待确认，离线 `fail total=8` |
+| 1.5 | README.md 完整保留统一参赛话题 | 已满足 | `README.md` 第 3 行与「赛事提交与复现」均含精确原文 `#嘉立创EDA AI生态热身赛`；全仓已清除长短变体 |
+
+### 02 功能演示
+
+| # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
+| --- | --- | --- | --- |
+| 2.1 | 演示视频须在评审期间可正常查看 | 需用户本人完成 | 本地 `demo/margin-sentinel-demo.mp4` 已核验：MP4/avc1、1280×720、203.08 s、1,823,349 字节，`moov`/`mdat` 完整；上传平台、账号与可见性由提交方设置 |
+| 2.2 | 说明目标用户、使用场景及需要解决的问题 | 已满足（仓库材料），视频上传文案需用户粘贴 | `demo/SCRIPT.md`「目标用户、场景与问题」；`README.md` 首段；`docs/SUBMISSION.md` 第 4 节简介模板 |
+| 2.3 | 展示真实输入、操作过程和可核验结果，并演示条件变化或异常时如何处理 | 已满足 | 视频真实执行 `doctor`、`scripts/run_cases.sh`、真实工程 `scan --redact`、host 模式；`violation` 案例的 `$1N5` 未映射进入 `unknown` 而非通过；缺额定值、非 JSON 降级、缺 Key 降级由测试与 `SKILL.md` 覆盖；详见 `demo/SCRIPT.md`「异常与条件变化」 |
+| 2.4 | 对照立项目标说明已实现功能、现有限制及复现方法 | 已满足 | `README.md` 功能说明与 20 条限制；`docs/ACCEPTANCE.md`；`demo/SCRIPT.md`「完成情况、限制与复现」；`docs/REAL_CASE.md` |
+| 2.5 | 视频标题/简介完整保留统一话题 | 需用户本人完成 | 上传时复制 `docs/SUBMISSION.md` 第 4 节或 `demo/README.md` 模板，标题/简介至少一处含精确原文 `#嘉立创EDA AI生态热身赛` |
 
 ## 2. 评审关注点与仓库证据
 
@@ -50,12 +54,13 @@
 
 真实运行命令与记录格式见 `docs/VENDOR_RUN.md`。未产生真实记录前，不得在 README、视频或提交表单中宣称“某厂商已实测通过”。
 
-## 4. 统一话题的两种写法（需提交前确认）
+## 4. 统一参赛话题（官方原文）
 
-- 活动页「作品提交要求 → 统一参赛话题」当前写的是：`#嘉立创EDA AI生态热身赛`。
-- 灵感库文章底部另出现：`#嘉立创EDA CLI API AI硬件开发工具生态热身赛`。
+统一参赛话题（一字不差）：`#嘉立创EDA AI生态热身赛`
 
-本仓库按**活动页**写法在 README 顶部和视频模板中使用短话题。提交前请以活动页最新文案或主办方通知为准；如果主办方要求长话题，需要同时替换 README 和视频文案中的话题，确保完整保留、不改写。
+- `README.md` 顶部、「赛事提交与复现」、`demo/README.md` 标题模板、`demo/SCRIPT.md`、`docs/SUBMISSION.md` 第 4 节均使用该原文。
+- 全仓不再保留任何长短变体；提交前可用 `grep -rn "#嘉立创EDA" .` 核对，所有命中都应只包含上述精确字符串。
+- 视频标题或简介由用户上传时填写，至少一处包含该原文，不能依赖平台自动截断或改写。
 
 ## 5. 提交前检查清单
 
