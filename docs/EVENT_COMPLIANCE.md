@@ -25,7 +25,7 @@
 | 2.1 | 演示视频须在评审期间可正常查看 | 需用户本人完成 | 本地 `demo/margin-sentinel-demo.mp4` 已核验：MP4/avc1、1280×720、203.08 s、1,823,349 字节，`moov`/`mdat` 完整；上传平台、账号与可见性由提交方设置 |
 | 2.2 | 说明目标用户、使用场景及需要解决的问题 | 已满足（仓库材料），视频上传文案需用户粘贴 | `demo/SCRIPT.md`「目标用户、场景与问题」；`README.md` 首段；`docs/SUBMISSION.md` 第 4 节简介模板 |
 | 2.3 | 展示真实输入、操作过程和可核验结果，并演示条件变化或异常时如何处理 | 已满足 | 视频真实执行 `doctor`、`scripts/run_cases.sh`、真实工程 `scan --redact`、host 模式；`violation` 案例的 `$1N5` 未映射进入 `unknown` 而非通过；缺额定值、非 JSON 降级、缺 Key 降级由测试与 `SKILL.md` 覆盖；详见 `demo/SCRIPT.md`「异常与条件变化」 |
-| 2.4 | 对照立项目标说明已实现功能、现有限制及复现方法 | 已满足 | `README.md` 功能说明与 20 条限制；`docs/ACCEPTANCE.md`；`demo/SCRIPT.md`「完成情况、限制与复现」；`docs/REAL_CASE.md` |
+| 2.4 | 对照立项目标说明已实现功能、现有限制及复现方法 | 已满足 | `README.md` 功能说明与 19 条限制；`docs/ACCEPTANCE.md`；`demo/SCRIPT.md`「完成情况、限制与复现」；`docs/REAL_CASE.md` |
 | 2.5 | 视频标题/简介完整保留统一话题 | 需用户本人完成 | 上传时复制 `docs/SUBMISSION.md` 第 4 节或 `demo/README.md` 模板，标题/简介至少一处含精确原文 `#嘉立创EDA AI生态热身赛` |
 
 ## 2. 评审关注点与仓库证据
@@ -39,7 +39,7 @@
 | 工程完成度 | 7 种 LLM 模式、离线网表模式、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
 | 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`examples/offline`；测试 196 passed |
 | 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；DeepSeek `deepseek-chat` 真实运行 `ok=true`（`voltage_max_v=6.0`，2026-12-05，记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`）；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
-| 真实性与边界 | 报告明确 `unknown` 不等于通过；README 20 条限制；公开工程报告脱敏；不宣称替代签核 |
+| 真实性与边界 | 报告明确 `unknown` 不等于通过；README 19 条限制；公开工程报告脱敏；不宣称替代签核 |
 
 ## 3. 模型厂商验证状态
 

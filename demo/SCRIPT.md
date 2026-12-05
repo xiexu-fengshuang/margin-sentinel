@@ -28,7 +28,7 @@
 ## 完成情况、限制与复现
 
 - **已实现**：headless `.eprj3` 网表/BOM 导出、离线网表审查、耐压/功率/电流降额、rail 映射、多电源域守卫、JSON + Markdown 报告、脱敏、7 种 LLM 模式、host 模式真实手册闭环、CI。
-- **现有限制**：规则审查不替代器件手册、热设计、EMC、安规和工程签核；公开工程报告已脱敏；真实厂商 API 目前只有 DeepSeek `deepseek-chat` 完成运行，其余厂商待 Key；完整限制见 `README.md` 第 20 条。
+- **现有限制**：规则审查不替代器件手册、热设计、EMC、安规和工程签核；公开工程报告已脱敏；真实厂商 API 目前只有 DeepSeek `deepseek-chat` 完成运行，其余厂商待 Key；完整限制见 `README.md`「已知限制」节。
 - **复现方法**：`git clone` 后 `python3 -m pip install -e '.[dev]'`，运行 `python3 -m pytest`、`bash scripts/run_cases.sh` 和离线示例；视频重录用 `bash demo/record.sh`。命令与预期见本文件末尾和 `README.md`。
 
 ## 时间轴

@@ -467,7 +467,6 @@ margin-sentinel/
 17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 192 passed + 4 skipped；本机完整环境为 196 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **仅 DeepSeek 完成真实联网验证。** 2026-12-05 用 `deepseek-chat` 对 IP5306 手册摘录运行 `verify_vendor.py`，`voltage_max_v=6.0`、`ok=true`；本次 `current_rating_a` 返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核。OpenAI / Anthropic / Google 仍只有本地 mock，真实 API 待 Key；`host` 模式不算厂商 API 验证。
-20. **统一话题使用官方原文。** 统一参赛话题为 `#嘉立创EDA AI生态热身赛`，README 与视频标题/简介必须完整保留该字符串，不得增删空格或改写为其他长短变体。
 
 ## License
 
