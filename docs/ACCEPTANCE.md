@@ -1,9 +1,9 @@
-# 验收记录：裕量哨兵（MarginSentinel）v0.1.0
+# 验收记录：裕量哨兵（MarginSentinel）v0.2.0
 
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：`/data/shared/oshw-margin-agent`
-- 结论：**通过（带已知限制）**。全部 71 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查。
+- 结论：**通过（带已知限制）**。全部 91 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
 
 ## 1. 功能验收
 
@@ -13,26 +13,33 @@
 | A1 | 输入 JLCEDA Pro `.eprj3` 工程 | `scan_project` 校验目录与 `.eprj3` 后缀 | `cases/*/*.eprj3` 三个工程均被读取 | 通过 |
 | A2 | headless 打开工程 | `lceda-pro open --path ... --headless true`；`waitForReady` | e2e 三次审查均成功打开 | 通过 |
 | A3 | 导出 JLCEDA JSON 网表 + BOM | `margin_sentinel/js/export.js` 调用 `sch_ManufactureData`；逐页 `openDocument` / `waitForDocumentReady` / `waitForAllDocsConsistent` | `cases` 成功导出 3 个网表与 3 个 BOM；`test_e2e.py` | 通过 |
-| A4 | 归一化器件属性 | `normalize.py`：耐压/功率/电流/供应商别名、SI 单位、RKM 码 | `tests/test_normalize.py` 全部通过 | 通过 |
+| A4 | 归一化器件属性 | `normalize.py`：按电容/电阻/电感/MOSFET/二极管/LED/IC/模组/连接器/开关/保险丝等分别维护别名；SI 单位、RKM 码、电压区间 | `tests/test_normalize.py` 全部通过；真实工程暴露的 `Overload Voltage (Max)`、`Voltage-Supply(Max)`、`Drain Source Voltage (Vdss)` 等已覆盖 | 通过 |
 | A5 | 解析 nets/pins | `.enet` 的 `pinInfoMap` → `Component.pins`；`net_index` | `tests/test_netlist.py`、报告 `nets` 字段 | 通过 |
-| A6 | 可配置降额规则 | `configs/default.json`：`severity`、`rails`、`checks`、`part_ratings` | e2e 三个案例使用同一配置 | 通过 |
-| A7 | 耐压裕量 | 引脚间电压差 / 最大额定电压；默认 80% | marginal：C1 40/50 = 80.0% → `critical`；violation：C1 48/50 = 96.0% → `critical` | 通过 |
+| A6 | 可配置降额规则 | `configs/default.json`：`severity`、`rails`、`checks`、`part_ratings`、`current_estimates` | e2e 三个案例使用同一配置；真实工程使用 `configs/eda-pager.json` | 通过 |
+| A7 | 耐压裕量 | 引脚间电压差 / 最大额定电压；绝对最大值默认 80%，工作上限仅 >100% | marginal：C1 40/50 = 80.0% → `critical`；violation：C1 48/50 = 96.0% → `critical`；真实 U6 5/6 = 83.3% → `critical` | 通过 |
 | A8 | 功率裕量 | `P = U²/R` / 额定功率；仅电阻 | violation：R1 2.304 W / 0.1 W = 2304% → `violation` | 通过 |
-| A9 | 电流裕量（按需） | 仅当器件有 `current_limit_a` 时计算 `I = U/R` | `tests/test_rules.py::test_current_margin_only_runs_when_rating_available` | 通过 |
-| A10 | 缺失字段不静默通过 | 缺少额定值/网络未映射/引脚不足 → `unknown` | violation：R3 两项 `unknown`，依据含 `$1N5 未配置 rail 电压`；Markdown 单独「待人工确认」 | 通过 |
+| A9 | 电流裕量（按需） | 仅当器件有 `current_limit_a` 时计算 `I = U/R`，或用 `current_estimates` | `tests/test_rules.py` 两个电流用例 | 通过 |
+| A10 | 缺失字段不静默通过 | 缺少额定值/网络未映射/引脚不足/电流无法推算 → `unknown`，带结构化原因 | violation：R3 两项 `unknown`；真实工程 26 个 `unknown` 按原因分组 | 通过 |
 | A11 | JSON 输出 | `report.build_report` + `write_json` | `reports/{normal,marginal,violation}.json` | 通过 |
-| A12 | Markdown 输出 | `render_markdown`：结论/违规临界/待确认/通过/限制 | `reports/{normal,marginal,violation}.md`；`tests/test_report.py` | 通过 |
+| A12 | Markdown 输出 | `render_markdown`：结论/判定依据/违规临界/待确认/无法判定原因/通过/限制 | `reports/{normal,marginal,violation}.md`；`tests/test_report.py` | 通过 |
 | A13 | LLM 厂商中立适配器 | `llm.py`：`none` / `fixture` / `host` / `openai` | `tests/test_llm.py` 9 项通过 | 通过 |
-| A14 | host-held model 模式 | CLI 写请求 JSON、宿主填响应 JSON；不调用外部 API | `tests/test_e2e.py::test_host_mode_writes_requests_and_applies_responses`；`test_llm.py` host 单测 | 通过 |
+| A14 | host-held model 模式 | CLI 写请求 JSON、宿主填响应 JSON；不调用外部 API | `tests/test_e2e.py` host 用例；真实 IP5306 运行见 `docs/HOST_RUN.md` | 通过 |
 | A15 | 离线 fixture，无需密钥 | `FixtureAdapter`，来源固定 `llm-fixture`，样本标注非真实手册 | e2e normal 断言 `llm.mode=fixture`、`source=llm-fixture`、`applied=[]` | 通过 |
 | A16 | 不伪造模型输出 | 报告记录 `llm.mode` 与 `source`；fixture 文件首行声明 `SYNTHETIC FIXTURE` | `tests/test_llm.py`、e2e 断言 | 通过 |
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 71 passed；缺少 EDA 时 e2e 自动 skip | 通过 |
-| A21 | 中文 README | 安装、运行、规则、输出、案例、LLM、限制 | `README.md` | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 91 passed；缺少 EDA 时 e2e 自动 skip | 通过 |
+| A21 | 中文 README | 安装、运行、规则、输出、案例、真实工程、宿主运行、LLM、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
-| A23 | 已知限制 | README 第「已知限制」节，11 条 | `README.md` | 通过 |
+| A23 | 已知限制 | README 第「已知限制」节，14 条 | `README.md` | 通过 |
+| A24 | 真实公开工程验证 | 下载 OSHWHub EDA-Pager，`.epro2` 经官方 API 转 `.eprj3`，实际审查 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`；64 元件/50 网络/244 引脚 | 通过 |
+| A25 | 新增真实驱动修复 | 工作上限不套 80%、按器件类型别名、电压区间、未连接引脚、连接器识别 | `tests/test_normalize.py`、`tests/test_rules.py`；`docs/REAL_CASE.md` 第 7 节 | 通过 |
+| A26 | 自动网络名映射 | `configs/eda-pager.json` 显式映射 `$1N7`…`$1N167`；CLI `--rail NET=VOLT` | 真实工程 A→B 待确认 83→27；`test_report.py` 含 `$1Nx` 指引 | 通过 |
+| A27 | 判定依据 / 无法判定原因 | JSON `diagnostics`；Markdown「判定依据」「无法判定原因」「未映射网络」 | `tests/test_report.py` 断言章节与 diagnostics | 通过 |
+| A28 | 宿主真实手册闭环 | 下载 IP5306 PDF → 提取文本 → 宿主返回 6 V → CLI 应用 | `docs/HOST_RUN.md`；U6 5/6 = 83.3% `critical`；`limit_source=llm extraction` | 通过 |
+| A29 | 真实运行存档 | 下载来源/许可、命令、请求/响应、哈希、前后计数 | `docs/HOST_RUN.md`、`docs/REAL_CASE.md`、`docs/host-run/` | 通过 |
+| A30 | 误报/漏报修正记录 | 逐条记录真实工程暴露的问题与修复 | `docs/REAL_CASE.md` 第 7 节；新增回归测试 | 通过 |
 
 ## 2. 三个案例的实际结果
 
@@ -55,33 +62,49 @@ python3 -m margin_sentinel.cli scan --project cases/<case>/*.eprj3 \
 - marginal：C1 40/50 = 80.0%，正好落在 `critical_at`，判为 `critical`。
 - violation：R1 2.304 W/0.1 W = 2304.0%，`violation`；C1 48/50 = 96.0%，`critical`；R3 的 `pin 2 net $1N5` 未映射，耐压与功率均 `unknown`。
 
-## 3. 测试清单
+## 3. 真实公开工程（EDA-Pager）
+
+来源与许可：OSHWHub `https://oshwhub.com/course-examples/eda-pager`，作者 JasonYANG170，GPL 3.0，`allow_reprint=false`；附件匿名下载成功，无需登录。原始 `.epro2` 通过 `importProjectByProjectFile`（Offline Client Local Path，`fileFormat: eprj3`）转为 `.eprj3`。详细记录见 `docs/REAL_CASE.md`。
+
+规模：64 个元件、50 个网络、244 个已连接引脚、1 个原理图页。审查耗时约 10–11 s。
+
+| 运行 | 配置 | total | violation | critical | pass | unknown |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 12 | 83 |
+| B | `configs/eda-pager.json` | 95 | 0 | 0 | 68 | 27 |
+| C | B + 宿主提取 IP5306 手册 | 95 | 0 | 1 | 68 | 26 |
+
+B 的 27 个待确认：14 个缺耐压属性、13 个无法仅由电压推算工作电流。C 将 U6 的 6 V 绝对最大输入电压纳入，5/6 = 83.3% 判为 `critical`；其余未知项没有被虚构数据填充。
+
+## 4. 测试清单
 
 | 文件 | 覆盖内容 |
 | --- | --- |
-| `tests/test_normalize.py` | 电阻/电容/电压/功率/电流单位解析、属性别名、BOM 合并、`part_ratings` 只补缺失 |
-| `tests/test_rules.py` | 轨道解析、阈值边界、耐压/功率/电流、未知项、建议中的最小额定值、汇总 verdict |
+| `tests/test_normalize.py` | 单位解析、按器件类型的别名、电压区间、电感、电流估计只补缺失、BOM 合并、`part_ratings` 只补缺失 |
+| `tests/test_rules.py` | 轨道解析、阈值边界、绝对/工作限值、未连接引脚、结构化未知原因、耐压/功率/电流、汇总 verdict |
 | `tests/test_netlist.py` | `.enet` 解析、UTF-16LE BOM、重复位号/元件合并、net index |
 | `tests/test_llm.py` | fixture 标注、host 请求/响应、none、openai 缺密钥、抽取只补缺失、提示词约束 |
-| `tests/test_report.py` | Markdown 必需章节、未知项不混入通过、JSON 往返 |
+| `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、未知项不混入通过、JSON 往返 |
 | `tests/test_e2e.py` | 三个真实工程的完整 headless 审查与关键结论断言 |
 
 实测：
 
 ```text
-$ python3 -m pytest -q
-71 passed in 36.50s
+$ python3 -m pytest
+91 passed in 38.17s
 ```
 
-端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。
+端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。
 
-## 4. 未验证 / 限制
+## 5. 未验证 / 限制
 
 1. 只在 JLCEDA Pro 4.1.126 Linux x64 上验证；其他版本/平台的 CLI 行为未验证。
-2. 没有对真实商业工程做人工复核；三个案例是自动生成的测试电路。
-3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核。
+2. 三个自建案例是自动生成的测试电路；另审查了 1 个公开 EDA-Pager 工程，但未对真实商业产品做设计签核级人工复核。
+3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核；真实工程中 `$1Nx` 的电压来自人工按原理图配置。
 4. 没有做热、浪涌、EMC、寿命、降额曲线等检查；规则范围见 README。
 5. 器件库额定值可能缺失或过时；`part_ratings` 与 LLM 抽取都需要可追溯出处。
 6. OpenAI 兼容模式未在真实付费端点上运行（环境中无密钥）；其请求构造与缺密钥错误由单元测试覆盖。
-7. `pdftotext` 只验证了接口与错误处理；未用真实 PDF 手册做抽取准确率评估，扫描版 PDF 需要 OCR。
-8. 端到端测试依赖本机 `/home/user/margin-work` 与 `user` 用户；不同部署需通过 `--eda-user` / `--display` / 工作目录调整。
+7. 宿主模式只用 1 个真实器件（IP5306）验证，`pdftotext` 只处理过这一份可复制文本 PDF；未做多器件抽取准确率评估，扫描版 PDF 需要 OCR。
+8. host 模式只校验 JSON 结构与类型，不校验证据语义；`confidence` 不参与判定，结果仍须工程师复核。
+9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。
+10. 端到端测试依赖本机 `/home/user/margin-work` 与 `user` 用户；不同部署需通过 `--eda-user` / `--display` / 工作目录调整。

@@ -1,0 +1,9 @@
+{
+  "datasheet:C181692": {
+    "voltage_max_v": 6.0,
+    "power_w": null,
+    "current_rating_a": null,
+    "evidence": "第6节 极限参数：端口输入电压范围 VIN = -0.3 ~ 6 V；第7节 推荐工作条件：输入电压最大 5.5 V。取绝对最大值 6 V 作为耐压上限。",
+    "confidence": 0.95
+  }
+}

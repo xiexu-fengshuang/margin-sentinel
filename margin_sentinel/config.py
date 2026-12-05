@@ -16,6 +16,7 @@ DEFAULT_CONFIG: dict = {
         r"^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\+)?[_-]?(\d+(?:\.\d+)?)V$",
     ],
     "part_ratings": {},
+    "current_estimates": {},
     "llm": {
         "mode": "none",
         "base_url": "https://api.openai.com/v1",
@@ -51,4 +52,5 @@ def dump_effective_config(cfg: dict) -> dict:
         "checks": cfg.get("checks"),
         "rails": cfg.get("rails"),
         "part_ratings": cfg.get("part_ratings"),
+        "current_estimates": cfg.get("current_estimates"),
     }

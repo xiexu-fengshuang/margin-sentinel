@@ -12,6 +12,22 @@ from .eda import EdaClient, EdaError
 from .pipeline import scan_project
 
 
+def _parse_rails(items: list[str] | None) -> dict[str, float]:
+    rails: dict[str, float] = {}
+    for item in items or []:
+        if "=" not in item:
+            raise ValueError(f"--rail expects NET=VOLT, got {item!r}")
+        net, value = item.split("=", 1)
+        net = net.strip()
+        if not net:
+            raise ValueError(f"--rail has an empty net name: {item!r}")
+        try:
+            rails[net] = float(value)
+        except ValueError as exc:
+            raise ValueError(f"--rail voltage is not a number: {item!r}") from exc
+    return rails
+
+
 def _cmd_scan(args: argparse.Namespace) -> int:
     result = scan_project(
         project=Path(args.project),
@@ -26,6 +42,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         keep_work=args.keep_work,
         report_name=args.report_name,
         rewrite_suggestions=args.rewrite_suggestions,
+        rail_overrides=_parse_rails(args.rail),
     )
     report = result["report"]
     summary = report["summary"]
@@ -85,6 +102,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan.add_argument("--llm-responses", help="host/openai response bundle path (host mode)")
     scan.add_argument("--llm-requests-out", help="write host-mode extraction requests to this JSON file")
+    scan.add_argument(
+        "--rail",
+        action="append",
+        metavar="NET=VOLT",
+        help="map a net name (including auto names like $1N17) to a voltage; repeatable",
+    )
     scan.add_argument(
         "--rewrite-suggestions",
         action="store_true",

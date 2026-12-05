@@ -1,0 +1,40 @@
+IP5306 datasheet excerpt (for MarginSentinel host-mode validation)
+Source: https://atta.szlcsc.com/upload/public/pdf/source/20190627/C384572_9925B3DDC4041BC6108E5AB46A2A0AB1.pdf
+LCSC part: C181692
+Vendor: INJOINIC (英集芯)
+Extracted with: pdftotext -layout
+Pages kept: 3/10 (section 6 极限参数, section 7 推荐工作条件, section 8 电气特性 excerpt)
+
+6 极限参数
+                参数                           符号                      值                       单位
+        端口输入电压范围                              VIN                 -0.3 ~ 6                    V
+              结温范围                             TJ                 -40 ~ 150                  ℃
+           存储温度范围                             Tstg                -60 ~ 150                  ℃
+       热阻（结温到环境）                              θJA                    50                      ℃/W
+        人体模型（HBM）                            ESD                     4                       KV
+
+*高于绝对最大额定值部分所列数值的应力有可能对器件造成永久性的损害，在任何绝对最大额定值条件下
+暴露的时间过长都有可能影响器件的可靠性和使用寿命
+
+7 推荐工作条件
+
+          参数                       符号               最小值    典型值                最大值            单位
+
+       输入电压                        VIN              4.65     5                5.5             V
+
+       负载电流                         I                0      2.4                               A
+
+     工作环境温度                        TA                0      --                70             ℃
+*超出这些工作条件，器件工作特性不能保证。
+
+8 电气特性
+除特别说明，TA=25℃，L=1.0uH
+                                                                     最小        典型      最大
+       参数                  符号                       测试条件                                          单位
+                                                                      值         值       值
+充电系统
+
+输入电压                        VIN                                      4.65          5   5.5         V
+充电目标电压                    VTRGT                                                4.2                 V
+充电电流                       ICHRG    VIN 输入端电流                                  1.8A                A
+充电开关频率                       fs                                                750                KHz

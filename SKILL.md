@@ -53,9 +53,37 @@ Rules:
 
 - voltage: `max(pin rail voltage) - min(pin rail voltage)` / `voltage_limit_v`.
 - power: `U² / R` / `power_limit_w`, resistors only.
-- current: `U / R` / `current_limit_a`, only when a current rating exists.
+- current: `U / R`, or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists.
 
-Network voltages come from `config.rails` first, then GND aliases, then name patterns such as `VCC_5V` and `3V3`. An auto-generated net such as `$1N5` is **not** a voltage rail; map it explicitly or keep the item unknown.
+Limits carry a class:
+
+- `absolute`: absolute maximum rating; 80% is `critical`, ≥100% is `violation`.
+- `operating`: recommended operating limit; only >100% is a violation, no 80% derating.
+
+Network voltages come from `config.rails` first, then GND aliases, then name patterns such as `VCC_5V` and `3V3`. An auto-generated net such as `$1N5` is **not** a voltage rail; map it explicitly or keep the item unknown:
+
+```bash
+--rail '$1N17=3.9' --rail USB5V=5.0
+```
+
+or in config:
+
+```json
+{"rails": {"$1N17": 3.9, "USB5V": 5.0, "VBAT": 4.2}}
+```
+
+Do not infer a rail merely from a `$1Nx` name; the value must come from the schematic or the user.
+
+## Report diagnostics
+
+Every report has a `diagnostics` object and the Markdown has matching sections:
+
+- `limit_source_counts`: how many limits came from library properties, config, LLM extraction, or were missing.
+- `limit_class_counts`: `absolute` vs `operating`.
+- `unknown_reasons`: counts keyed by `missing_voltage_rating`, `rail_unmapped`, `insufficient_pins`, `missing_power_rating`, `missing_resistance`, `current_stress_unavailable`, etc.
+- `unmapped_nets`: nets that could not be resolved to a voltage.
+
+The Markdown contains **判定依据** (limit-source table, limit class, inputs for every non-pass item) and **无法判定原因** (grouped unknown reasons plus `$1Nx` mapping guidance). Use these sections when explaining why an item is `unknown`; never silently turn it into `pass`.
 
 ## Host-held model mode
 
@@ -144,7 +172,11 @@ margin-sentinel scan --project MyBoard.eprj3 \
   --rewrite-suggestions
 ```
 
-Extraction values only fill missing fields. Existing netlist/config values win. Every applied value records `source: "llm extraction"`; every report records `llm.mode` and `llm.extractions[].source`.
+Extraction values only fill missing fields. Existing netlist/config values win. Every applied value records `source: "llm extraction"`; every report records `llm.mode` and `llm.extractions[].source`, `values`, `evidence`, `confidence` and `applied`.
+
+The CLI validates JSON keys, value types and null handling, but it cannot verify that the evidence actually supports the number. Keep the quoted datasheet text in `evidence`; return `null` rather than a guess. `confidence` is recorded but does not affect severity.
+
+A real end-to-end host run on IP5306 (public datasheet PDF → `voltage_max_v = 6.0` → U6 critical at 5/6 = 83.3%) is archived in `docs/HOST_RUN.md` with the exact requests, responses and commands.
 
 ## Offline fixture mode
 
@@ -169,6 +201,7 @@ Configure `llm.base_url`, `llm.model`, `llm.api_key_env` and `llm.timeout_s` in 
 | `SPAWN_OWNER_TIMEOUT`, `GLDisplayEGL::Initialize failed` | no X display | start Xvfb on the display and retry |
 | `open` returns but project tree is stale | editor sync delay | already handled via `waitForReady`; if it persists, reopen |
 | `project has no schematic page` | project has no page or creation not synced | open the project once and verify pages exist |
+| `not an .eprj3 folder project` | `.epro2` / `.eprj2` old format, or renamed file | import with `scripts/import_project.js` (`importProjectByProjectFile`, Offline Client Local Path, `fileFormat: "eprj3"`); do not just rename |
 | netlist/BOM empty | document not activated | export script opens each page; if still empty, open/save in the GUI and retry |
 | `PERSIST_TIMEOUT` | save took too long | retry with a larger timeout; check disk space |
 | `no netlist could be exported` | all pages skipped | inspect `warnings`, verify the project in the editor |
@@ -186,9 +219,10 @@ Always return:
 - the command and mode used (`none` / `fixture` / `host` / `openai`);
 - JSON and Markdown paths;
 - summary counts and verdict;
-- violations/criticals with evidence;
-- unknown items explicitly under **待人工确认**;
+- violations/criticals with evidence and `basis`;
+- unknown items explicitly under **待人工确认**, each with `unknown_reason_label` and the relevant `inputs`;
+- the `diagnostics` counts (limit sources, limit classes, unmapped nets) when explaining coverage;
 - skipped pages / warnings;
-- the applicable limitations from `README.md` (active-document export, junctions, automatic net names, non-root/Xvfb, UTF-16 BOM, limited rule scope).
+- the applicable limitations from `README.md` (active-document export, junctions, automatic net names needing explicit rails, non-root/Xvfb, UTF-16 BOM, limited rule scope, `.epro2` needs official import, host evidence not machine-verified).
 
 Use the user's language. Keep the report's measurement units (V, mW/W, mA/A) and do not round away a violation.

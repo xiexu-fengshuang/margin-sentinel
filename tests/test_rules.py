@@ -147,3 +147,74 @@ def test_summarize_verdicts():
     summary = summarize(evaluate({"cid": violation}, CFG))
     assert summary["verdict"] == "fail"
     assert summary["by_severity"]["violation"] == 1
+
+
+def test_operating_limit_does_not_apply_80_percent_derating():
+    assert classify(0.92, CFG, "operating") == "pass"
+    assert classify(1.0, CFG, "operating") == "pass"
+    assert classify(1.01, CFG, "operating") == "violation"
+
+    comp = make_comp(
+        designator="U5",
+        kind="module",
+        pins={"1": "GND", "2": "3V3"},
+        voltage_limit_v=3.6,
+        voltage_limit_class="operating",
+    )
+    finding = evaluate({"cid": comp}, CFG)[0]
+    assert finding["severity"] == "pass"
+    assert finding["limit_class"] == "operating"
+    assert "超出 100%" in finding["basis"]
+
+
+def test_unknown_reason_and_inputs_are_structured():
+    comp = make_comp(
+        designator="U1",
+        kind="ic",
+        pins={"1": "GND", "2": "SENSE"},
+    )
+    finding = evaluate({"cid": comp}, CFG)[0]
+    assert finding["unknown_reason"] == "missing_voltage_rating"
+    assert finding["unknown_reason_label"] == "缺少最大额定电压属性"
+    assert finding["inputs"]["unmapped_nets"] == ["pin 2 net SENSE"]
+
+    unmapped = make_comp(
+        designator="R1",
+        value="1kΩ",
+        kind="resistor",
+        resistance_ohm=1000.0,
+        power_limit_w=0.1,
+        voltage_limit_v=75.0,
+        pins={"1": "GND", "2": "SENSE"},
+    )
+    reasons = {f["rule"]: f["unknown_reason"] for f in evaluate({"cid": unmapped}, CFG)}
+    assert reasons == {"voltage": "rail_unmapped", "power": "rail_unmapped"}
+
+
+def test_unconnected_pins_do_not_block_stress():
+    comp = make_comp(
+        designator="C1",
+        kind="capacitor",
+        pins={"1": "GND", "2": "VCC_5V", "3": None, "4": ""},
+        voltage_limit_v=50.0,
+    )
+    finding = evaluate({"cid": comp}, CFG)[0]
+    assert finding["severity"] == "pass"
+    assert finding["measured"] == "5 V"
+
+
+def test_current_stress_unavailable_and_estimate():
+    inductor = make_comp(
+        designator="L1",
+        value="4.7uH",
+        kind="inductor",
+        pins={"1": "GND", "2": "VCC_5V"},
+        current_limit_a=2.8,
+    )
+    finding = [f for f in evaluate({"cid": inductor}, CFG) if f["rule"] == "current"][0]
+    assert finding["unknown_reason"] == "current_stress_unavailable"
+
+    inductor.current_estimate_a = 2.9
+    finding = [f for f in evaluate({"cid": inductor}, CFG) if f["rule"] == "current"][0]
+    assert finding["severity"] == "violation"
+    assert finding["ratio"] == pytest.approx(2.9 / 2.8, rel=1e-3)

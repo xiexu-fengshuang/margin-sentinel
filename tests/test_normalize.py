@@ -8,8 +8,10 @@ from margin_sentinel.normalize import (
     normalize_components,
     parse_capacitance,
     parse_current,
+    parse_inductance,
     parse_power,
     parse_resistance,
+    parse_tolerance,
     parse_voltage,
 )
 
@@ -41,10 +43,28 @@ def test_parse_capacitance(text, expected):
 
 @pytest.mark.parametrize(
     ("text", "expected"),
-    [("50V", 50.0), ("5.5V", 5.5), ("100mV", 0.1), ("1kV", 1000.0), ("50 V", 50.0), (75, 75.0)],
+    [
+        ("50V", 50.0),
+        ("5.5V", 5.5),
+        ("100mV", 0.1),
+        ("1kV", 1000.0),
+        ("50 V", 50.0),
+        ("3V~3.6V", 3.6),
+        ("-0.3 ~ 6V", 6.0),
+        ("4.65～5.5V", 5.5),
+        (75, 75.0),
+    ],
 )
 def test_parse_voltage(text, expected):
     assert parse_voltage(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("4.7uH", 4.7e-6), ("1uH", 1e-6), ("10nH", 10e-9), ("4u7H", 4.7e-6), ("10u", None)],
+)
+def test_parse_inductance(text, expected):
+    assert parse_inductance(text) == pytest.approx(expected)
 
 
 @pytest.mark.parametrize(
@@ -63,6 +83,14 @@ def test_parse_current(text, expected):
     assert parse_current(text) == expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("±10%", 10.0), ("1%", 1.0), ("5", 5.0), ("0.1%", 0.1), (None, None), ("abc", None)],
+)
+def test_parse_tolerance(text, expected):
+    assert parse_tolerance(text) == expected
+
+
 def test_lookup_prop_is_alias_and_punctuation_insensitive():
     props = {"voltage supply max": "75V", "Power(Watts)": "100mW"}
     assert lookup_prop(props, ["Voltage-Supply(Max)"]) == ("voltage supply max", "75V")
@@ -77,6 +105,7 @@ def test_normalize_components_uses_bom_and_aliases():
                 "Designator": "R1",
                 "Device": "RES-0603",
                 "Value": "10kΩ",
+                "Tolerance": "±1%",
                 "Voltage-Supply(Max)": "75V",
                 "Power(Watts)": "100mW",
             },
@@ -107,6 +136,8 @@ def test_normalize_components_uses_bom_and_aliases():
     assert r1.resistance_ohm == 10000.0
     assert r1.voltage_limit_v == 75.0
     assert r1.power_limit_w == 0.1
+    assert r1.tolerance_pct == 1.0
+    assert "Tolerance" in r1.tolerance_source
     assert r1.pins == {"1": "GND", "2": "VCC_5V"}
     assert "Voltage-Supply(Max)" in r1.voltage_limit_source
 
@@ -142,3 +173,52 @@ def test_component_to_dict_is_json_safe():
     data = comp.to_dict()
     assert data["pins"] == {"1": None}
     assert data["voltage_limit_v"] is None
+
+
+def test_per_kind_rating_aliases():
+    raw = {
+        "cap": {"props": {"Designator": "C1", "Value": "10uF", "Voltage Rated": "25V"}, "pinInfoMap": {}},
+        "res": {"props": {"Designator": "R1", "Value": "10kΩ", "Overload Voltage (Max)": "150V"}, "pinInfoMap": {}},
+        "fet": {
+            "props": {
+                "Designator": "Q1",
+                "Value": "",
+                "Drain Source Voltage (Vdss)": "30V",
+                "Continuous Drain Current (Id)": "5.8A",
+                "Power Dissipation (Pd)": "1.4W",
+            },
+            "pinInfoMap": {},
+        },
+        "ind": {"props": {"Designator": "L1", "Value": "4.7uH", "Rated Current": "2.8A"}, "pinInfoMap": {}},
+        "ic": {"props": {"Designator": "U5", "Value": "", "Voltage - Supply": "3V~3.6V"}, "pinInfoMap": {}},
+        "usb": {"props": {"Designator": "USB1", "Value": "", "Voltage Rating": "5V"}, "pinInfoMap": {}},
+    }
+    comps = normalize_components(raw, [], {})
+    assert comps["cap"].kind == "capacitor"
+    assert comps["cap"].voltage_limit_v == 25.0
+    assert comps["cap"].voltage_limit_class == "absolute"
+    assert comps["res"].kind == "resistor"
+    assert comps["res"].voltage_limit_v == 150.0
+    assert comps["fet"].kind == "mosfet"
+    assert comps["fet"].voltage_limit_v == 30.0
+    assert comps["fet"].current_limit_a == 5.8
+    assert comps["fet"].power_limit_w == 1.4
+    assert comps["ind"].kind == "inductor"
+    assert comps["ind"].current_limit_a == 2.8
+    assert comps["ic"].kind == "module"
+    assert comps["ic"].voltage_limit_v == 3.6
+    assert comps["ic"].voltage_limit_class == "operating"
+    assert comps["usb"].kind == "connector"
+    assert comps["usb"].voltage_limit_v == 5.0
+    assert comps["usb"].voltage_limit_class == "operating"
+
+
+def test_current_estimates_fill_missing_stress_input():
+    raw = {
+        "ind": {"props": {"Designator": "L1", "Value": "4.7uH", "Rated Current": "2.8A"}, "pinInfoMap": {}},
+    }
+    comps = normalize_components(raw, [], {}, {"L1": 1.5})
+    comp = comps["ind"]
+    assert comp.current_limit_a == 2.8
+    assert comp.current_estimate_a == 1.5
+    assert comp.current_estimate_source == "config current_estimates"

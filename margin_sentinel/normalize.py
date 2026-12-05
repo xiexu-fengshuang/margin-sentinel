@@ -6,33 +6,171 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-# Attribute names differ between library parts. Ordered by preference.
-VOLTAGE_ALIASES = [
-    "Voltage-Supply(Max)",
-    "Absolute Maximum Voltage",
-    "Max Voltage",
-    "Maximum Voltage",
-    "Rated Voltage",
-    "Voltage Rating",
-    "Working Voltage",
-    "Vmax",
-    "Voltage",
-]
-POWER_ALIASES = [
-    "Power(Watts)",
-    "Power Rating",
-    "Rated Power",
-    "Power Dissipation",
-    "Wattage",
-    "Power",
-]
-CURRENT_ALIASES = [
-    "Current Rating",
-    "Rated Current",
-    "Max Current",
-    "Maximum Current",
-    "Current",
-]
+# Attribute names differ between library parts and between device types. Each
+# entry is (attribute name, limit class). "absolute" limits get the full 80%
+# derating; "operating" limits are recommended operating ceilings, where a
+# component at exactly its ceiling is normal (no 80% derating is applied).
+RatingAlias = tuple[str, str]
+
+VOLTAGE_ALIASES: dict[str, list[RatingAlias]] = {
+    "capacitor": [
+        ("Voltage Rating", "absolute"),
+        ("Voltage Rated", "absolute"),
+        ("Rated Voltage", "absolute"),
+        ("Voltage - Rated", "absolute"),
+        ("Withstanding Voltage", "absolute"),
+        ("Voltage", "absolute"),
+    ],
+    "resistor": [
+        ("Overload Voltage (Max)", "absolute"),
+        ("Voltage-Supply(Max)", "absolute"),
+        ("Max Overload Voltage", "absolute"),
+        ("Working Voltage", "absolute"),
+        ("Max Working Voltage", "absolute"),
+        ("Voltage Rating", "absolute"),
+    ],
+    "inductor": [
+        ("Voltage Rating", "absolute"),
+        ("Rated Voltage", "absolute"),
+    ],
+    "mosfet": [
+        ("Drain Source Voltage (Vdss)", "absolute"),
+        ("Drain-Source Voltage", "absolute"),
+        ("Vds", "absolute"),
+        ("Voltage - DC Reverse (Vr) (Max)", "absolute"),
+    ],
+    "diode": [
+        ("Reverse Voltage", "absolute"),
+        ("Voltage - DC Reverse (Vr) (Max)", "absolute"),
+        ("DC Reverse Voltage", "absolute"),
+        ("Voltage Rating", "absolute"),
+    ],
+    "led": [
+        ("Reverse Voltage", "absolute"),
+        ("Voltage - DC Reverse (Vr) (Max)", "absolute"),
+        ("Voltage - Forward (Vf) (Max)", "absolute"),
+    ],
+    "ic": [
+        ("Absolute Maximum Voltage", "absolute"),
+        ("Supply Voltage (Max)", "absolute"),
+        ("VCC Max", "absolute"),
+        ("Voltage - Supply", "operating"),
+        ("Input Voltage", "operating"),
+    ],
+    "module": [
+        ("Absolute Maximum Voltage", "absolute"),
+        ("Supply Voltage (Max)", "absolute"),
+        ("Voltage - Supply", "operating"),
+        ("Input Voltage", "operating"),
+    ],
+    "connector": [
+        ("Voltage Rating", "operating"),
+        ("Voltage Rating (DC)", "operating"),
+        ("Voltage Rating (AC)", "operating"),
+        ("Rated Voltage", "operating"),
+    ],
+    "switch": [
+        ("Voltage Rating", "operating"),
+        ("Voltage Rating (DC)", "operating"),
+        ("Voltage Rating (AC)", "operating"),
+        ("Rated Voltage", "operating"),
+    ],
+    "buzzer": [
+        ("Voltage - Supply", "operating"),
+        ("Voltage Rating", "operating"),
+    ],
+    "fuse": [
+        ("Voltage Rating", "absolute"),
+    ],
+    "testpoint": [],
+    "other": [
+        ("Absolute Maximum Voltage", "absolute"),
+        ("Max Voltage", "absolute"),
+        ("Maximum Voltage", "absolute"),
+        ("Voltage Rating", "absolute"),
+        ("Voltage Rating (DC)", "absolute"),
+        ("Rated Voltage", "absolute"),
+        ("Voltage-Supply(Max)", "absolute"),
+        ("Working Voltage", "absolute"),
+        ("Vmax", "absolute"),
+        ("Voltage", "absolute"),
+    ],
+}
+
+POWER_ALIASES: dict[str, list[RatingAlias]] = {
+    "resistor": [
+        ("Power(Watts)", "absolute"),
+        ("Power Rating", "absolute"),
+        ("Rated Power", "absolute"),
+        ("Wattage", "absolute"),
+        ("Power", "absolute"),
+    ],
+    "mosfet": [
+        ("Power Dissipation (Pd)", "absolute"),
+        ("Power Dissipation (Max)", "absolute"),
+        ("Power Dissipation", "absolute"),
+    ],
+    "diode": [
+        ("Power Dissipation", "absolute"),
+        ("Power Dissipation (Max)", "absolute"),
+    ],
+    "other": [
+        ("Power(Watts)", "absolute"),
+        ("Power Rating", "absolute"),
+        ("Rated Power", "absolute"),
+        ("Power Dissipation", "absolute"),
+        ("Wattage", "absolute"),
+    ],
+}
+
+CURRENT_ALIASES: dict[str, list[RatingAlias]] = {
+    "resistor": [
+        ("Current Rating", "absolute"),
+        ("Rated Current", "absolute"),
+        ("Max Current", "absolute"),
+    ],
+    "inductor": [
+        ("Rated Current", "absolute"),
+        ("Current Rating", "absolute"),
+        ("Irms", "absolute"),
+        ("RMS Current", "absolute"),
+    ],
+    "mosfet": [
+        ("Continuous Drain Current (Id)", "absolute"),
+        ("Current - Continuous Drain (Id)", "absolute"),
+    ],
+    "diode": [
+        ("Current - DC Forward (If) (Max)", "absolute"),
+        ("Forward Current", "absolute"),
+        ("Current Rating", "absolute"),
+    ],
+    "led": [
+        ("Current - DC Forward (If) (Max)", "absolute"),
+        ("Forward Current", "absolute"),
+    ],
+    "connector": [
+        ("Current Rating-Power", "absolute"),
+        ("Current Rating", "absolute"),
+        ("Rated Current", "absolute"),
+    ],
+    "switch": [
+        ("Contact Current", "absolute"),
+        ("Current Rating", "absolute"),
+        ("Rated Current", "absolute"),
+    ],
+    "fuse": [
+        ("Current Rating", "absolute"),
+        ("Rated Current", "absolute"),
+    ],
+    "other": [
+        ("Current Rating", "absolute"),
+        ("Rated Current", "absolute"),
+        ("Contact Current", "absolute"),
+        ("Max Current", "absolute"),
+    ],
+}
+
+TOLERANCE_ALIASES = ["Tolerance", "Tolerance(%)", "Tolerance (%)", "Tol"]
 SUPPLIER_ALIASES = ["Supplier Part", "LCSC Part", "LCSC", "LCSC Part #"]
 MANUFACTURER_ALIASES = ["Manufacturer", "Mfr", "Brand"]
 
@@ -53,9 +191,16 @@ _RE_RESISTOR = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([pnuµmkKMGR]?)Ω$")
 _RE_RESISTOR_CODE = re.compile(r"^([0-9]+)([kKmMrR])([0-9]+)$")
 _RE_CAPACITOR = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([pnuµm]?)F$")
 _RE_CAPACITOR_CODE = re.compile(r"^([0-9]+)([pnuµm])([0-9]+)F$")
+_RE_INDUCTOR = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([pnuµm]?)H$")
+_RE_INDUCTOR_CODE = re.compile(r"^([0-9]+)([pnuµmR])([0-9]+)H$")
 _RE_VOLTAGE = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([uµmkM]?)V$")
+_RE_VOLTAGE_RANGE = re.compile(
+    r"^\s*[-+]?([0-9]+(?:\.[0-9]+)?)\s*(?:[uµmkM]?V)?\s*(?:~|～|—|–|-|to)\s*([0-9]+(?:\.[0-9]+)?)\s*([uµmkM]?)V\s*$",
+    re.I,
+)
 _RE_POWER = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([uµmkM]?)W$")
 _RE_CURRENT = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([uµmkM]?)A$")
+_RE_TOLERANCE = re.compile(r"^[±+\-]?\s*([0-9]+(?:\.[0-9]+)?)\s*%?$")
 
 
 def _scale(prefix: str) -> float:
@@ -88,12 +233,29 @@ def parse_capacitance(text: str | None) -> float | None:
     return None
 
 
+def parse_inductance(text: str | None) -> float | None:
+    if not text:
+        return None
+    value = str(text).strip()
+    match = _RE_INDUCTOR.match(value)
+    if match:
+        return float(match.group(1)) * _scale(match.group(2))
+    match = _RE_INDUCTOR_CODE.match(value)
+    if match:
+        return float(f"{match.group(1)}.{match.group(3)}") * _scale(match.group(2))
+    return None
+
+
 def parse_voltage(text: Any) -> float | None:
     if text is None:
         return None
     if isinstance(text, (int, float)):
         return float(text)
-    match = _RE_VOLTAGE.match(str(text).strip())
+    value = str(text).strip()
+    match = _RE_VOLTAGE_RANGE.match(value)
+    if match:
+        return float(match.group(2)) * _scale(match.group(3))
+    match = _RE_VOLTAGE.match(value)
     if match:
         return float(match.group(1)) * _scale(match.group(2))
     return None
@@ -121,6 +283,18 @@ def parse_current(text: Any) -> float | None:
     return None
 
 
+def parse_tolerance(text: Any) -> float | None:
+    """Return tolerance in percent, e.g. ``±10%`` -> 10.0."""
+    if text is None:
+        return None
+    if isinstance(text, (int, float)):
+        return float(text)
+    match = _RE_TOLERANCE.match(str(text).strip())
+    if match:
+        return float(match.group(1))
+    return None
+
+
 def _canonical_key(name: str) -> str:
     return re.sub(r"[\s()（）_\-/]", "", str(name)).lower()
 
@@ -137,6 +311,83 @@ def lookup_prop(props: dict[str, Any], aliases: list[str]) -> tuple[str | None, 
     return None, None
 
 
+def lookup_rating(props: dict[str, Any], aliases: list[RatingAlias]) -> tuple[str | None, Any, str]:
+    """Return (original key, value, limit class) for the first matching alias."""
+    if not props:
+        return None, None, "absolute"
+    canon = {_canonical_key(k): (k, v) for k, v in props.items()}
+    for alias, limit_class in aliases:
+        hit = canon.get(_canonical_key(alias))
+        if hit:
+            return hit[0], hit[1], limit_class
+    return None, None, "absolute"
+
+
+def detect_kind(
+    props: dict[str, Any],
+    value: str,
+    footprint: str = "",
+    designator: str = "",
+) -> str:
+    """Best-effort device kind from value, library attributes and designator.
+
+    The kind selects the rating alias table. Misclassification only changes
+    which attribute names are tried; it never invents a rating.
+    """
+    text = " ".join(
+        str(props.get(key) or "")
+        for key in ("Type", "LCSC Part Name", "DeviceName", "Description", "Value")
+    )
+    ref = (designator or "").upper()
+
+    if parse_resistance(value) is not None:
+        return "resistor"
+    if parse_capacitance(value) is not None:
+        return "capacitor"
+    if parse_inductance(value) is not None:
+        return "inductor"
+
+    if re.search(r"Test-Point|测试点", text, re.I) or ref.startswith("TP"):
+        return "testpoint"
+    if any(k in props for k in ("Drain Source Voltage (Vdss)", "Continuous Drain Current (Id)")):
+        return "mosfet"
+    if re.search(r"N\s*沟道|P\s*沟道|MOSFET|\bMOS\b", text, re.I):
+        return "mosfet"
+    if re.search(r"LED|发光二极管|翠绿|普绿|灯珠|贴片灯|19-\d{3}", text, re.I):
+        return "led"
+    if any(k in props for k in ("Reverse Voltage", "Voltage - DC Reverse (Vr) (Max)")):
+        return "diode"
+    if re.search(r"二极管|Diode|Schottky|肖特基|稳压管|TVS", text, re.I):
+        return "diode"
+    if re.search(r"蜂鸣|Buzzer", text, re.I):
+        return "buzzer"
+    if re.search(r"保险丝|Fuse", text, re.I):
+        return "fuse"
+    if re.search(r"轻触开关|按键|按钮|Switch|Button", text, re.I):
+        return "switch"
+    if re.search(r"Type-C|USB|连接器|Connector|卡座|插座|排针|排母|Header|IPEX|端子", text, re.I):
+        return "connector"
+    if any(k in props for k in ("Voltage - Supply", "Output Current", "Supply Voltage (Max)")):
+        return "module"
+    if ref.startswith(("USB", "CARD", "RF", "J", "CN", "P")):
+        return "connector"
+    if ref.startswith(("U", "IC")):
+        return "ic"
+    if ref.startswith("SW"):
+        return "switch"
+    if ref.startswith(("D", "LED")):
+        return "diode"
+    if ref.startswith(("Q", "T")):
+        return "mosfet"
+    if ref.startswith("L"):
+        return "inductor"
+    if ref.startswith("C"):
+        return "capacitor"
+    if ref.startswith("R"):
+        return "resistor"
+    return "other"
+
+
 @dataclass
 class Component:
     component_id: str
@@ -146,14 +397,20 @@ class Component:
     footprint: str = ""
     manufacturer: str = ""
     supplier_part: str = ""
+    tolerance_pct: float | None = None
+    tolerance_source: str = ""
     voltage_limit_v: float | None = None
     voltage_limit_source: str = ""
+    voltage_limit_class: str = "absolute"
     power_limit_w: float | None = None
     power_limit_source: str = ""
     current_limit_a: float | None = None
     current_limit_source: str = ""
+    current_estimate_a: float | None = None
+    current_estimate_source: str = ""
     resistance_ohm: float | None = None
     capacitance_f: float | None = None
+    inductance_h: float | None = None
     pins: dict[str, str | None] = field(default_factory=dict)
     props: dict[str, Any] = field(default_factory=dict)
     kind: str = "other"
@@ -167,15 +424,21 @@ class Component:
             "footprint": self.footprint,
             "manufacturer": self.manufacturer,
             "supplier_part": self.supplier_part,
+            "tolerance_pct": self.tolerance_pct,
+            "tolerance_source": self.tolerance_source,
             "kind": self.kind,
             "voltage_limit_v": self.voltage_limit_v,
             "voltage_limit_source": self.voltage_limit_source,
+            "voltage_limit_class": self.voltage_limit_class,
             "power_limit_w": self.power_limit_w,
             "power_limit_source": self.power_limit_source,
             "current_limit_a": self.current_limit_a,
             "current_limit_source": self.current_limit_source,
+            "current_estimate_a": self.current_estimate_a,
+            "current_estimate_source": self.current_estimate_source,
             "resistance_ohm": self.resistance_ohm,
             "capacitance_f": self.capacitance_f,
+            "inductance_h": self.inductance_h,
             "pins": self.pins,
         }
 
@@ -184,6 +447,7 @@ def normalize_components(
     raw_components: dict[str, dict[str, Any]],
     bom_rows: list[dict[str, str]],
     part_ratings: dict[str, dict[str, Any]],
+    current_estimates: dict[str, float] | None = None,
 ) -> dict[str, Component]:
     bom_by_designator: dict[str, dict[str, str]] = {}
     for row in bom_rows:
@@ -191,6 +455,7 @@ def normalize_components(
             if designator:
                 bom_by_designator[designator] = row
 
+    estimates = current_estimates or {}
     out: dict[str, Component] = {}
     for cid, raw in raw_components.items():
         props = raw.get("props") or {}
@@ -205,9 +470,17 @@ def normalize_components(
             bom.get("Supplier Part") or props.get("Supplier Part") or ""
         )
 
-        voltage_key, voltage_raw = lookup_prop(props, VOLTAGE_ALIASES)
-        power_key, power_raw = lookup_prop(props, POWER_ALIASES)
-        current_key, current_raw = lookup_prop(props, CURRENT_ALIASES)
+        kind = detect_kind(props, value, footprint, designator)
+        tolerance_key, tolerance_raw = lookup_prop(props, TOLERANCE_ALIASES)
+        voltage_key, voltage_raw, voltage_class = lookup_rating(
+            props, VOLTAGE_ALIASES.get(kind) or VOLTAGE_ALIASES["other"]
+        )
+        power_key, power_raw, _ = lookup_rating(
+            props, POWER_ALIASES.get(kind) or POWER_ALIASES["other"]
+        )
+        current_key, current_raw, _ = lookup_rating(
+            props, CURRENT_ALIASES.get(kind) or CURRENT_ALIASES["other"]
+        )
 
         comp = Component(
             component_id=cid,
@@ -218,12 +491,18 @@ def normalize_components(
             manufacturer=manufacturer,
             supplier_part=supplier_part,
             props=props,
+            kind=kind,
         )
 
+        if tolerance_raw is not None:
+            comp.tolerance_pct = parse_tolerance(tolerance_raw)
+            if comp.tolerance_pct is not None:
+                comp.tolerance_source = f"property {tolerance_key}={tolerance_raw}"
         if voltage_raw is not None:
             comp.voltage_limit_v = parse_voltage(voltage_raw)
             if comp.voltage_limit_v is not None:
                 comp.voltage_limit_source = f"property {voltage_key}={voltage_raw}"
+                comp.voltage_limit_class = voltage_class
         if power_raw is not None:
             comp.power_limit_w = parse_power(power_raw)
             if comp.power_limit_w is not None:
@@ -237,6 +516,7 @@ def normalize_components(
         if comp.voltage_limit_v is None and override.get("voltage_max_v") is not None:
             comp.voltage_limit_v = float(override["voltage_max_v"])
             comp.voltage_limit_source = f"config part_ratings[{supplier_part}]"
+            comp.voltage_limit_class = str(override.get("voltage_class") or "absolute")
         if comp.power_limit_w is None and override.get("power_w") is not None:
             comp.power_limit_w = float(override["power_w"])
             comp.power_limit_source = f"config part_ratings[{supplier_part}]"
@@ -244,12 +524,16 @@ def normalize_components(
             comp.current_limit_a = float(override["current_rating_a"])
             comp.current_limit_source = f"config part_ratings[{supplier_part}]"
 
+        estimated = estimates.get(designator)
+        if estimated is None:
+            estimated = estimates.get(supplier_part)
+        if estimated is not None:
+            comp.current_estimate_a = float(estimated)
+            comp.current_estimate_source = "config current_estimates"
+
         comp.resistance_ohm = parse_resistance(value)
         comp.capacitance_f = parse_capacitance(value)
-        if comp.resistance_ohm is not None:
-            comp.kind = "resistor"
-        elif comp.capacitance_f is not None:
-            comp.kind = "capacitor"
+        comp.inductance_h = parse_inductance(value)
 
         for number, pin in (raw.get("pinInfoMap") or {}).items():
             net = pin.get("net") if isinstance(pin, dict) else None

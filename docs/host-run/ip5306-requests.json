@@ -1,0 +1,17 @@
+{
+  "requests": [
+    {
+      "id": "datasheet:C181692",
+      "type": "datasheet_extraction",
+      "part": "C181692",
+      "prompt": "You are an electronics datasheet extraction tool.\nReturn ONLY a JSON object with these keys:\n  voltage_max_v (number or null), power_w (number or null),\n  current_rating_a (number or null), evidence (short quote), confidence (0-1).\nUse absolute maximum ratings or rated values. If a value is not stated, use null.\nDo not guess. Part: C181692\nDatasheet text:\n---\nIP5306 datasheet excerpt (for MarginSentinel host-mode validation)\nSource: https://atta.szlcsc.com/upload/public/pdf/source/20190627/C384572_9925B3DDC4041BC6108E5AB46A2A0AB1.pdf\nLCSC part: C181692\nVendor: INJOINIC (英集芯)\nExtracted with: pdftotext -layout\nPages kept: 3/10 (section 6 极限参数, section 7 推荐工作条件, section 8 电气特性 excerpt)\n\n6 极限参数\n                参数                           符号                      值                       单位\n        端口输入电压范围                              VIN                 -0.3 ~ 6                    V\n              结温范围                             TJ                 -40 ~ 150                  ℃\n           存储温度范围                             Tstg                -60 ~ 150                  ℃\n       热阻（结温到环境）                              θJA                    50                      ℃/W\n        人体模型（HBM）                            ESD                     4                       KV\n\n*高于绝对最大额定值部分所列数值的应力有可能对器件造成永久性的损害，在任何绝对最大额定值条件下\n暴露的时间过长都有可能影响器件的可靠性和使用寿命\n\n7 推荐工作条件\n\n          参数                       符号               最小值    典型值                最大值            单位\n\n       输入电压                        VIN              4.65     5                5.5             V\n\n       负载电流                         I                0      2.4                               A\n\n     工作环境温度                        TA                0      --                70             ℃\n*超出这些工作条件，器件工作特性不能保证。\n\n8 电气特性\n除特别说明，TA=25℃，L=1.0uH\n                                                                     最小        典型      最大\n       参数                  符号                       测试条件                                          单位\n                                                                      值         值       值\n充电系统\n\n输入电压                        VIN                                      4.65          5   5.5         V\n充电目标电压                    VTRGT                                                4.2                 V\n充电电流                       ICHRG    VIN 输入端电流                                  1.8A                A\n充电开关频率                       fs                                                750                KHz\n\n---",
+      "response_schema": {
+        "voltage_max_v": "number|null",
+        "power_w": "number|null",
+        "current_rating_a": "number|null",
+        "evidence": "string",
+        "confidence": "0-1"
+      }
+    }
+  ]
+}

@@ -3,15 +3,73 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .rules import summarize
+from .rules import UNKNOWN_REASON_LABEL, summarize
+
+UNKNOWN_REMEDIATION = {
+    "missing_voltage_rating": "补充器件耐压属性，或用 host LLM 从手册抽取 voltage_max_v。",
+    "missing_power_rating": "补充额定功率属性或提供手册数据。",
+    "rail_unmapped": "用 `--rail NET=VOLT` 或配置 `rails` 映射网络；`$1Nx` 自动网络名需按原理图确定电压上限。",
+    "insufficient_pins": "检查网表引脚连接；至少需要两个已连接且可解析的引脚。",
+    "missing_resistance": "检查器件 Value 是否为可解析的电阻值。",
+    "current_stress_unavailable": "在配置 `current_estimates` 中按位号提供工作电流，或补充可解析电阻值。",
+}
 
 
 def _escape(text: Any) -> str:
     return str(text if text is not None else "").replace("|", "\\|").replace("\n", " ")
+
+
+def _source_class(source: str) -> str:
+    source = source or "缺失"
+    if source == "缺失" or "未找到" in source:
+        return "缺失"
+    if source.startswith("property "):
+        return "器件属性"
+    if source.startswith("config "):
+        return "规则配置"
+    if source.startswith("llm"):
+        return "LLM 抽取"
+    return source
+
+
+def _diagnostics(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    unknown_reasons: dict[str, dict[str, Any]] = {}
+    source_counts: dict[str, int] = {}
+    limit_class_counts: dict[str, int] = {}
+    unmapped: dict[str, dict[str, Any]] = {}
+    for item in findings:
+        reason = item.get("unknown_reason")
+        if item["severity"] == "unknown" and reason:
+            bucket = unknown_reasons.setdefault(
+                reason,
+                {"label": UNKNOWN_REASON_LABEL.get(reason, reason), "count": 0, "designators": []},
+            )
+            bucket["count"] += 1
+            if item["designator"] not in bucket["designators"]:
+                bucket["designators"].append(item["designator"])
+        source_counts[_source_class(item.get("limit_source", ""))] = (
+            source_counts.get(_source_class(item.get("limit_source", "")), 0) + 1
+        )
+        cls = item.get("limit_class") or "absolute"
+        limit_class_counts[cls] = limit_class_counts.get(cls, 0) + 1
+        for text in (item.get("inputs") or {}).get("unmapped_nets") or []:
+            match = re.search(r"net (\S+)$", str(text))
+            net = match.group(1) if match else str(text)
+            bucket = unmapped.setdefault(net, {"net": net, "count": 0, "designators": []})
+            bucket["count"] += 1
+            if item["designator"] not in bucket["designators"]:
+                bucket["designators"].append(item["designator"])
+    return {
+        "unknown_reasons": unknown_reasons,
+        "limit_source_counts": source_counts,
+        "limit_class_counts": limit_class_counts,
+        "unmapped_nets": dict(sorted(unmapped.items())),
+    }
 
 
 def build_report(
@@ -47,6 +105,7 @@ def build_report(
         "config": cfg,
         "llm": llm_meta,
         "summary": summary,
+        "diagnostics": _diagnostics(findings),
         "components": [comp.to_dict() for comp in components.values()],
         "nets": {name: pins for name, pins in sorted(net_index.items())},
         "findings": findings,
@@ -110,11 +169,86 @@ def render_markdown(report: dict[str, Any]) -> str:
     problems = [f for f in report["findings"] if f["severity"] in ("violation", "critical")]
     unknown = [f for f in report["findings"] if f["severity"] == "unknown"]
     passed = [f for f in report["findings"] if f["severity"] == "pass"]
+    diagnostics = report.get("diagnostics") or {}
+
+    lines += [
+        "## 判定依据",
+        "",
+        "| 规则 | 计算式 | 判定阈值 |",
+        "| --- | --- | --- |",
+        f"| 耐压裕量 | \\|最高引脚电压 − 最低引脚电压\\| / 最大额定电压 | 绝对最大值：临界 {report['config']['severity']['critical_at'] * 100:.0f}%，违规 100%；工作上限：>100% 违规 |",
+        "| 功率裕量 | U² / R / 额定功率（仅电阻） | 临界 80%，违规 100% |",
+        "| 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 80%，违规 100% |",
+        "",
+    ]
+    source_counts = diagnostics.get("limit_source_counts") or {}
+    if source_counts:
+        lines += ["本次限额来源统计：", "", "| 来源 | 数量 |", "| --- | --- |"]
+        for source, count in sorted(source_counts.items(), key=lambda kv: (-kv[1], kv[0])):
+            lines.append(f"| {_escape(source)} | {count} |")
+        lines.append("")
+
+    details = problems + unknown
+    if details:
+        lines += [
+            "非通过项输入明细：",
+            "",
+            "| 位号 | 规则 | 输入 | 限额 | 判定 |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for item in details:
+            verdict = item["severity_label"]
+            if item.get("unknown_reason_label"):
+                verdict += f"（{item['unknown_reason_label']}）"
+            inputs = json.dumps(item.get("inputs") or {}, ensure_ascii=False, sort_keys=True)
+            lines.append(
+                f"| {_escape(item['designator'])} | {_escape(item['rule_label'])} | {_escape(inputs)} | "
+                f"{_escape(item['limit'])} | {_escape(verdict)} |"
+            )
+        lines.append("")
 
     if problems:
         lines += ["## 违规 / 临界项", ""] + _table_rows(problems) + [""]
     else:
         lines += ["## 违规 / 临界项", "", "无。", ""]
+
+    unknown_reasons = diagnostics.get("unknown_reasons") or {}
+    if unknown_reasons:
+        lines += [
+            "## 无法判定原因",
+            "",
+            "| 原因 | 数量 | 涉及位号 | 处理建议 |",
+            "| --- | --- | --- | --- |",
+        ]
+        for reason, bucket in sorted(unknown_reasons.items(), key=lambda kv: (-kv[1]["count"], kv[0])):
+            designators = bucket["designators"]
+            shown = "、".join(designators[:8]) + ("…" if len(designators) > 8 else "")
+            lines.append(
+                f"| {_escape(bucket['label'])} | {bucket['count']} | {_escape(shown)} | "
+                f"{_escape(UNKNOWN_REMEDIATION.get(reason, '人工复核。'))} |"
+            )
+        lines.append("")
+    else:
+        lines += ["## 无法判定原因", "", "无。", ""]
+
+    unmapped = diagnostics.get("unmapped_nets") or {}
+    if unmapped:
+        lines += [
+            "### 未映射网络（含自动网络名）",
+            "",
+            "| 网络 | 出现次数 | 涉及位号 |",
+            "| --- | --- | --- |",
+        ]
+        for net, bucket in unmapped.items():
+            designators = bucket["designators"]
+            shown = "、".join(designators[:8]) + ("…" if len(designators) > 8 else "")
+            lines.append(f"| `{_escape(net)}` | {bucket['count']} | {_escape(shown)} |")
+        lines += [
+            "",
+            "`$1Nx` 是 EDA 自动生成的网络名，无法从名称推断电压。请按原理图确定该节点的电压上限，"
+            "再用 `--rail '$1N17=3.9'` 或配置 `rails` 映射；不要猜测。",
+            "",
+        ]
 
     if unknown:
         lines += ["## 待人工确认", "", "以下项目缺少字段或无法确定施加电压，未静默放过：", ""] + _table_rows(unknown) + [""]
@@ -129,8 +263,10 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines += [
         "## 说明与限制",
         "",
-        "- 网络电压来自 `rails` 显式映射或网络名解析（如 `VCC_5V`）；未映射网络按“无法判定”处理。",
-        "- 功率/电流按 `P = U²/R`、`I = U/R` 估算，仅对可解析阻值的电阻执行。",
+        "- 网络电压来自 `rails` 显式映射、`--rail` 或网络名解析（如 `VCC_5V`、`+3.9V`）；未映射网络按“无法判定”处理。",
+        "- 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Overload Voltage (Max)`、MOSFET `Vdss`、电感 `Rated Current` 等）。",
+        "- 绝对最大值按 80% 降额；`Voltage - Supply` 等工作上限只检查是否超出 100%，避免把 3.3V 供电的 3.6V 上限误报为临界。",
+        "- 功率按 `P = U²/R` 估算，仅对可解析阻值的电阻执行；电流按 `I = U/R` 或 `current_estimates` 估算。",
         "- 网表/BOM 由 lceda-pro headless 导出；导出仅对已打开并激活的页面有效。",
         "- 本报告是规则计算结果，不替代器件手册与工程评审；待确认项必须人工复核。",
         "",

@@ -88,6 +88,7 @@ bash scripts/run_all.sh
 | `--rewrite-suggestions` | 允许适配器改写非通过项的整改建议 |
 | `--llm-requests-out` | host 模式：写出待宿主模型处理的请求 JSON |
 | `--llm-responses` | host 模式：读取宿主模型返回的响应 JSON |
+| `--rail NET=VOLT` | 显式映射网络电压，可重复；支持 `$1N17=3.9` 这类自动网络名 |
 | `--fail-on violation\|critical\|unknown` | CI 退出码策略，默认 `never` |
 | `--eda-user` / `--display` | 启动 lceda-pro 的 OS 用户与 X display，默认 `user` / `:1` |
 
@@ -100,13 +101,15 @@ bash scripts/run_all.sh
    - 调用 `sch_ManufactureData` 导出 `JLCEDA` JSON 网表（`.enet`）和 CSV BOM；
    - 未激活的页面拿不到有效网表/BOM，因此必须先激活文档。
 3. 解析 `.enet` 的 `components[].props` 与 `pinInfoMap`，解析 BOM（UTF-16LE、Tab 分隔），按位号合并。
-4. 归一化器件属性，兼容不同器件库的字段别名：
-   - 耐压：`Voltage-Supply(Max)`、`Voltage Rating`、`Rated Voltage` 等；
-   - 功率：`Power(Watts)`、`Power Rating` 等；
-   - 电流：`Current Rating` 等；
+4. 归一化器件属性，按器件类型使用不同别名表：
+   - 电容/电阻/电感：`Voltage Rating`、`Overload Voltage (Max)`、`Voltage-Supply(Max)`；
+   - MOSFET/二极管/LED：`Drain Source Voltage (Vdss)`、`Reverse Voltage`、`Voltage - DC Reverse (Vr) (Max)`；
+   - IC/模组：`Absolute Maximum Voltage`、`Supply Voltage (Max)`、`Voltage - Supply`；
+   - 连接器/开关/保险丝/蜂鸣器：`Voltage Rating`、`Contact Current`、`Current Rating-Power` 等；
+   - 支持 `4.65～5.5V`、`-0.3 ~ 6 V` 等区间写法，并区分绝对最大值与推荐工作上限；
    - 供应商料号：`Supplier Part` / `LCSC Part`。
-5. 解析网络电压：`rails` 显式映射 → GND 别名 → 网络名模式（`VCC_5V`、`3V3`、`VIN_40V` 等）。
-6. 执行规则并生成报告。`待人工确认` 项会带上缺失原因（缺少额定值 / 网络未映射 / 引脚不足）。
+5. 解析网络电压：`rails` 显式映射（含 `--rail`）→ GND 别名 → 网络名模式（`VCC_5V`、`3V3`、`VIN_40V` 等）。
+6. 执行规则并生成报告。`待人工确认` 项会带上结构化原因（缺少额定值 / 网络未映射 / 引脚不足 / 电流无法推算），报告单列「无法判定原因」。
 
 ## 规则
 
@@ -116,7 +119,9 @@ bash scripts/run_all.sh
 | --- | --- | --- | --- |
 | 耐压 | 器件引脚间最大电压差 / 最大额定电压 | 有耐压属性的器件 | 缺少耐压属性、存在未映射/未连接网络、已知引脚少于 2 个 |
 | 功率 | `P = U² / R` 与额定功率之比 | 可解析阻值的电阻 | 缺少功率/阻值、施加电压未知 |
-| 电流 | `I = U / R` 与额定电流之比 | **仅当器件存在额定电流时**才检查 | 有额定电流但电压/阻值未知 |
+| 电流 | `I = U / R`，或配置 `current_estimates` 估计；与额定电流之比 | **仅当器件存在额定电流时**才检查 | 有额定电流但电压/阻值未知且无电流估计 |
+
+限值分两类：`absolute`（绝对最大值，按 80% 临界 / 100% 违规降额）和 `operating`（推荐工作上限，只在 >100% 时判违规，不套用 80% 降额）。连接器、开关、IC 的 `Voltage - Supply` 等按 `operating` 处理。
 
 严重度：
 
@@ -168,7 +173,7 @@ JSON 关键字段：
 }
 ```
 
-Markdown 报告固定包含：结论、违规/临界项、待人工确认、通过项、说明与限制。待确认项会逐条列出原因，不会混入通过项。
+Markdown 报告固定包含：结论、**判定依据**（限值来源统计、限值类型、非通过项输入明细）、违规/临界项、待人工确认、通过项、**无法判定原因**（按原因分组，含 `$1Nx` 自动网络映射指引）、说明与限制。待确认项会逐条列出原因，不会混入通过项。
 
 ## 三个真实验证工程
 
@@ -191,6 +196,23 @@ violation  fail  total=5 violation=1 critical=1 unknown=2 pass=1
 `violation` 中的 R3 第二个引脚经导线形成一个自动命名网络 `$1N5`。由于没有配置该网络电压，耐压与功率两项都进入「待人工确认」，依据中明确写出 `pin 2 net $1N5 未配置 rail 电压`。
 
 当前三个工程中的库器件没有额定电流属性，因此端到端报告没有电流检查项；电流规则由 `tests/test_rules.py` 用显式额定电流的合成器件验证。
+
+## 真实公开工程验证（EDA-Pager）
+
+除自建案例外，已对一个公开的立创 EDA 工程完成真实审查：
+
+- 来源：[EDA-Pager寻呼机](https://oshwhub.com/course-examples/eda-pager)（OSHWHub，GPL 3.0，`allow_reprint=false`）。原始附件匿名下载，无需登录。
+- 原始工程是 `.epro2`，通过官方编辑器 API `importProjectByProjectFile` 转为 `.eprj3`；转换脚本为 `scripts/import_project.js`，一键复现为 `scripts/fetch_real_case.sh`。
+- 因平台禁止转载，仓库不提交上游原理图/PCB 源文件，只保留报告、配置和来源说明；下载与转换产物已被 `.gitignore` 排除。
+- 工程规模：64 个元件、50 个网络、244 个已连接引脚、1 个原理图页；审查耗时约 10–11 s（含 headless 打开和导出）。
+
+| 运行 | 配置 | 总项 | 违规 | 临界 | 通过 | 待确认 |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 12 | 83 |
+| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 0 | 68 | 27 |
+| C | B + 宿主提取 IP5306 手册 | 95 | 0 | 1 | 68 | 26 |
+
+B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，消除了 69 个「网络未映射」待确认项；C 中 IP5306 的 5 V / 6 V = 83.3% 被判为临界。完整来源、下载/转换步骤、工程规模和问题清单见 [`docs/REAL_CASE.md`](docs/REAL_CASE.md)，报告在 `real-cases/eda-pager/reports/`。
 
 ## LLM 适配器（厂商中立）
 
@@ -227,6 +249,15 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
   --rewrite-suggestions
 ```
 
+### 真实宿主运行记录（IP5306）
+
+已用真实公开手册完成一次 host 模式闭环，而不是只跑合成 fixture：
+
+- 下载立创商城公开的 IP5306 手册 PDF（10 页），用 `pdftotext -layout` 提取，截取第 6/7/8 节为 `fixtures/datasheets/C181692.txt`。
+- CLI 生成 `datasheet:C181692` 请求；宿主读取后返回 `voltage_max_v = 6.0`（第 6 节绝对最大值），`power_w` / `current_rating_a` 返回 `null`，并附中文证据。
+- 应用后 U6 由「缺耐压」待确认变为临界（5/6 = 83.3%），报告 `limit_source` 为 `llm extraction`。B → C 的待确认数从 27 降到 26，未新增误报。
+- 未调用任何外部模型 API。命令、请求/响应 JSON、哈希和前后计数见 [`docs/HOST_RUN.md`](docs/HOST_RUN.md)。
+
 `fixture` 模式用于离线测试：样本文件明确标注 `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`，报告中的 `llm.mode` 为 `fixture`，不会伪装成真实模型输出。详细调用约定见 [`SKILL.md`](SKILL.md)。
 
 ### openai 兼容模式
@@ -248,7 +279,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**71 passed**。端到端测试在缺少 `lceda-pro` 或 Xvfb 时自动 skip，不会伪造通过。
+本机实测：**91 passed**（含 3 个自建工程的端到端审查；真实公开工程与宿主模式为人工/脚本验证，不纳入默认 pytest，以免依赖网络和大文件）。端到端测试在缺少 `lceda-pro` 或 Xvfb 时自动 skip，不会伪造通过。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -259,7 +290,9 @@ oshw-margin-agent/
 ├── README.md
 ├── SKILL.md                     # Agent 宿主调用说明、提示词、错误处理
 ├── pyproject.toml
-├── configs/default.json         # 规则配置
+├── configs/
+│   ├── default.json             # 默认规则配置
+│   └── eda-pager.json           # 真实工程 rail 映射（含 $1Nx）
 ├── margin_sentinel/
 │   ├── cli.py                   # margin-sentinel scan / doctor
 │   ├── eda.py                   # lceda-pro CLI 封装、工程复制
@@ -274,11 +307,18 @@ oshw-margin-agent/
 │   ├── normal/                  # 真实 .eprj3 + case.json
 │   ├── marginal/
 │   └── violation/
-├── fixtures/                    # 离线 LLM 样本（明确标注为 fixture）
+├── fixtures/                    # 离线 LLM 样本与手册摘录
+├── real-cases/eda-pager/        # 真实公开工程（源文件不入库）与报告
+├── docs/
+│   ├── REAL_CASE.md             # 真实工程来源、规模、结论与修复记录
+│   ├── HOST_RUN.md              # 宿主 LLM 模式真实运行存档
+│   └── ACCEPTANCE.md            # 验收对照
 ├── reports/                     # 三个案例的参考输出
 ├── scripts/
 │   ├── build_case.js            # 通过编辑器 API 创建案例
 │   ├── build_cases.py           # 批量创建三个工程
+│   ├── import_project.js        # .epro2/.eprj2 官方导入为 .eprj3
+│   ├── fetch_real_case.sh       # 下载并转换真实公开工程
 │   ├── run_cases.sh             # 重新生成参考报告
 │   └── run_all.sh               # 一键测试
 └── tests/                       # 单元 + 端到端
@@ -288,7 +328,7 @@ oshw-margin-agent/
 
 1. **导出依赖“已打开并激活”的文档。** 未激活页面的网表/BOM 为空；`export.js` 已逐页 `openDocument` 并等待一致性，但跳过页仍会在 `warnings` 中列出。报告只代表成功导出的页面。
 2. **T 型连接需要 junction。** 自动生成的导线如果只是端点相交而未放置 junction，电气连接可能不符合预期。`scripts/build_case.js` 生成的工程虽已用导出的网表验证网络名，但版图/布线仍需在 GUI 中目视复核。
-3. **自动网络名不会自动有电压。** 如 `$1N5`、`NetC1_2` 这类网络必须写入 `rails` 映射，否则相关检查为「待确认」。
+3. **自动网络名不会自动有电压。** 如 `$1N5`、`$1N17` 这类网络必须写入 `rails` 或通过 `--rail` 映射，否则相关检查为「待确认」。映射值来自人工/配置，工具不会从原理图拓扑自动推断电源轨。
 4. **headless 的硬性条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。
 5. **BOM 编码。** 编辑器落盘的 CSV 是 UTF-16LE 带 BOM、Tab 分隔；本工具能解析，但 Excel/其他脚本直接按 UTF-8 读会乱码。
 6. **网表类型。** 实测 `JLCEDA`（JSON）、`Protel2`、`PADS` 可导出；`EASYEDA`、`ALLEGRO`、`JLCEDA_PRO` 返回 `null`。
@@ -296,4 +336,7 @@ oshw-margin-agent/
 8. **额定值来自器件库/配置，可能缺失或过时。** 工具不会猜；缺失即「待确认」。使用 `part_ratings` 或手册抽取时必须能给出出处。
 9. **手册抽取依赖可复制文本。** 扫描版 PDF 需要 OCR；`pdftotext` 失败会作为警告，不会伪造抽取结果。
 10. **案例是自动生成的测试电路。** 已通过导出的网表验证连接关系，但没有做人工原理图审美/布线评审；它们用于验证审查流水线，不代表可直接投产的设计。
-11. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
+11. **真实工程只覆盖 1 个公开项目。** EDA-Pager 的库属性、网络命名和电源拓扑不代表所有工程；宿主运行后仍有 26 个待确认项，主要缺耐压属性或可推算电流。更多工程需要继续补充验证。
+12. **`.epro2` 依赖编辑器 API 转换。** 旧格式不能直接 `open`，必须通过 `importProjectByProjectFile` 转为 `.eprj3`；该 API 的可用性随编辑器版本变化。
+13. **宿主模式只校验结构，不校验证据。** CLI 接受宿主返回的数值，但无法证明该数值确实来自所附手册；`confidence` 不参与判定。宿主必须保留可复核的原文证据。
+14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。

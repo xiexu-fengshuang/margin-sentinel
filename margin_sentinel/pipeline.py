@@ -60,6 +60,7 @@ def scan_project(
     keep_work: bool = False,
     report_name: str | None = None,
     rewrite_suggestions: bool = False,
+    rail_overrides: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     project = project.resolve()
     if not project.is_dir() or project.suffix != ".eprj3":
@@ -70,6 +71,10 @@ def scan_project(
         candidate = repo_root / "configs" / "default.json"
         config_path = candidate if candidate.exists() else None
     cfg = load_config(config_path)
+    if rail_overrides:
+        rails = dict(cfg.get("rails") or {})
+        rails.update({str(k): float(v) for k, v in rail_overrides.items()})
+        cfg["rails"] = rails
     fixtures_root = repo_root
 
     eda = EdaClient(user=eda_user, display=display)
@@ -105,6 +110,7 @@ def scan_project(
             merged["components"],
             bom_rows,
             cfg.get("part_ratings") or {},
+            cfg.get("current_estimates") or {},
         )
         nets = net_index(merged["components"])
 

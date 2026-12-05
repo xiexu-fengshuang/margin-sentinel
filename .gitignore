@@ -6,3 +6,7 @@ build/
 dist/
 reports/llm-requests.json
 reports/llm-responses.json
+real-cases/downloads/
+real-cases/*/*.eprj3/
+docs/host-run/*.pdf
+docs/host-run/*_datasheet.txt

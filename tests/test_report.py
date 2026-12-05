@@ -51,8 +51,11 @@ def _report():
 def test_markdown_has_required_sections_and_honest_unknowns():
     report = _report()
     markdown = render_markdown(report)
+    assert "## 判定依据" in markdown
     assert "## 结论" in markdown
     assert "## 违规 / 临界项" in markdown
+    assert "## 无法判定原因" in markdown
+    assert "### 未映射网络" in markdown
     assert "## 待人工确认" in markdown
     assert "## 通过项" in markdown
     assert "## 说明与限制" in markdown
@@ -61,7 +64,14 @@ def test_markdown_has_required_sections_and_honest_unknowns():
     assert "未静默放过" in markdown
     assert "R3" in markdown
     assert "待确认" in markdown
+    assert "$1N5" in markdown
     assert "不替代器件手册" in markdown
+
+    diagnostics = report["diagnostics"]
+    assert diagnostics["unknown_reasons"]["rail_unmapped"]["designators"] == ["R3"]
+    assert diagnostics["unknown_reasons"]["missing_power_rating"]["designators"] == ["R3"]
+    assert diagnostics["unmapped_nets"]["$1N5"]["count"] == 2
+    assert diagnostics["limit_source_counts"]["器件属性"] >= 1
 
 
 def test_json_roundtrip_keeps_findings_and_sources(tmp_path):
@@ -74,3 +84,7 @@ def test_json_roundtrip_keeps_findings_and_sources(tmp_path):
     assert loaded["summary"]["by_severity"]["unknown"] == 2
     assert loaded["findings"][0]["severity"] == "violation"
     assert loaded["components"][0]["pins"] == {"1": "GND", "2": "VIN_48V"}
+    unknown = [f for f in loaded["findings"] if f["severity"] == "unknown"]
+    assert all(f.get("unknown_reason") for f in unknown)
+    assert any(f["inputs"].get("unmapped_nets") for f in unknown)
+    assert loaded["diagnostics"]["unknown_reasons"]
