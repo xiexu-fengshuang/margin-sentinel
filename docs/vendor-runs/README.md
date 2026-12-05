@@ -2,7 +2,7 @@
 
 本目录保存 `scripts/verify_vendor.py` 生成的真实厂商 API 运行记录，每个厂商每次运行一个 JSON 文件。
 
-**当前状态：尚无真实厂商运行记录。** 四个适配器已实现并通过本地 mock HTTP 测试，但本机没有厂商 API Key；`fixture` 与 `host` 运行不计入赛事厂商验证。请不要把 mock、fixture 或手工填写的 JSON 放入本目录冒充真实记录。
+**当前状态：已有 1 条真实厂商运行记录（DeepSeek `deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`，`ok=true`）。** 其余三家适配器已实现并通过本地 mock HTTP 测试，真实 API 运行待 Key；`fixture` 与 `host` 运行不计入赛事厂商验证。请不要把 mock、fixture 或手工填写的 JSON 放入本目录冒充真实记录。
 
 ## 生成一条记录
 

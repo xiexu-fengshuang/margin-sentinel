@@ -344,7 +344,9 @@ export ANTHROPIC_API_KEY='...'
 python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20250929
 ```
 
-脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。当前适配器均已实现并通过本地 mock HTTP 测试，但**真实厂商 API 调用待用户提供 Key**；`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
+脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。
+
+**真实厂商运行（2026-12-05）**：DeepSeek `deepseek-chat` 通过，`voltage_max_v = 6.0`，耗时 1332.4 ms，记录 [`docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)。本次 `current_rating_a` 返回 2.4 A，来自推荐工作条件的典型负载电流而非绝对最大值；`ok` 只校验电压与证据，该字段在流水线中使用时仍需人工复核。其余三家适配器已通过本地 mock HTTP 测试，真实 API 调用待 Key；`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
 
 > **数据外发提示**：`openai` / `deepseek` / `anthropic` / `google` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到对应厂商端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture` / `host` 模式不会访问外部 API。
 
@@ -364,7 +366,7 @@ python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20
 | 真实、连续的 Commit / PR 记录 | `git log`；提交时保留开发过程，不做一次性导入 |
 | 至少 3 个可运行测试案例、安装步骤、命令、预期结果 | `cases/normal`、`cases/marginal`、`cases/violation`，命令与预期见上文；另有 `examples/offline` 离线案例 |
 | 真实输入、操作过程、可核验输出、异常处理、功能与限制 | `demo/SCRIPT.md` 分镜、[`demo/README.md`](demo/README.md) 录制说明、本文件「已知限制」 |
-| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`docs/vendor-runs/`（真实运行待 Key） |
+| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`docs/vendor-runs/`（DeepSeek `deepseek-chat` 已实测；其余厂商待 Key） |
 | 统一话题 | 本 README 顶部与视频文案模板 |
 
 完整提交清单和逐项状态见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md) 与 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。赛事页面：<https://oshwhub.com/activities/ai-hardware-tool-ecosystem>。
@@ -451,7 +453,7 @@ margin-sentinel/
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
 17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 140 passed + 4 skipped；本机完整环境为 144 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
-19. **厂商 API 适配器尚未做真实联网验证。** 已用本地 mock HTTP 覆盖四家厂商的请求格式、鉴权和错误处理，但真实调用需要用户自己的 API Key；在产生 `docs/vendor-runs/` 记录前，赛事“厂商验证”项只能算未完成。`host` 模式不算厂商 API 验证。
+19. **仅 DeepSeek 完成真实联网验证。** 2026-12-05 用 `deepseek-chat` 对 IP5306 手册摘录运行 `verify_vendor.py`，`voltage_max_v=6.0`、`ok=true`；本次 `current_rating_a` 返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核。OpenAI / Anthropic / Google 仍只有本地 mock，真实 API 待 Key；`host` 模式不算厂商 API 验证。
 20. **统一话题以活动页为准。** 活动页当前写的是 `#嘉立创EDA AI生态热身赛`，而灵感库文章底部出现更长的话题写法；提交前请以活动页/主办方通知为准，并同时保留在 README 和视频文案中。
 
 ## License

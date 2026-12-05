@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-05T08:30:42+00:00",
+  "ok": true,
+  "vendor": "deepseek",
+  "model": "deepseek-chat",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "command": "python3 scripts/verify_vendor.py --vendor deepseek --model deepseek-chat",
+  "datasheet": "fixtures/datasheets/C181692.txt",
+  "datasheet_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+  "part": "C181692",
+  "request_id": "datasheet:C181692",
+  "latency_ms": 1332.4,
+  "expected": {
+    "voltage_max_v": 6.0,
+    "tolerance_v": 0.01
+  },
+  "checks": {
+    "voltage_max_v_matches": true,
+    "has_evidence": true
+  },
+  "extraction": {
+    "values": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4
+    },
+    "source": "llm-deepseek",
+    "evidence": "端口输入电压范围 VIN -0.3 ~ 6 V; 负载电流 I 0 2.4 A",
+    "confidence": 0.9,
+    "raw": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4,
+      "evidence": "端口输入电压范围 VIN -0.3 ~ 6 V; 负载电流 I 0 2.4 A",
+      "confidence": 0.9
+    }
+  },
+  "suggestion": {
+    "text": "R1实测功耗2.304W，远超100mW额定值，请更换额定功率更大的电阻。",
+    "source": "llm-deepseek"
+  },
+  "error": null,
+  "notes": "API key values are never written. Gemini's key query parameter is excluded from endpoint."
+}

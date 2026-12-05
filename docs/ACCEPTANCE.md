@@ -3,7 +3,7 @@
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。全部 144 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。真实厂商 API 运行待用户 Key。
+- 结论：**通过（带已知限制）**。全部 144 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；DeepSeek `deepseek-chat` 完成真实 API 运行（`ok=true`，`voltage_max_v=6.0`）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。OpenAI / Anthropic / Google 真实 API 运行待 Key。
 
 ## 1. 功能验收
 
@@ -50,11 +50,12 @@
 | A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.4.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
 | A39 | 离线网表审查 | `scan --netlist --bom` 直接读取 `.enet`/BOM，不依赖 lceda-pro；报告标记 `offline (no lceda-pro)` | `examples/offline/`；`tests/test_offline.py`；实测 `verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3` | 通过 |
 | A40 | 四家厂商适配器 | OpenAI 兼容、DeepSeek、Anthropic Messages、Gemini generateContent；密钥仅从环境变量读取 | `tests/test_vendors.py` 本地 mock 服务器验证路径、鉴权头、请求体、错误处理 | 通过（mock） |
-| A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；`docs/VENDOR_RUN.md` | 已实现，真实 API 待 Key |
+| A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；DeepSeek `deepseek-chat` 实跑 `ok=true`；`docs/VENDOR_RUN.md` | 通过（DeepSeek 实跑，其余厂商 mock） |
 | A42 | 配置校验 | 缺失/非法 JSON/OSError 给出明确错误；阈值有限且 critical≤violation；rail 可 0/负但仍须有限；正则与额定值校验 | `tests/test_config.py`、`tests/test_cli.py` | 通过 |
 | A43 | 报告可移植与限值类型 | 参考报告使用相对工程路径；Markdown 阈值动态读取配置；新增限值类型统计；LLM 头部仅在实际启用时显示厂商/模型 | `reports/*.md`、`tests/test_report.py` | 通过 |
 | A44 | 赛事材料 | README 顶部统一话题、中文 README、验收表、提交清单、逐项对照、视频文案模板 | `README.md`、`docs/SUBMISSION.md`、`docs/EVENT_COMPLIANCE.md`、`demo/README.md` | 通过 |
-| A45 | 厂商运行记录目录 | `docs/vendor-runs/README.md` 说明记录格式与“尚无真实运行”状态，避免把 mock/fixture 当实测 | `docs/vendor-runs/` | 通过 |
+| A45 | 厂商运行记录目录 | `docs/vendor-runs/README.md` 说明记录格式与当前状态，避免把 mock/fixture 当实测 | `docs/vendor-runs/` | 通过 |
+| A46 | DeepSeek 真实厂商运行 | `verify_vendor.py --vendor deepseek --model deepseek-chat` 对 IP5306 手册抽取 6.0 V，`ok=true`，耗时 1332.4 ms | `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json` | 通过（真实 API） |
 
 ## 2. 三个案例的实际结果
 
@@ -127,7 +128,7 @@ $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
 3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核；真实工程中 `$1Nx` 的电压来自人工按原理图配置。
 4. 没有做热、浪涌、EMC、寿命、降额曲线等检查；规则范围见 README。
 5. 器件库额定值可能缺失或过时；`part_ratings` 与 LLM 抽取都需要可追溯出处。
-6. 四家厂商适配器（OpenAI/DeepSeek/Anthropic/Google）未在真实付费端点上运行（环境中无 Key）；请求构造、鉴权、错误处理与缺密钥由本地 mock HTTP 测试覆盖。真实厂商记录待用户 Key。
+6. 四家厂商适配器中仅 DeepSeek 完成真实 API 运行（`deepseek-chat`，2026-12-05，`ok=true`）；OpenAI / Anthropic / Google 仍只有 mock HTTP 覆盖，真实记录待 Key。DeepSeek 本次 `current_rating_a` 返回 2.4 A（典型负载电流），说明模型对额定值语义仍有偏差，需人工复核。
 7. 宿主模式只用 1 个真实器件（IP5306）验证，`pdftotext` 只处理过这一份可复制文本 PDF；未做多器件抽取准确率评估，扫描版 PDF 需要 OCR。
 8. host 模式只校验 JSON 结构与类型，不校验证据语义；`confidence` 不参与判定，结果仍须工程师复核。
 9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。

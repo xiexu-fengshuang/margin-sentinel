@@ -19,7 +19,7 @@
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
 | 单元 + 端到端 + 离线测试 | 完成 | 本机 `144 passed`；无 EDA 环境 `140 passed, 4 skipped` |
-| GitHub Actions（非 e2e + 离线示例） | 已生效 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；待本次提交后复核新 run |
+| GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run `47498031733` success，含离线示例步骤 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.4.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
 | 分镜 / 旁白 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
@@ -30,13 +30,13 @@
 
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
-| 真实厂商 API 运行 | 待办（需要 Key） | 四家适配器已实现并通过 mock 测试；选择至少一家，设置对应环境变量后运行 `python3 scripts/verify_vendor.py --vendor <vendor> --model <精确版本>`，把生成的 JSON 提交到 `docs/vendor-runs/` |
+| 真实厂商 API 运行 | 已完成（DeepSeek） | 2026-12-05 `deepseek-chat` 对 IP5306 手册摘录 `ok=true`，`voltage_max_v=6.0`，记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`；其他厂商可继续用同一脚本补充 |
 | 视频上传到指定平台 | 待办 | 视频文件已在 `demo/`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
 | LICENSE | 完成 | MIT，`LICENSE`，Copyright (c) 2026 xiexu-fengshuang |
 | 第二个真实工程 | 可选 | 当前只验证 1 个公开工程；增加工程能提升泛化证据，但不是流程阻塞 |
-| 多家模型厂商实测 | 部分完成 | 适配器与 mock 测试覆盖四家；真实联网调用待 Key，当前不应宣称“多厂商已实测通过” |
+| 多家模型厂商实测 | 部分完成 | DeepSeek 已完成真实运行；OpenAI / Anthropic / Google 适配器与 mock 就绪，真实联网调用待 Key，当前不应宣称“多厂商已实测通过” |
 
 ## 3. 提交时的表述边界
 
@@ -52,7 +52,7 @@
 
 - “自动完成硬件设计签核”“保证设计安全”“零漏报”；
 - “已支持所有 EDA / 所有器件”；
-- “多家大模型均已实测通过”（当前仅有适配器 + mock 测试，真实厂商调用待 Key）。
+- “多家大模型均已实测通过”（当前仅 DeepSeek 一家完成真实运行，OpenAI / Anthropic / Google 仍为适配器 + mock）；
 
 ## 4. 演示视频发布文案
 

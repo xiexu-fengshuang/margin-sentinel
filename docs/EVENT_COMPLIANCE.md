@@ -19,8 +19,8 @@
 | 7 | 项目演示视频，真实输入/操作/可核验输出/异常处理/功能与限制 | 已完成录制，待上传 | `demo/margin-sentinel-demo.mp4`；分镜与复现见 `demo/SCRIPT.md`、`demo/README.md` |
 | 8 | README.md 完整保留统一参赛话题 | 完成 | 顶部 `#嘉立创EDA AI生态热身赛` |
 | 9 | 视频发布话题或简介完整保留统一参赛话题 | 待上传时确认 | `docs/SUBMISSION.md` 第 4 节提供标题/简介模板 |
-| 10 | 至少验证一家模型厂商，注明模型名称及版本、测试样例、预期结果、运行命令 | 部分完成 | 适配器与验证脚本已完成；`docs/VENDOR_RUN.md` 给出命令和真实手册样例；真实 API 运行待用户 Key，记录将写入 `docs/vendor-runs/` |
-| 11 | 同一作品版本、同一组样例验证多家厂商可获兼容性加分 | 待用户 Key | `scripts/verify_vendor.py` 支持 OpenAI/DeepSeek/Anthropic/Google，同一 `C181692` 样例、同一预期 6.0 V |
+| 10 | 至少验证一家模型厂商，注明模型名称及版本、测试样例、预期结果、运行命令 | 完成（DeepSeek） | 2026-12-05 用 `deepseek-chat` 对 `fixtures/datasheets/C181692.txt` 运行 `python3 scripts/verify_vendor.py --vendor deepseek --model deepseek-chat`；`ok=true`、`voltage_max_v=6.0`、耗时 1332.4 ms；记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json` |
+| 11 | 同一作品版本、同一组样例验证多家厂商可获兼容性加分 | 部分完成（可继续加分） | DeepSeek 已实测；OpenAI / Anthropic / Google 适配器与 mock 已就绪，待 Key 后可用同一 `C181692` 样例、同一预期 6.0 V 继续验证 |
 | 12 | 作品须为赛事期间新立项，不接受赛前成品 | 需用户确认 | 仓库首个提交为 2026-12-05；请提交方确认立项时间与原创性 |
 | 13 | 报名信息、参赛者身份、提交表单 | 待用户完成 | 工具不代填账号、实名或表单 |
 
@@ -34,7 +34,7 @@
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 7 种 LLM 模式、离线网表模式、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
 | 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`examples/offline`；测试 144 passed |
-| 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
+| 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；DeepSeek `deepseek-chat` 真实运行 `ok=true`（`voltage_max_v=6.0`，2026-12-05，记录 `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`）；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；README 20 条限制；公开工程报告脱敏；不宣称替代签核 |
 
 ## 3. 模型厂商验证状态
@@ -42,7 +42,7 @@
 | 厂商 | 适配器 | 本地 mock 测试 | 真实 API 运行 |
 | --- | --- | --- | --- |
 | OpenAI 兼容 | 完成 | 通过 | 待 Key |
-| DeepSeek | 完成 | 通过 | 待 Key |
+| DeepSeek | 完成 | 通过 | **已完成**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
 | Anthropic | 完成 | 通过 | 待 Key |
 | Google Gemini | 完成 | 通过 | 待 Key |
 | 宿主 Agent（host） | 完成 | 通过 | 已完成 IP5306 手册闭环；按赛事口径不计厂商 |
@@ -63,7 +63,7 @@
 - [ ] `bash scripts/run_cases.sh` 三个案例结论与 README 一致
 - [ ] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [ ] `margin-sentinel --version` 为 `0.4.0`
-- [ ] 至少一条真实厂商记录位于 `docs/vendor-runs/`，且 `ok=true`
+- [x] 至少一条真实厂商记录位于 `docs/vendor-runs/`，且 `ok=true`（DeepSeek `deepseek-chat`，2026-12-05）
 - [ ] 视频标题或简介包含完整统一话题
 - [ ] 视频在评审期间可公开查看
 - [ ] 提交表单中的仓库 URL、视频 URL、项目简介与实际材料一致
