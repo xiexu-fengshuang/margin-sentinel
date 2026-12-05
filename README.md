@@ -359,7 +359,7 @@ python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20
 
 脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。
 
-**真实厂商运行（2026-12-05）**：已有 3 条 `ok=true` 记录。DeepSeek `deepseek-chat` 直连通过，`voltage_max_v = 6.0`，耗时 1332.4 ms，记录 [`docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转通过，耗时 6618.0 ms，记录 [`docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)；Google Gemini `gemini-3.1-pro` 经同一中转通过，耗时 18901.1 ms，记录 [`docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)。三条记录的 `current_rating_a` 均返回 2.4 A，来自推荐工作条件的典型负载电流而非绝对最大值；`ok` 只校验电压与证据，该字段在流水线中使用时仍需人工复核。OpenAI 兼容适配器已通过本地 mock HTTP 测试，真实 API 调用待 Key；`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
+**真实厂商运行（2026-12-05）**：`docs/vendor-runs/` 已有 6 条 `ok=true` 记录，按接入方式分两类。厂商模式 3 条：DeepSeek `deepseek-chat` 直连通过，`voltage_max_v = 6.0`，耗时 1332.4 ms，记录 [`docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转通过，耗时 6618.0 ms，记录 [`docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)；Google Gemini `gemini-3.1-pro` 经同一中转通过，耗时 18901.1 ms，记录 [`docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)。OpenAI 兼容入口 3 条：`--vendor openai` 经 `https://eazydata.org/v1` 分别调用模型 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱），均 `ok=true`，耗时 22886.2 / 17574.2 / 17946.5 ms，记录 [`openai-grok-4.7-...`](docs/vendor-runs/openai-grok-4.7-20261205T114245Z.json)、[`openai-gpt-5.6-terra-...`](docs/vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json)、[`openai-glm-5-...`](docs/vendor-runs/openai-glm-5-20261205T114321Z.json)。这 3 条记录的 `vendor` 字段为 `openai`，证明 OpenAI 兼容适配器与该中转入口可用，不等同于 xAI/智谱原生协议验证。六条记录的 `current_rating_a` 均返回 2.4 A，来自推荐工作条件的典型负载电流而非绝对最大值；`ok` 只校验电压与证据，该字段在流水线中使用时仍需人工复核。`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
 
 > **数据外发提示**：`openai` / `deepseek` / `anthropic` / `google` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到对应厂商端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture` / `host` 模式不会访问外部 API。
 
@@ -379,7 +379,7 @@ python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20
 | 真实、连续的 Commit / PR 记录 | `git log`；提交时保留开发过程，不做一次性导入 |
 | 至少 3 个可运行测试案例、安装步骤、命令、预期结果 | `cases/normal`、`cases/marginal`、`cases/violation`，命令与预期见上文；另有 `examples/offline` 离线案例 |
 | 真实输入、操作过程、可核验输出、异常处理、功能与限制 | `demo/SCRIPT.md` 分镜、[`demo/README.md`](demo/README.md) 录制说明、本文件「已知限制」 |
-| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`docs/vendor-runs/`（3 条 `ok=true` 记录：DeepSeek 直连；Anthropic `claude-sonnet-4.5`、Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转） |
+| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`docs/vendor-runs/`（6 条 `ok=true` 记录：厂商模式 DeepSeek 直连、Anthropic `claude-sonnet-4.5`、Gemini `gemini-3.1-pro`；另 3 条经 `eazydata.org` OpenAI 兼容入口，`vendor` 为 `openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`） |
 | 统一话题 | 本 README 顶部与视频文案模板 |
 
 完整提交清单和逐项状态见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md) 与 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。赛事页面：<https://oshwhub.com/activities/ai-hardware-tool-ecosystem>。
@@ -466,7 +466,7 @@ margin-sentinel/
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
 17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 193 passed + 4 skipped；本机完整环境为 197 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
-19. **真实厂商记录为 3 条，其中两条经中转。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。三条记录的 `current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核。OpenAI 兼容仍只有本地 mock，真实 API 待 Key；`host` 模式不算厂商 API 验证。
+19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录的 `current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核；`host` 模式不算厂商 API 验证。
 
 ## License
 

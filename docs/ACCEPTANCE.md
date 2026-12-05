@@ -3,7 +3,7 @@
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。全部 197 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；3 条真实厂商运行均 `ok=true`、`voltage_max_v=6.0`：DeepSeek `deepseek-chat` 直连，Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。OpenAI 兼容真实 API 运行待 Key。
+- 结论：**通过（带已知限制）**。全部 197 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
 
 ## 1. 功能验收
 
@@ -49,13 +49,13 @@
 | A37 | 四值 verdict 与脱敏 | `fail/warn/incomplete/pass`；`--redact` 省略器件表/网络引脚/未映射清单/rail 映射 | `tests/test_rules.py`、`tests/test_report.py`；真实工程报告脱敏 | 通过 |
 | A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.4.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
 | A39 | 离线网表审查 | `scan --netlist --bom` 直接读取 `.enet`/BOM，不依赖 lceda-pro；报告标记 `offline (no lceda-pro)` | `examples/offline/`；`tests/test_offline.py`；实测 `verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3` | 通过 |
-| A40 | 四家厂商适配器 | OpenAI 兼容、DeepSeek、Anthropic Messages、Gemini generateContent；密钥仅从环境变量读取；HTTP 请求默认带 `margin-sentinel/<版本>` UA，可用 `llm.user_agent` 覆盖 | `tests/test_vendors.py` 本地 mock 服务器验证路径、鉴权头、请求体、UA、错误处理 | 通过（mock；Anthropic/Gemini 另有真实运行） |
-| A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；3 条真实运行记录（DeepSeek 直连；Anthropic/Gemini 经 `eazydata.org` 中转）；`docs/VENDOR_RUN.md` | 通过（3 条真实运行，OpenAI 兼容 mock） |
+| A40 | 四家厂商适配器 | OpenAI 兼容、DeepSeek、Anthropic Messages、Gemini generateContent；密钥仅从环境变量读取；HTTP 请求默认带 `margin-sentinel/<版本>` UA，可用 `llm.user_agent` 覆盖 | `tests/test_vendors.py` 本地 mock 服务器验证路径、鉴权头、请求体、UA、错误处理 | 通过（mock；四类适配器另有真实运行记录，其中 OpenAI 兼容为经中转的 3 条） |
+| A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；6 条真实 API 记录（厂商模式 DeepSeek 直连、Anthropic/Gemini 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`/`gpt-5.6-terra`/`glm-5` 经 `eazydata.org/v1`）；`docs/VENDOR_RUN.md` | 通过（6 条真实 API 运行） |
 | A42 | 配置校验 | 缺失/非法 JSON/OSError 给出明确错误；阈值有限且 critical≤violation；rail 可 0/负但仍须有限；正则与额定值校验 | `tests/test_config.py`、`tests/test_cli.py` | 通过 |
 | A43 | 报告可移植与限值类型 | 参考报告使用相对工程路径；Markdown 阈值动态读取配置；新增限值类型统计；LLM 头部仅在实际启用时显示厂商/模型 | `reports/*.md`、`tests/test_report.py` | 通过 |
 | A44 | 赛事材料 | README 顶部统一话题、中文 README、验收表、提交清单、逐项对照、视频文案模板 | `README.md`、`docs/SUBMISSION.md`、`docs/EVENT_COMPLIANCE.md`、`demo/README.md` | 通过 |
 | A45 | 厂商运行记录目录 | `docs/vendor-runs/README.md` 说明记录格式与当前状态，避免把 mock/fixture 当实测 | `docs/vendor-runs/` | 通过 |
-| A46 | 真实厂商运行记录（3 条） | `verify_vendor.py` 对 IP5306 手册抽取 6.0 V：DeepSeek `deepseek-chat` 直连 `ok=true`/1332.4 ms；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转 `ok=true`/6618.0 ms；Gemini `gemini-3.1-pro` 经同一中转 `ok=true`/18901.1 ms | `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`、`docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`、`docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json` | 通过（真实 API / 中转） |
+| A46 | 真实厂商运行记录（6 条） | `verify_vendor.py` 对 IP5306 手册抽取 6.0 V。厂商模式：DeepSeek `deepseek-chat` 直连 `ok=true`/1332.4 ms；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转 `ok=true`/6618.0 ms；Gemini `gemini-3.1-pro` 经同一中转 `ok=true`/18901.1 ms。OpenAI 兼容入口：`grok-4.7`/22886.2 ms、`gpt-5.6-terra`/17574.2 ms、`glm-5`/17946.5 ms 经 `eazydata.org/v1`，均 `ok=true`，记录 `vendor=openai` | `docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`、`anthropic-claude-sonnet-4.5-20261205T113319Z.json`、`google-gemini-3.1-pro-20261205T113338Z.json`、`openai-grok-4.7-20261205T114245Z.json`、`openai-gpt-5.6-terra-20261205T114303Z.json`、`openai-glm-5-20261205T114321Z.json`（均位于 `docs/vendor-runs/`） | 通过（真实 API / 中转） |
 | A47 | 错误信息密钥脱敏 | `_post_json` 与 OpenAI/Anthropic/Google 响应错误统一经 `scrub_secrets`；`verify_vendor.py` 记录与扫描报告/Markdown 均不回显已知格式：URL `key=`、`key:`/`Key =`、JSON `key`/`token` 字段、`Authorization`、`x-api-key`、`sk-`、`AIza`。自定义网关的其它格式不在保证范围 | `tests/test_vendors.py` 的 mock 401 回显用例；`test_scan_error_report_and_markdown_do_not_contain_the_key`、`test_verify_vendor_record_scrubs_error_details`、`test_scrub_secrets_leaves_benign_identifiers_alone` | 通过 |
 | A48 | 非 JSON 模型回复降级 | 模型返回自然语言或非对象 JSON 时记录 `llm.errors` 并继续生成报告，不中断整次扫描 | `tests/test_vendors.py::test_non_json_model_reply_degrades_to_unknown_instead_of_crashing` | 通过 |
 | A49 | LED 耐压别名修正 | 移除 `Voltage - Forward (Vf) (Max)` 耐差别名；LED 正向压降不再被当作反向耐压，缺少反向耐压时判 `unknown` | `tests/test_normalize.py::test_led_forward_voltage_is_not_used_as_a_reverse_voltage_rating` | 通过 |
@@ -133,7 +133,7 @@ $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
 3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核；真实工程中 `$1Nx` 的电压来自人工按原理图配置。
 4. 没有做热、浪涌、EMC、寿命、降额曲线等检查；规则范围见 README。
 5. 器件库额定值可能缺失或过时；`part_ratings` 与 LLM 抽取都需要可追溯出处。
-6. 真实厂商记录共 3 条：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，2026-12-05）。OpenAI 兼容仍只有 mock HTTP 覆盖，真实记录待 Key。三条记录的 `current_rating_a` 均返回 2.4 A（典型负载电流），说明模型对额定值语义仍有偏差，需人工复核；中转记录不代表厂商直连。
+6. 真实 API 记录共 6 条：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）经 `eazydata.org/v1`（均 `ok=true`，2026-12-05），记录 `vendor=openai`，只验证兼容适配器与中转入口，不代表对应厂商原生协议。六条记录的 `current_rating_a` 均返回 2.4 A（典型负载电流），说明模型对额定值语义仍有偏差，需人工复核；5 条中转记录不代表厂商直连。
 7. 宿主模式只用 1 个真实器件（IP5306）验证，`pdftotext` 只处理过这一份可复制文本 PDF；未做多器件抽取准确率评估，扫描版 PDF 需要 OCR。
 8. host 模式只校验 JSON 结构与类型，不校验证据语义；`confidence` 不参与判定，结果仍须工程师复核。
 9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。

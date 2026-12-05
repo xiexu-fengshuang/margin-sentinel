@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-05T11:42:45+00:00",
+  "ok": true,
+  "vendor": "openai",
+  "model": "grok-4.7",
+  "endpoint": "https://eazydata.org/v1/chat/completions",
+  "command": "python3 scripts/verify_vendor.py --vendor openai --llm-base-url https://eazydata.org/v1 --model grok-4.7 --api-key-env RELAY_API_KEY --timeout 180 --out /tmp/vendor-runs-extra",
+  "datasheet": "fixtures/datasheets/C181692.txt",
+  "datasheet_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+  "part": "C181692",
+  "request_id": "datasheet:C181692",
+  "latency_ms": 22886.2,
+  "expected": {
+    "voltage_max_v": 6.0,
+    "tolerance_v": 0.01
+  },
+  "checks": {
+    "voltage_max_v_matches": true,
+    "has_evidence": true
+  },
+  "extraction": {
+    "values": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4
+    },
+    "source": "llm-openai",
+    "evidence": "极限参数 VIN -0.3 ~ 6 V; 推荐工作条件 负载电流 I 最大值 2.4 A",
+    "confidence": 0.85,
+    "raw": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4,
+      "evidence": "极限参数 VIN -0.3 ~ 6 V; 推荐工作条件 负载电流 I 最大值 2.4 A",
+      "confidence": 0.85
+    }
+  },
+  "suggestion": {
+    "text": "R1功耗2.304W为额定100mW的2304%，超80%阈值，应提高额定功率或降低其工作功耗。",
+    "source": "llm-openai"
+  },
+  "error": null,
+  "notes": "Known key echo formats are scrubbed before writing (key=/key:, JSON key/token fields, Authorization, x-api-key, sk-/AIza patterns); Gemini's key query parameter is excluded from endpoint. Custom gateway error bodies may use other secret formats and should be checked before publishing."
+}

@@ -2,7 +2,7 @@
 
 赛事「模型接入与兼容性」要求：使用模型的作品至少验证一家厂商，并注明模型名称及版本，附测试样例、预期结果和运行命令；同一作品版本、同一组测试样例验证不同厂商，实测通过的厂商越多，兼容性加分越多。
 
-本仓库提供了**厂商无关适配层**与**一键验证脚本**。2026-12-05 已完成 3 条真实厂商运行记录：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经用户提供的 `eazydata.org` 中转。OpenAI 兼容适配器真实运行待 Key。`docs/HOST_RUN.md` 是宿主 Agent 模式的手册抽取闭环，`fixtures/` 是离线合成样本，二者都不能冒充真实厂商调用。请按下述步骤继续补充其他厂商，并把生成的 JSON 记录提交到 `docs/vendor-runs/`。
+本仓库提供了**厂商无关适配层**与**一键验证脚本**。2026-12-05 已完成 6 条真实 API 运行记录，其中厂商模式 3 条：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经用户提供的 `eazydata.org` 中转。另有 OpenAI 兼容入口 3 条：`--vendor openai` 经 `https://eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱），记录 `vendor` 字段为 `openai`，只证明 OpenAI 兼容适配器与该中转入口可用，不等同于上述厂商原生协议验证。`docs/HOST_RUN.md` 是宿主 Agent 模式的手册抽取闭环，`fixtures/` 是离线合成样本，二者都不能冒充真实厂商调用。请按下述步骤继续补充其他厂商，并把生成的 JSON 记录提交到 `docs/vendor-runs/`。
 
 ## 1. 支持的厂商与模式
 
@@ -103,7 +103,7 @@ margin-sentinel scan \
 
 | 厂商 | 适配器 | 单元测试（本地 mock HTTP） | 真实厂商运行 |
 | --- | --- | --- | --- |
-| OpenAI 兼容 | 已实现 | 通过 | 待用户提供 Key |
+| OpenAI 兼容 | 已实现 | 通过 | **已完成（经 `eazydata.org` OpenAI 兼容入口）**：`grok-4.7`、`gpt-5.6-terra`、`glm-5`，2026-12-05，三条记录均 `ok=true`（22886.2 / 17574.2 / 17946.5 ms）；`vendor=openai`，不代表 xAI/智谱原生协议已验证 |
 | DeepSeek | 已实现 | 通过 | **已完成（直连）**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
 | Anthropic | 已实现 | 通过 | **已完成（中转）**：`claude-sonnet-4.5`，2026-12-05，`anthropic-claude-sonnet-4.5-20261205T113319Z.json`（`ok=true`，6618.0 ms） |
 | Google Gemini | 已实现 | 通过 | **已完成（中转）**：`gemini-3.1-pro`，2026-12-05，`google-gemini-3.1-pro-20261205T113338Z.json`（`ok=true`，18901.1 ms） |
@@ -130,4 +130,15 @@ margin-sentinel scan \
 - 证据：两条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用。
 - 说明：中转经 Cloudflare 前置时会拦截 `Python-urllib/*` 默认 UA；仓库 HTTP 请求默认发送 `User-Agent: margin-sentinel/<版本>`，可用 `llm.user_agent` 覆盖。
 
-以上 3 条记录只证明对应端点上的鉴权、请求/响应解析和电压抽取通过；Anthropic / Gemini 两条经中转，不代表厂商直连或所有器件都已验证。
+### 6.3 OpenAI 兼容入口实跑记录（2026-12-05）
+
+三条记录均通过用户提供的 `eazydata.org` OpenAI 兼容入口调用，**不是各厂商原生协议直连**；记录中的 `vendor` 为实际适配器名 `openai`，`model` 为中转请求的模型 ID，不能据此宣称对应厂商原生协议已验证。
+
+- 公共参数：`--vendor openai --llm-base-url https://eazydata.org/v1 --api-key-env RELAY_API_KEY --timeout 180`（Key 仅通过环境变量传入）
+- xAI `grok-4.7`：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 22886.2 ms，`error=null`；记录 [`vendor-runs/openai-grok-4.7-20261205T114245Z.json`](vendor-runs/openai-grok-4.7-20261205T114245Z.json)
+- OpenAI `gpt-5.6-terra`：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 17574.2 ms，`error=null`；记录 [`vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json`](vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json)
+- 智谱 `glm-5`：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 17946.5 ms，`error=null`；记录 [`vendor-runs/openai-glm-5-20261205T114321Z.json`](vendor-runs/openai-glm-5-20261205T114321Z.json)
+- 证据：三条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用。
+- 说明：该入口同样要求非 `Python-urllib/*` 的 User-Agent，仓库默认 `margin-sentinel/<版本>` 已满足；模型 ID 与可用性由中转决定。
+
+以上 6 条记录只证明对应端点上的鉴权、请求/响应解析和电压抽取通过；Anthropic / Gemini 两条与 3 条 OpenAI 兼容记录均经 `eazydata.org` 中转，不代表厂商直连，也不代表所有器件都已验证。

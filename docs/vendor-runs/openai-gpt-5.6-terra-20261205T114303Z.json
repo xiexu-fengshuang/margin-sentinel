@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-05T11:43:03+00:00",
+  "ok": true,
+  "vendor": "openai",
+  "model": "gpt-5.6-terra",
+  "endpoint": "https://eazydata.org/v1/chat/completions",
+  "command": "python3 scripts/verify_vendor.py --vendor openai --llm-base-url https://eazydata.org/v1 --model gpt-5.6-terra --api-key-env RELAY_API_KEY --timeout 180 --out /tmp/vendor-runs-extra",
+  "datasheet": "fixtures/datasheets/C181692.txt",
+  "datasheet_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+  "part": "C181692",
+  "request_id": "datasheet:C181692",
+  "latency_ms": 17574.2,
+  "expected": {
+    "voltage_max_v": 6.0,
+    "tolerance_v": 0.01
+  },
+  "checks": {
+    "voltage_max_v_matches": true,
+    "has_evidence": true
+  },
+  "extraction": {
+    "values": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4
+    },
+    "source": "llm-openai",
+    "evidence": "Absolute maximum VIN: -0.3 ~ 6 V; recommended load current: 0 ~ 2.4 A.",
+    "confidence": 0.98,
+    "raw": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": 2.4,
+      "evidence": "Absolute maximum VIN: -0.3 ~ 6 V; recommended load current: 0 ~ 2.4 A.",
+      "confidence": 0.98
+    }
+  },
+  "suggestion": {
+    "text": "将R1更换为额定功率高于2.304 W的器件，或降低实际功耗后复核功率裕量。",
+    "source": "llm-openai"
+  },
+  "error": null,
+  "notes": "Known key echo formats are scrubbed before writing (key=/key:, JSON key/token fields, Authorization, x-api-key, sk-/AIza patterns); Gemini's key query parameter is excluded from endpoint. Custom gateway error bodies may use other secret formats and should be checked before publishing."
+}

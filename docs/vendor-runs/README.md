@@ -2,7 +2,7 @@
 
 本目录保存 `scripts/verify_vendor.py` 生成的真实厂商 API 运行记录，每个厂商每次运行一个 JSON 文件。
 
-**当前状态：已有 3 条真实厂商运行记录（均 `ok=true`，2026-12-05）：DeepSeek `deepseek-chat`（`deepseek-deepseek-chat-20261205T083042Z.json`）、Anthropic `claude-sonnet-4.5`（`anthropic-claude-sonnet-4.5-20261205T113319Z.json`）、Google Gemini `gemini-3.1-pro`（`google-gemini-3.1-pro-20261205T113338Z.json`）。** Anthropic 与 Gemini 两条经用户提供的中转端点（`eazydata.org`）调用，模型名为请求值；是否按厂商直连计入评审需以赛事口径为准。OpenAI 兼容适配器已实现并通过本地 mock HTTP 测试，真实 API 运行待 Key；`fixture` 与 `host` 运行不计入赛事厂商验证。请不要把 mock、fixture 或手工填写的 JSON 放入本目录冒充真实记录。
+**当前状态：已有 6 条真实 API 运行记录（均 `ok=true`，2026-12-05），按接入方式分两类。** 厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`deepseek-deepseek-chat-20261205T083042Z.json`）；Anthropic `claude-sonnet-4.5`（`anthropic-claude-sonnet-4.5-20261205T113319Z.json`）；Google Gemini `gemini-3.1-pro`（`google-gemini-3.1-pro-20261205T113338Z.json`）。Anthropic 与 Gemini 经用户提供的中转端点（`eazydata.org`）调用，模型名为请求值；是否按厂商直连计入评审需以赛事口径为准。OpenAI 兼容入口 3 条：`--vendor openai` 经 `https://eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱），对应 `openai-grok-4.7-20261205T114245Z.json`、`openai-gpt-5.6-terra-20261205T114303Z.json`、`openai-glm-5-20261205T114321Z.json`；这 3 条记录 `vendor` 字段为 `openai`，只证明 OpenAI 兼容适配器与中转入口可用，不等同于上述厂商原生协议验证。`fixture` 与 `host` 运行不计入本目录厂商验证。请不要把 mock、fixture 或手工填写的 JSON 放入本目录冒充真实记录。
 
 ## 生成一条记录
 

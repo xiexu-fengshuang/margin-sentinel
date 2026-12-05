@@ -17,7 +17,7 @@
 | 真实公开工程验证 | 完成 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`（已脱敏） |
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
-| 真实厂商运行记录 | 完成 | 3 条 `ok=true`（2026-12-05）：DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；见 `docs/vendor-runs/` |
+| 真实厂商运行记录 | 完成 | 6 条 `ok=true`（2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）；见 `docs/vendor-runs/` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
 | 单元 + 端到端 + 离线测试 | 完成 | 本机 `197 passed`；无 EDA 环境 `193 passed, 4 skipped` |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；run `47498031733` success，含离线示例步骤 |
@@ -31,13 +31,13 @@
 
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
-| 真实厂商 API 运行 | 已完成（3 条） | 2026-12-05 对 IP5306 手册摘录均 `ok=true`、`voltage_max_v=6.0`：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5`（6618.0 ms）与 Google Gemini `gemini-3.1-pro`（18901.1 ms）经 `eazydata.org` 中转。记录见 `docs/vendor-runs/`；OpenAI 兼容仍待 Key |
+| 真实厂商 API 运行 | 已完成（6 条） | 2026-12-05 对 IP5306 手册摘录均 `ok=true`、`voltage_max_v=6.0`。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5`（6618.0 ms）与 Google Gemini `gemini-3.1-pro`（18901.1 ms）经 `eazydata.org` 中转。OpenAI 兼容入口 3 条：`grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）经 `eazydata.org/v1`，`vendor=openai`，耗时 22886.2 / 17574.2 / 17946.5 ms。记录见 `docs/vendor-runs/` |
 | 视频上传到指定平台 | 待办 | 视频文件已在 `demo/`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
 | LICENSE | 完成 | MIT，`LICENSE`，Copyright (c) 2026 xiexu-fengshuang |
 | 第二个真实工程 | 可选 | 当前只验证 1 个公开工程；增加工程能提升泛化证据，但不是流程阻塞 |
-| 多家模型厂商实测 | 完成（3 条，含 2 条中转） | DeepSeek 直连完成；Anthropic / Google Gemini 经 `eazydata.org` 中转完成；OpenAI 兼容适配器与 mock 就绪，真实联网调用待 Key |
+| 多家模型厂商实测 | 完成（6 条，含 5 条中转） | 厂商模式：DeepSeek 直连；Anthropic / Google Gemini 经 `eazydata.org` 中转。OpenAI 兼容入口：`grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，只验证兼容适配器与中转入口，不代表 xAI/智谱原生协议） |
 
 ## 3. 提交时的表述边界
 
@@ -53,7 +53,7 @@
 
 - “自动完成硬件设计签核”“保证设计安全”“零漏报”；
 - “已支持所有 EDA / 所有器件”；
-- “四家厂商均已实测通过”“全部为厂商直连”“OpenAI 兼容已完成真实运行”（当前 3 条记录中 Anthropic / Gemini 经中转，OpenAI 兼容仍为 mock）；
+- “四家厂商均已实测通过”“全部为厂商直连”“xAI / 智谱等厂商原生协议已实测通过”（6 条记录中 5 条经 `eazydata.org` 中转，3 条 OpenAI 兼容记录的 `vendor` 为 `openai`）；
 
 ## 4. 演示视频发布文案
 
