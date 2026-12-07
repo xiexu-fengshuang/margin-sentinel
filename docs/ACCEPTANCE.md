@@ -1,9 +1,9 @@
-# 验收记录：裕量哨兵（MarginSentinel）v0.4.0
+# 验收记录：裕量哨兵（MarginSentinel）v0.5.0
 
 - 验收日期：2026-12-05（初版）；2026-12-07 更新离线料号缓存、电源轨草稿推断与测试计数
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。CI `307 passed, 4 deselected`（4 个 e2e 用例需 `lceda-pro` + Xvfb，未计入）；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式、离线料号额定值缓存、电源轨草稿推断、串联拓扑电流估算与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
+- 结论：**通过（带已知限制）**。CI `321 passed, 4 deselected`（4 个 e2e 用例需 `lceda-pro` + Xvfb，未计入）；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式、离线料号额定值缓存、电源轨草稿推断、串联拓扑电流估算与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
 
 ## 1. 功能验收
 
@@ -29,10 +29,10 @@
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb）；`python scripts/run_tests.py` 为跨平台等价入口，Windows 上跳过 Xvfb 与 e2e | CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）307 passed, 4 deselected；缺少 EDA 时 307 passed + 4 skipped；Windows 11 x64 / Python 3.12.10：`py -3.12 scripts/run_tests.py` 307 passed + 4 skipped，`py -3.12 scripts/run_offline.py` 结果与 Linux 一致 | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb）；`python scripts/run_tests.py` 为跨平台等价入口，Windows 上跳过 Xvfb 与 e2e | CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）321 passed, 4 deselected；缺少 EDA 时 321 passed + 4 skipped；Windows 11 x64 / Python 3.12.10：`py -3.12 scripts/run_tests.py` 321 passed + 4 skipped，`py -3.12 scripts/run_offline.py` 结果与 Linux 一致 | 通过 |
 | A20b | 电阻连续工作电压优先 | `normalize.py` 电阻电压别名表先取 `Operating Voltage (Max)` / `Max. Working Voltage` / `Working Voltage` / `Rated Voltage` / `Voltage Rating` / `Voltage-Supply(Max)`，`Overload Voltage (Max)` 仅作回退 | `tests/test_normalize.py`：同时存在 150 V 过载与 75 V 工作电压时取 75 V；各别名回退用例 | 通过 |
 | A20c | 按电容种类的耐压阈值（可选） | 配置 `capacitor_derating`：`aluminum_electrolytic` / `tantalum` / `ceramic_class2` 各自 `critical_at`；种类来自类型/描述/介质字段；只收紧不放宽（取与通用阈值的较小值）；不作用于 `operating` 限值；finding 的 `basis` 与 `inputs` 记录所用阈值；示例配置 `configs/strict-derating.json` | `tests/test_rules.py` 7 个用例（未配置不变、收紧阈值、三档种类、不放宽、operating 不受影响、非电容不受影响、非法配置项忽略）；`tests/test_config.py` 3 个用例（合法配置、非法配置报错、示例配置可加载）；`tests/test_offline.py` 2 个端到端离线用例（铝电解电容 40 V/52 V 由通过变为临界；示例配置不改变 `examples/offline` 参考结果） | 通过 |
-| A56 | 误报率统计工具 | `scripts/false_positive_report.py`：`init` 从报告生成空白标注表（UTF-8 带 BOM 的 CSV）；`summarize` 按 `agree` / `disagree` / `uncertain` 把违规/临界计为确认或误报、通过计为确认或被推翻、待确认计为理由成立或应能判定，并统计 `kind=missed` 的漏报；`--require-complete` 在未标注时退出码 1，标注表错误时退出码 2；流程见 `docs/FALSE_POSITIVE.md` | `tests/test_false_positive_report.py` 11 个用例（同一结论可按报告分别判定、留空行对所有报告生效且指定报告的行优先、指定报告的校验、init 合并多报告、同一标注作用于多份报告、未标注与 uncertain 单独计数、无样本时比例为空、非法标注报错、无 findings 的报告被拒绝、CLI 输出与完整性检查、Markdown 转义）；`real-cases/eda-pager/labels/eda-pager.csv` 为 95 行空白标注表，尚未标注，因此当前不给出误报率 | 工具通过；标注待完成 |
+| A56 | 误报率统计工具 | `scripts/false_positive_report.py`：`init` 从报告生成空白标注表（UTF-8 带 BOM 的 CSV）；`summarize` 按 `agree` / `disagree` / `uncertain` 把违规/临界计为确认或误报、通过计为确认或被推翻、待确认计为理由成立或应能判定，并统计 `kind=missed` 的漏报；`--require-complete` 在未标注时退出码 1，标注表错误时退出码 2；流程见 `docs/FALSE_POSITIVE.md` | `tests/test_false_positive_report.py` 16 个用例（同一结论可按报告分别判定、留空行对所有报告生效且指定报告的行优先、指定报告的校验、init 合并多报告、同一标注作用于多份报告、未标注与 uncertain 单独计数、无样本时比例为空、非法标注报错、无 findings 的报告被拒绝、CLI 输出与完整性检查、Markdown 转义、未署名或 `self` 署名不输出百分比、一行未署名即整表未经复核、第三方署名后输出百分比、无 `reviewer` 列的旧标注表可读取、init 写出空的 `reviewer` 列）；`real-cases/eda-pager/labels/eda-pager.csv` 为 95 行，`reviewer` 列为 `self`，统计产物按「未经独立复核」只给绝对计数 | 工具通过；标注待独立复核 |
 | A57 | 新增真实工程的一键流程 | `scripts/add_real_case.py`：对同一个 `.eprj3` 用默认配置和指定配置各扫描一次，脱敏报告写入 `real-cases/<name>/reports/`，原始网表与 BOM 复制到已被 `.gitignore` 忽略的 `real-cases/<name>/exports/`，写出 `source.json` 并生成空白标注表；临时工程副本在成功和失败时都会删除 | `tests/test_add_real_case.py` 4 个用例（带配置时扫描两次并复制导出文件、不带配置时只跑基线、扫描失败时清理工作目录、CLI 错误退出码）；脚本本身尚未在装有 `lceda-pro` 的 Linux 上实际运行 | 工具通过；待实际运行 |
 | A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
@@ -51,7 +51,7 @@
 | A35 | 多电源域保守判定 | 单额定值 + 多电位：超限 → `multi_rail_ambiguous`；通过边界与 50% 下界之间 → `multi_rail_understated`；低于下界 → 正常通过。两个已连接端子的两端负载按压差，连接器/开关等触点类、IC/模块/MOSFET（即使只连两脚）及更多已连接引脚器件按对地电压 | `tests/test_rules.py` 多电源域回归、下界与按已连接引脚数选模式用例 | 通过 |
 | A36 | 编码与合并 | 无 BOM UTF-16LE/BE 按 NUL 字节识别；多页器件合并引脚；BOM 去重策略统一为首行 | `tests/test_netlist.py` 三个用例 | 通过 |
 | A37 | 四值 verdict 与脱敏 | `fail/warn/incomplete/pass`；`--redact` 省略器件表/网络引脚/未映射清单/rail 映射 | `tests/test_rules.py`、`tests/test_report.py`；真实工程报告脱敏 | 通过 |
-| A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.4.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
+| A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.5.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
 | A39 | 离线网表审查 | `scan --netlist --bom` 直接读取 `.enet`/BOM，不依赖 lceda-pro；报告标记 `offline (no lceda-pro)` | `examples/offline/`；`tests/test_offline.py`；实测 `verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3` | 通过 |
 | A40 | 四家厂商适配器 | OpenAI 兼容、DeepSeek、Anthropic Messages、Gemini generateContent；密钥仅从环境变量读取；HTTP 请求默认带 `margin-sentinel/<版本>` UA，可用 `llm.user_agent` 覆盖 | `tests/test_vendors.py` 本地 mock 服务器验证路径、鉴权头、请求体、UA、错误处理 | 通过（mock；四类适配器另有真实运行记录，其中 OpenAI 兼容为经中转的 3 条） |
 | A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；6 条真实 API 记录（厂商模式 DeepSeek 直连、Anthropic/Gemini 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`/`gpt-5.6-terra`/`glm-5` 经 `eazydata.org/v1`）；`docs/VENDOR_RUN.md` | 通过（6 条真实 API 运行） |
@@ -68,7 +68,7 @@
 | A52 | LLM 抽取电流门禁与来源校验 | 抽取响应新增 `source_section` / `limit_class`；`current_rating_a` 仅当来源为绝对最大额定值（及同义章节）才保留为元数据，默认不写入 `current_limit_a`、不参与判定；缺章节、非绝对最大章节、分类矛盾、非法值写入 `rejected` 并置 null；人工 `part_ratings` 优先且不受影响；旧响应缺新字段仍可解析；host 模式共用同一路径 | `tests/test_llm.py` 缺章节/章节不匹配/旧 schema/人工配置优先/电流不参与判定/提示词与响应 schema 用例；`tests/test_vendors.py` 来源字段解析；`scripts/verify_vendor.py` schema 1.1，`ok` 仍只看电压；电流门禁单独上线时 EDA-Pager 95 项计数不变 | 通过 |
 | A53 | 离线料号额定值缓存 | 按供应商料号读取本地 JSON（`supplier_part`/`voltage_max_v`/`power_w`/`current_rating_a`/`source_url`/`fetched_at`/`notes`）；文件名与料号一致、额定值正数且至少一个非空、来源和时间必填；过期/非法条目跳过并写 `warnings`；优先级为属性 > `part_ratings` > 缓存 > LLM 抽取；`limit_source` 区分 `cache:<料号>` 与 `config:part_ratings[<料号>]`；运行时和 CI 不联网 | `tests/test_part_cache.py`（命中/缺失/非法/过期/来源/配置覆盖/抽取优先级/仓库缓存有效性）、`tests/test_normalize.py` 别名与优先级用例；`data/part_ratings/C14663.json`、`C181692.json`；EDA-Pager B 由 `cache:C181692` 判 U6 临界 | 通过 |
 | A54 | 电源轨电压草稿推断 | `scripts/infer_rails.py` 从 `.enet` 生成 `{schema_version, generated_at, source_netlist, rails, conflicts, warnings}`；网络名复用 `rail_name_patterns`，`Output Voltage`/`输出电压`/`Vout` 需定位到 `VOUT`/`OUT`/`OUTPUT` 引脚，电源符号仅在带电压属性时纳入；每条候选带 evidence 与 confidence；同网不同值列入 `conflicts` 且不写入 `rails`；`--config-snippet` 只输出未确认草稿；脚本只读，`scan` 行为不变 | `tests/test_infer_rails.py` 14 个用例（网络名、属性+输出引脚、引脚缺失/未连接、冲突、无候选、单位、电源符号、多输出、非法值、自定义模式、确定性顺序、CLI 草稿与 snippet 输出）；EDA-Pager 实测 3 个候选、0 冲突、0 警告 | 通过 |
-| A55 | 串联回路电流估算 | `pinInfoMap` 的引脚名保留到内部模型；`topology.py` 仅对两类明确拓扑估算：LED 的 `A`/`K` 可识别且与单只电阻构成唯一串联支路、两端网络电压已知时 `I=(V_supply−V_return−Vf)/R`（Vf 取属性，区间取低值，缺失按 2 V 假设）；电阻两端电压均已知时 `I=|V1−V2|/R`，不推断分压中点负载电流。来源 `topology:led_series`/`topology:divider`，带 `estimated: true` 与 `assumptions[]`；配置 `current_estimates` 优先。finding 的 `measured` 标「（估算）」、`basis` 显示来源，JSON 顶层含 `estimated`/`assumptions`；脱敏报告移除拓扑网络明细。多路径、LED 并联旁路、开路、电压缺失、候选不唯一、0Ω 均不估算并保持 `current_stress_unavailable` | `tests/test_topology.py` 13 个用例（LED 正常/缺 Vf/单位/区间/多电阻/并联旁路/中点多余引脚/开路/反接/无 A-K 名、分压正常/中点缺失、配置覆盖、脱敏）；CI `307 passed, 4 deselected`；EDA-Pager 复跑覆盖 0 条，电流 unknown 仍为 13（12 `current_stress_unavailable` + 1 `zero_voltage_differential`），总 unknown 52、通过 42、临界 1 不变 | 通过 |
+| A55 | 串联回路电流估算 | `pinInfoMap` 的引脚名保留到内部模型；`topology.py` 仅对两类明确拓扑估算：LED 的 `A`/`K` 可识别且与单只电阻构成唯一串联支路、两端网络电压已知时 `I=(V_supply−V_return−Vf)/R`（Vf 取属性，区间取低值，缺失按 2 V 假设）；电阻两端电压均已知时 `I=|V1−V2|/R`，不推断分压中点负载电流。来源 `topology:led_series`/`topology:divider`，带 `estimated: true` 与 `assumptions[]`；配置 `current_estimates` 优先；电阻两端估算在 `assumptions[]` 中注明两端按硬源处理、由有源器件驱动的上拉/下拉电阻实际电流可能明显高于估算值。配置 `topology.enabled` / `led_series` / `divider` 或命令行 `--no-topology` 可关闭估算，关闭后的配置写入报告 `config` 段，显式 `current_estimates` 不受影响。finding 的 `measured` 标「（估算）」、`basis` 显示来源，JSON 顶层含 `estimated`/`assumptions`；脱敏报告移除拓扑网络明细。多路径、LED 并联旁路、开路、电压缺失、候选不唯一、0Ω 均不估算并保持 `current_stress_unavailable` | `tests/test_topology.py` 17 个用例（LED 正常/缺 Vf/单位/区间/多电阻/并联旁路/中点多余引脚/开路/反接/无 A-K 名、分压正常/中点缺失、配置覆盖、脱敏、缺 Vf 说明不承诺固定百分比、分压假设提示有源器件、开关整体关闭/分别关闭/保留配置估算/返回计数）；CI `321 passed, 4 deselected`；EDA-Pager 复跑覆盖 0 条，电流 unknown 仍为 13（12 `current_stress_unavailable` + 1 `zero_voltage_differential`），总 unknown 52、通过 42、临界 1 不变 | 通过 |
 
 ## 2. 三个案例的实际结果
 
@@ -129,9 +129,9 @@ B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）
 
 ```text
 $ python3 -m pytest -m "not e2e"
-307 passed, 4 deselected in 5.69s
+321 passed, 4 deselected in 5.69s
 $ py -3.12 scripts/run_tests.py     # Windows 11 x64，未安装 lceda-pro
-307 passed, 4 skipped
+321 passed, 4 skipped
 ```
 
 端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"` 并额外执行一次离线示例。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。

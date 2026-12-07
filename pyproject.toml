@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "margin-sentinel"
-version = "0.4.0"
+version = "0.5.0"
 description = "MarginSentinel: schematic electrical safety margin review agent for JLCEDA Pro .eprj3 projects"
 readme = "README.md"
 license = "MIT"

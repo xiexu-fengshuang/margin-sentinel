@@ -131,6 +131,7 @@ py -3.12 scripts/run_tests.py
 | `--llm-responses` | host 模式：读取宿主模型返回的响应 JSON |
 | `--rail NET=VOLT` | 显式映射网络电压，可重复；支持 `$1N17=3.9` 这类自动网络名 |
 | `--redact` | 省略完整器件表、网络引脚、未映射网络清单和配置中的 rail 映射，只保留结论/统计/findings（用于禁止转载的工程） |
+| `--no-topology` | 关闭串联拓扑电流估算（等价于配置 `topology.enabled: false`），配置 `current_estimates` 仍然生效 |
 | `--fail-on violation\|critical\|unknown\|incomplete` | CI 退出码策略，默认 `never`；`unknown` 与 `incomplete` 等价，均表示存在待确认项 |
 | `--eda-user` / `--display` | 启动 lceda-pro 的 OS 用户与 X display，默认 `user` / `:1` |
 
@@ -284,6 +285,8 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 - 估算写入 `current_estimate_a`，来源为 `topology:led_series` / `topology:divider`，并带 `estimated: true` 与 `assumptions[]`。finding 的 `measured` 显示「（估算）」、`basis` 显示来源，JSON 顶层同时给出 `estimated` / `assumptions`。
 - 配置 `current_estimates` 优先，拓扑只填补缺失值；没有额定电流的器件不生成 finding。
 - 多路径、LED 并联旁路、开路、电压缺失、候选电阻不唯一、0Ω 电阻都不估算，电流 finding 保持 `current_stress_unavailable`。
+- 电阻两端估算假设两端都是硬源。若其中一端由有源器件（GPIO、驱动器输出、被拉低的信号网）驱动，实际电流取决于该器件状态，可能明显高于估算值；上拉、下拉电阻属于这一类，需按最坏情况复核。
+- 可用配置 `topology` 关闭：`{"enabled": false}` 关闭全部估算，`{"led_series": false}` 或 `{"divider": false}` 只关闭一类；命令行 `--no-topology` 等价于 `enabled: false`。关闭后的配置会写进报告的 `config` 段。
 
 严重度：
 
@@ -631,7 +634,7 @@ python3 scripts/false_positive_report.py summarize \
 
 指标：**误报率** = 误报 /（确认 + 误报），只统计工具判为违规或临界的结论；另有「通过被推翻」「应能判定」（待确认但本可判定）和「漏报」。`--require-complete` 在仍有未标注结论时退出码 1；标注表有拼写错误、重复 id 或找不到的 id 时退出码 2。
 
-**当前状态**：仓库提供了 EDA-Pager 三个报告共用的空白标注表 `real-cases/eda-pager/labels/eda-pager.csv`（95 行，尚未标注）。在工程师完成标注之前，本仓库不给出任何误报率数字。完整步骤与新增工程的流程见 [`docs/FALSE_POSITIVE.md`](docs/FALSE_POSITIVE.md)。
+**当前状态**：`real-cases/eda-pager/labels/eda-pager.csv`（95 行）已由工具作者依据 `docs/REAL_CASE.md` 的既有复核记录填为 `agree`，`reviewer` 列标为 `self`。`summarize` 检测到没有独立复核人签字时**不输出误报率百分比**（显示 `—`），只给绝对计数，并在产物顶部写明来源，见 [`docs/false-positives/eda-pager.md`](docs/false-positives/eda-pager.md)。要得到可引用的误报率，需由独立复核人对照原理图和器件手册重填 `verdict` 与 `reviewer`；在此之前，README 与提交材料不引用任何误报率百分比。完整步骤与新增工程的流程见 [`docs/FALSE_POSITIVE.md`](docs/FALSE_POSITIVE.md)。
 
 新增真实工程时，在装有 `lceda-pro` 的 Linux 上运行一条命令即可完成扫描、导出、脱敏归档和标注表生成：
 
@@ -679,9 +682,9 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-CI 实测（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）：**307 passed, 4 deselected**（含离线模式、料号缓存、电源轨推断、串联拓扑电流估算与厂商 mock 回归测试；3 个自建工程的端到端审查需 `lceda-pro` 与 Xvfb，未计入 CI 数字）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **307 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+CI 实测（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）：**321 passed, 4 deselected**（含离线模式、料号缓存、电源轨推断、串联拓扑电流估算与厂商 mock 回归测试；3 个自建工程的端到端审查需 `lceda-pro` 与 Xvfb，未计入 CI 数字）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **321 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
-Windows 11 x64（Python 3.12.10，未安装 `lceda-pro`）实测：`py -3.12 scripts/run_tests.py` 为 **307 passed, 4 skipped**；`py -3.12 scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例。
+Windows 11 x64（Python 3.12.10，未安装 `lceda-pro`）实测：`py -3.12 scripts/run_tests.py` 为 **321 passed, 4 skipped**；`py -3.12 scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -761,7 +764,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 307 passed + 4 skipped；CI（`ubuntu-latest` / `windows-latest`）为 307 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 321 passed + 4 skipped；CI（`ubuntu-latest` / `windows-latest`）为 321 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；当前脚本新记录为 `1.1`，但抽取电流仍不参与判定，`ok` 只看电压。`host` 模式不算厂商 API 验证。
 
