@@ -3,7 +3,7 @@
 - 验收日期：2026-12-05
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。全部 197 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
+- 结论：**通过（带已知限制）**。全部 207 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
 
 ## 1. 功能验收
 
@@ -29,7 +29,7 @@
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 197 passed；缺少 EDA 时 193 passed + 4 skipped | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 207 passed；缺少 EDA 时 203 passed + 4 skipped | 通过 |
 | A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
 | A23 | 已知限制 | README 第「已知限制」节，19 条 | `README.md` | 通过 |
@@ -110,6 +110,7 @@ B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）
 | `tests/test_config.py` | 缺失配置、非法 JSON、NaN rail、critical>violation、非法正则、零/负 rail |
 | `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、限值类型统计、未知项不混入通过、JSON 往返、脱敏 |
 | `tests/test_cli.py` | `--version` 与包版本一致、非法 `--rail`、缺失工程的结构化错误 |
+| `tests/test_diff_reports.py` | 报告 diff 的 new/worsened/improved/resolved/unchanged 分类、id 兜底、unknown 迁移、配置/工程警告、`--fail-on-new` 退出码与 `--json-out` |
 | `tests/test_eda.py` | 从 `--help` 提取版本号、`ExportResult` 警告列表隔离 |
 | `tests/test_e2e.py` | 三个真实工程的完整 headless 审查与关键结论断言 |
 
@@ -117,11 +118,11 @@ B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）
 
 ```text
 $ python3 -m pytest
-197 passed in 42.72s
+207 passed in 44.87s
 $ python3 -m pytest -m "not e2e"
-193 passed, 4 deselected in 5.25s
+203 passed, 4 deselected in 5.23s
 $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
-193 passed, 4 skipped in 5.27s
+203 passed, 4 skipped in 5.24s
 ```
 
 端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"` 并额外执行一次离线示例。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。

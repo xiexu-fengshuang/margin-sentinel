@@ -148,6 +148,40 @@ margin-sentinel scan --netlist MyBoard_netlist.enet --bom MyBoard_bom.csv \
 
 工程变更后必须重新导出；离线模式不会重新打开工程。细节见 [`examples/offline/README.md`](examples/offline/README.md)。
 
+## 报告对比（CI 只报新增/恶化）
+
+`scripts/diff_reports.py` 比较同一工程的两份 JSON 报告，只输出相对基线的变化。finding 优先按 `id` 匹配；缺少 `id` 时按 `(rule, designator, parameter)` 兜底，重复 `id` 或无法唯一兜底会直接报错而不是猜测。`generated_at`、绝对路径等运行元数据不参与比较；`config`/`project` 不一致会打印警告，但仍继续对比。
+
+严重度排序使用 `margin_sentinel/rules.py` 的实际枚举：`unknown(0) < pass(1) < critical(2) < violation(3)`。变化分类：
+
+- `new` / `resolved`：基线中不存在 / 当前已消失；
+- `worsened` / `improved`：严重度排名升高 / 降低；
+- `unknown_added`：任何非 `unknown` 变为 `unknown`（不确定性增加，不计为 `improved`，也不触发 `--fail-on-new`）；
+- `unknown_resolved`：`unknown` 变为 `pass`；
+- `unchanged`：严重度相同（终端只显示数量）。
+
+```bash
+# 生成当前报告（示例：离线网表）
+margin-sentinel scan --netlist examples/offline/demo.enet \
+  --bom examples/offline/demo_bom.csv --out reports --report-name current
+
+# 人类可读摘要
+python3 scripts/diff_reports.py reports/baseline.json reports/current.json
+
+# CI：存在 new/worsened 时退出码 1；unknown_added 只醒目列出，不触发
+python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
+  --fail-on-new --json-out reports/diff.json
+```
+
+退出码：`0` 无新增/恶化（或未启用 `--fail-on-new`）；`1` 启用了 `--fail-on-new` 且存在 `new`/`worsened`；`2` 输入/格式错误。CI 中的基线可以来自 main 分支 artifact，也可以是仓库内上一版参考报告：
+
+```yaml
+- name: Scan current
+  run: margin-sentinel scan --netlist examples/offline/demo.enet --bom examples/offline/demo_bom.csv --out reports --report-name current
+- name: Compare with baseline
+  run: python3 scripts/diff_reports.py reports/baseline.json reports/current.json --fail-on-new --json-out reports/diff.json
+```
+
 ## 处理流水线
 
 1. `lceda-pro open --path <工程> --headless true` 打开工程会话。
@@ -394,7 +428,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**197 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **193 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**207 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **203 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -441,6 +475,7 @@ margin-sentinel/
 │   ├── import_project.js        # .epro2/.eprj2 官方导入为 .eprj3
 │   ├── fetch_real_case.sh       # 下载并转换真实公开工程
 │   ├── verify_vendor.py         # 厂商 API 一键验证与记录
+│   ├── diff_reports.py          # 报告对比（新增/恶化门禁）
 │   ├── run_cases.sh             # 重新生成参考报告
 │   └── run_all.sh               # 一键测试
 └── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock
@@ -464,7 +499,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 193 passed + 4 skipped；本机完整环境为 197 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 203 passed + 4 skipped；本机完整环境为 207 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录的 `current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核；`host` 模式不算厂商 API 验证。
 

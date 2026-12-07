@@ -127,6 +127,19 @@ A 的 84 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5
 - `real-cases/eda-pager/reports/eda-pager-host.md`
 - 对应 JSON 含 `diagnostics.unknown_reasons`、每条 finding 的 `inputs`（公开版已省略 `unmapped_nets` 与引脚明细）。
 
+### 5.1 与上一次报告对比
+
+同一工程复跑后，可用 `scripts/diff_reports.py` 只关注本次新增或恶化的项：
+
+```bash
+python3 scripts/diff_reports.py \
+  real-cases/eda-pager/reports/eda-pager-mapped.json \
+  /tmp/eda-pager-rerun.json \
+  --fail-on-new --json-out /tmp/eda-pager-diff.json
+```
+
+脚本按 finding `id` 匹配，缺少 `id` 时回退到 `(rule, designator, parameter)`；`generated_at`、绝对路径等运行元数据不参与比较。`pass→unknown` 单独记为 `unknown_added`，不会被当成 `improved`，也不触发 `--fail-on-new`；`config`/`project` 不一致时会打印警告但继续对比。
+
 ## 6. 实际发现的问题
 
 ### 6.1 IP5306 输入耐压裕量不足（临界）
