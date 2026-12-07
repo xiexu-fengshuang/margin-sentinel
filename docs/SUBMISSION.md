@@ -23,7 +23,7 @@
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
 | 真实厂商运行记录 | 完成 | 6 条 `ok=true`（2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）；见 `docs/vendor-runs/` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | 本机 `261 passed`；无 e2e `257 passed, 4 deselected`；无 EDA 环境 `257 passed, 4 skipped` |
+| 单元 + 端到端 + 离线测试 | 完成 | CI `304 passed, 4 deselected`；无 EDA 环境 `304 passed, 4 skipped` |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；最近一次已确认运行 `47788866120` success，含离线示例步骤；本次提交由同一工作流复跑 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.4.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
@@ -93,7 +93,7 @@
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
-python3 -m pytest                 # 期望 261 passed
+python3 -m pytest -m "not e2e"    # 期望 304 passed, 4 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \
