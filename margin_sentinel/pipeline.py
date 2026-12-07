@@ -15,6 +15,7 @@ from .normalize import Component, RatingInputError, normalize_components, parse_
 from .part_cache import load_part_cache
 from .report import build_report, render_markdown, write_json, write_markdown
 from .rules import evaluate
+from .topology import apply_current_estimates
 
 
 def _find_datasheet(fixtures_root: Path, comp: Component) -> Path | None:
@@ -349,6 +350,7 @@ def scan_project(
             cfg.get("current_estimates") or {},
             cached_ratings,
         )
+        apply_current_estimates(components, cfg)
         nets = net_index(merged["components"])
 
         adapter = build_adapter(
@@ -426,6 +428,7 @@ def scan_netlist(
         cfg.get("current_estimates") or {},
         cached_ratings,
     )
+    apply_current_estimates(components, cfg)
     nets = net_index(raw["components"])
 
     adapter = build_adapter(

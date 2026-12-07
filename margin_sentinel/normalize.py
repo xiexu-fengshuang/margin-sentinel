@@ -464,10 +464,15 @@ class Component:
     current_limit_source: str = ""
     current_estimate_a: float | None = None
     current_estimate_source: str = ""
+    current_estimate_estimated: bool = False
+    current_estimate_assumptions: list[str] = field(default_factory=list)
+    current_estimate_detail: str = ""
+    current_estimate_evidence: dict[str, Any] = field(default_factory=dict)
     resistance_ohm: float | None = None
     capacitance_f: float | None = None
     inductance_h: float | None = None
     pins: dict[str, str | None] = field(default_factory=dict)
+    pin_names: dict[str, str] = field(default_factory=dict)
     props: dict[str, Any] = field(default_factory=dict)
     kind: str = "other"
 
@@ -492,10 +497,15 @@ class Component:
             "current_limit_source": self.current_limit_source,
             "current_estimate_a": self.current_estimate_a,
             "current_estimate_source": self.current_estimate_source,
+            "current_estimate_estimated": self.current_estimate_estimated,
+            "current_estimate_assumptions": self.current_estimate_assumptions,
+            "current_estimate_detail": self.current_estimate_detail,
+            "current_estimate_evidence": self.current_estimate_evidence,
             "resistance_ohm": self.resistance_ohm,
             "capacitance_f": self.capacitance_f,
             "inductance_h": self.inductance_h,
             "pins": self.pins,
+            "pin_names": self.pin_names,
         }
 
 
@@ -626,6 +636,8 @@ def normalize_components(
         for number, pin in (raw.get("pinInfoMap") or {}).items():
             net = pin.get("net") if isinstance(pin, dict) else None
             comp.pins[str(number)] = net or None
+            name = pin.get("name") if isinstance(pin, dict) else None
+            comp.pin_names[str(number)] = str(name or "")
 
         out[cid] = comp
     return out

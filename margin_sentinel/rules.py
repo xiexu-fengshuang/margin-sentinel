@@ -179,6 +179,8 @@ def _finding(
     unknown_reason: str | None = None,
     inputs: dict[str, Any] | None = None,
     limit_class: str = "absolute",
+    estimated: bool = False,
+    assumptions: list[str] | None = None,
 ) -> dict[str, Any]:
     return {
         "id": f"{rule}:{comp.component_id}",
@@ -204,6 +206,8 @@ def _finding(
         "unknown_reason": unknown_reason,
         "unknown_reason_label": UNKNOWN_REASON_LABEL.get(unknown_reason or ""),
         "inputs": inputs or {},
+        "estimated": estimated,
+        "assumptions": list(assumptions or []),
         "suggestion": suggestion,
         "suggestion_source": "rule-template",
     }
@@ -321,6 +325,12 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
 
 def _current_stress(comp: Component, stress: StressResult) -> tuple[float | None, str, str, str]:
     if comp.current_estimate_a is not None:
+        if comp.current_estimate_estimated:
+            detail = comp.current_estimate_detail or (
+                f"{comp.current_estimate_source or 'topology'} 估算（estimated）"
+                f" = {_fmt_a(comp.current_estimate_a)}"
+            )
+            return comp.current_estimate_a, detail, "", ""
         return (
             comp.current_estimate_a,
             f"配置电流估算 {comp.current_estimate_source} = {_fmt_a(comp.current_estimate_a)}",
@@ -328,7 +338,18 @@ def _current_stress(comp: Component, stress: StressResult) -> tuple[float | None
             "",
         )
     if stress.value is None:
-        return None, stress.detail, stress.reason, stress.reason_text
+        detail = stress.reason_text or stress.detail
+        reason = (
+            "current_stress_unavailable"
+            if stress.reason in {"rail_unmapped", "insufficient_pins"}
+            else stress.reason
+        )
+        return (
+            None,
+            stress.detail,
+            reason,
+            f"{detail}；无法推算工作电流",
+        )
     if comp.resistance_ohm is None:
         return (
             None,
@@ -599,25 +620,46 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
             else:
                 ratio = current / comp.current_limit_a
                 severity = classify(ratio, cfg)
+                estimated = comp.current_estimate_estimated
+                assumptions = comp.current_estimate_assumptions if estimated else []
+                measured = _fmt_a(current) + ("（估算）" if estimated else "")
+                basis = (
+                    f"估算电流 {_fmt_a(current)} / 额定 {_fmt_a(comp.current_limit_a)} "
+                    f"= {_fmt_ratio(ratio)}，阈值 {critical_at * 100:.0f}%"
+                )
+                if estimated:
+                    basis += f"；来源 {comp.current_estimate_source}"
+                inputs: dict[str, Any] = {
+                    "voltage_v": stress.value,
+                    "resistance_ohm": comp.resistance_ohm,
+                    "current_estimate_a": comp.current_estimate_a,
+                    **stress.inputs,
+                }
+                if comp.current_estimate_a is not None:
+                    inputs.update(
+                        {
+                            "current_estimate_source": comp.current_estimate_source,
+                            "estimated": estimated,
+                            "assumptions": assumptions,
+                            "topology": comp.current_estimate_evidence,
+                        }
+                    )
                 findings.append(
                     _finding(
                         "current",
                         comp,
                         "额定电流",
-                        _fmt_a(current),
+                        measured,
                         detail,
                         _fmt_a(comp.current_limit_a),
                         comp.current_limit_source,
                         ratio,
                         severity,
-                        f"估算电流 {_fmt_a(current)} / 额定 {_fmt_a(comp.current_limit_a)} = {_fmt_ratio(ratio)}，阈值 {critical_at * 100:.0f}%",
+                        basis,
                         _suggestion("current", severity, "额定电流", current, critical_at),
-                        inputs={
-                            "voltage_v": stress.value,
-                            "resistance_ohm": comp.resistance_ohm,
-                            "current_estimate_a": comp.current_estimate_a,
-                            **stress.inputs,
-                        },
+                        inputs=inputs,
+                        estimated=estimated,
+                        assumptions=assumptions,
                     )
                 )
 

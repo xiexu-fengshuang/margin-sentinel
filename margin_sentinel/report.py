@@ -88,9 +88,13 @@ def _diagnostics(findings: list[dict[str, Any]]) -> dict[str, Any]:
 def _redact_finding(item: dict[str, Any]) -> dict[str, Any]:
     clean = dict(item)
     inputs = dict(clean.get("inputs") or {})
-    for key in ("pins", "unmapped_nets", "rail_sources"):
+    for key in ("pins", "unmapped_nets", "rail_sources", "topology", "assumptions"):
         inputs.pop(key, None)
+    if (clean.get("inputs") or {}).get("assumptions"):
+        inputs["assumptions"] = ["（估算假设中的网络明细已脱敏）"]
     clean["inputs"] = inputs
+    if clean.get("assumptions"):
+        clean["assumptions"] = ["（估算假设中的网络明细已脱敏）"]
     if clean.get("measured_source"):
         clean["measured_source"] = "（输入网络明细已脱敏）"
     if clean.get("basis"):
@@ -233,7 +237,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "| --- | --- | --- |",
         f"| 耐压裕量 | 两个已连接端子的两端负载：\\|最高引脚电压 − 最低引脚电压\\|；连接器/开关等触点类、IC/模块/MOSFET（即使只连两脚）及更多已连接引脚器件：\\|最高引脚对地电压\\|；再除以最大额定电压 | 绝对最大值：临界 {critical_pct:.0f}%，违规 100%；工作上限：>100% 违规；电位差为 0，或多电源域单一限值超限/处于通过边界与 {MULTI_RAIL_GUARD_FLOOR * 100:.0f}% 下界之间时判待确认 |",
         f"| 功率裕量 | U² / R / 额定功率（仅电阻；R 必须大于 0） | 临界 {critical_pct:.0f}%，违规 100% |",
-        f"| 电流裕量 | U / R 或配置 current_estimates / 额定电流 | 临界 {critical_pct:.0f}%，违规 100% |",
+        f"| 电流裕量 | U / R、配置 current_estimates，或唯一 LED-电阻串联 / 两端电压已知的电阻分压拓扑估算；再除以额定电流 | 临界 {critical_pct:.0f}%，违规 100% |",
         "",
     ]
     source_counts = diagnostics.get("limit_source_counts") or {}
@@ -329,7 +333,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "- 两个已连接端子的两端负载按引脚间电位差计算；连接器/开关等触点类按触点对地最高电位，IC/模块/MOSFET 即使只连两脚也按最高引脚对地电压，已连接引脚更多的器件同样按对地最高电压。其余按已连接引脚数（封装上空置的焊盘不计），不依赖器件类型识别，避免未识别的两端器件被按对地电压判得更激进；蜂鸣器、保险丝等两端负载仍按压差。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。",
         "- 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Overload Voltage (Max)`、MOSFET `Vdss`、电感 `Rated Current` 等）。",
         f"- 绝对最大值按 {critical_pct:.0f}% 降额；`Voltage - Supply` 等工作上限只检查是否超出 100%，避免把 3.3V 供电的 3.6V 上限误报为临界。",
-        "- 功率按 `P = U²/R` 估算，仅对可解析且大于 0 的阻值执行；电流按 `I = U/R` 或 `current_estimates` 估算。0Ω 电阻判“待确认”。",
+        "- 功率按 `P = U²/R` 估算，仅对可解析且大于 0 的阻值执行；电流按 `I = U/R`、`current_estimates` 或唯一串联拓扑估算。0Ω 电阻判“待确认”。拓扑估算只覆盖“LED + 单只串联电阻”和“两端网络电压均已知的电阻”；多路径、开路、电压缺失或候选器件不唯一时不估算。LED 缺少 Vf 时按 2 V 典型值假设并在结果中标注 `estimated`，配置 `current_estimates` 优先于拓扑结果。",
         f"- 多电源域器件只有一个额定值时，若最高电位超过该值，判“待确认”而不是违规；若最高电位低于通过边界（绝对最大值按降额线，工作上限为 100%）但高于其 {MULTI_RAIL_GUARD_FLOOR * 100:.0f}%，同样判“待确认”，避免较低电位引脚的实际限值更低时被静默放过。更低的比值按正常通过处理，避免把明确低应力的大批 IC 长期留在待确认。需要按引脚提供限值。",
         "- 网表/BOM 由 lceda-pro headless 导出；导出仅对已打开并激活的页面有效。",
         "- 本报告是规则计算结果，不替代器件手册与工程评审；待确认项必须人工复核。",

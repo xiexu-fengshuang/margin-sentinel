@@ -210,11 +210,19 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
 | --- | --- | --- | --- |
 | 耐压 | 两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）：引脚间最大电压差；连接器/开关等触点类、IC/模块/MOSFET（即使只连两脚）及已连接 3 脚及以上：最高引脚对地电压（按已连接引脚数，封装空置焊盘不计；连接器/开关按触点对地最高电位）；再除以最大额定电压 | 有耐压属性的器件 | 缺少耐压属性、存在未映射/未连接网络、已知引脚少于 2 个、同网/电位差为 0、多电源域超过单一限值或处于通过边界与 50% 下界之间 |
 | 功率 | `P = U² / R` 与额定功率之比 | 可解析且 R > 0 的电阻 | 缺少功率/阻值、R ≤ 0、施加电压未知 |
-| 电流 | `I = U / R`，或配置 `current_estimates` 估计；与额定电流之比 | **仅当器件属性、`part_ratings` 或本地料号缓存提供额定电流时**才检查；LLM 抽取的 `current_rating_a` 不写入该字段 | 有额定电流但电压/阻值未知且无电流估计、R ≤ 0 |
+| 电流 | `I = U / R`、配置 `current_estimates`，或唯一串联拓扑估算（LED + 单只限流电阻 / 两端电压已知的电阻）；与额定电流之比 | **仅当器件属性、`part_ratings` 或本地料号缓存提供额定电流时**才检查；LLM 抽取的 `current_rating_a` 不写入该字段 | 有额定电流但电压/阻值未知且无电流估计、R ≤ 0、拓扑不唯一或电压缺失 |
 
 限值分两类：`absolute`（绝对最大值，按 80% 临界 / 100% 违规降额）和 `operating`（推荐工作上限，只在 >100% 时判违规，不套用 80% 降额）。连接器、开关、IC 的 `Voltage - Supply` 等按 `operating` 处理。
 
 多电源域器件只有一个额定值时，守卫只覆盖「通过边界 ~ 通过边界的 50%」这一段：绝对最大值默认是 40%–80%，工作上限是 50%–100%。低于下界的明确低应力按正常通过，避免把 5 V / 30 V 这类 IC 长期留在待确认。两个已连接端子的两端负载按引脚间压差计算；连接器/开关属于触点类，按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压；蜂鸣器、保险丝等两端负载仍按压差。封装引脚数不参与判断，空置焊盘不计。未识别的两端器件不会因为 `kind=other` 被按对地电压判得更激进。
+
+串联拓扑电流估算（只读、保守）：
+
+- **LED + 限流电阻**：仅当 `pinInfoMap` 保留 `A`/`K` 引脚名、LED 恰好与一只电阻共享中间网络、该中间网络只连接这两个引脚、且支路两端网络电压已知时，按 `I = (V_supply − V_return − Vf) / R` 估算。`Vf` 优先取 `Forward Voltage`/`Vf`/`正向电压` 等器件属性，区间取较低值以估算最大电流；缺失或无法解析时按 2 V 典型值假设。
+- **电阻分压/串联回路**：仅当电阻两端网络电压都已知时，按 `I = |V1 − V2| / R` 估算该电阻自身电流；不推断分压中点的负载电流。
+- 估算写入 `current_estimate_a`，来源为 `topology:led_series` / `topology:divider`，并带 `estimated: true` 与 `assumptions[]`。finding 的 `measured` 显示「（估算）」、`basis` 显示来源，JSON 顶层同时给出 `estimated` / `assumptions`。
+- 配置 `current_estimates` 优先，拓扑只填补缺失值；没有额定电流的器件不生成 finding。
+- 多路径、LED 并联旁路、开路、电压缺失、候选电阻不唯一、0Ω 电阻都不估算，电流 finding 保持 `current_stress_unavailable`。
 
 严重度：
 
@@ -393,12 +401,16 @@ JSON 关键字段：
     "limit_source": "property Power(Watts)=100mW",
     "ratio": 23.04,
     "severity": "violation",
+    "estimated": false,
+    "assumptions": [],
     "basis": "估算功耗 2.3 W / 额定 100 mW = 2304.0%，阈值 80%",
     "suggestion": "已超出额定值，必须更换额定功率不低于 2.88 W 的器件……",
     "suggestion_source": "rule-template"
   }]
 }
 ```
+
+电流 finding 若由拓扑估算提供，`measured` 带「（估算）」，`basis` 带 `来源 topology:*`，`inputs` 给出 `current_estimate_source`、`estimated`、`assumptions` 与拓扑证据；报告脱敏时会移除拓扑网络名。
 
 Markdown 报告固定包含：结论、**判定依据**（限值来源统计、限值类型、非通过项输入明细）、违规/临界项、待人工确认、通过项、**无法判定原因**（按原因分组，含 `$1Nx` 自动网络映射指引）、说明与限制。待确认项会逐条列出原因，不会混入通过项。
 
@@ -560,7 +572,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**248 passed**（含 3 个自建工程的端到端审查、离线模式、料号缓存、电源轨推断与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **244 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**261 passed**（含 3 个自建工程的端到端审查、离线模式、料号缓存、电源轨推断、串联拓扑电流估算与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **257 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（`257 passed, 4 deselected`，见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -583,6 +595,7 @@ margin-sentinel/
 │   ├── normalize.py             # 属性别名、单位解析
 │   ├── part_cache.py            # 离线料号额定值缓存加载与校验
 │   ├── rules.py                 # 耐压 / 功率 / 电流规则
+│   ├── topology.py              # 唯一串联回路的电流估算（LED / 分压）
 │   ├── llm.py                   # 厂商适配器（none/fixture/host/openai/deepseek/anthropic/google）
 │   ├── pipeline.py              # 端到端与离线流水线
 │   └── report.py                # JSON + Markdown 报告
@@ -634,7 +647,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 244 passed + 4 skipped；本机完整环境为 248 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 257 passed + 4 skipped；本机完整环境为 261 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；当前脚本新记录为 `1.1`，但抽取电流仍不参与判定，`ok` 只看电压。`host` 模式不算厂商 API 验证。
 
