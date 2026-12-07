@@ -1,0 +1,9 @@
+{
+  "supplier_part": "C181692",
+  "voltage_max_v": 6,
+  "power_w": null,
+  "current_rating_a": null,
+  "source_url": "https://atta.szlcsc.com/upload/public/pdf/source/20190627/C384572_9925B3DDC4041BC6108E5AB46A2A0AB1.pdf",
+  "fetched_at": "2026-12-05",
+  "notes": "IP5306 第 6 节极限参数 VIN = -0.3 ~ 6 V，取绝对最大值 6 V；第 7 节推荐工作条件负载电流 2.4 A 为典型值，不作为额定电流；摘录未给出封装功耗。数值来自 docs/HOST_RUN.md 与 fixtures/datasheets/C181692.txt 的既有摘录，未联网重抓。"
+}

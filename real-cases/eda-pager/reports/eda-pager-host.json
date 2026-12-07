@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T10:31:50+00:00",
+  "generated_at": "2026-12-07T09:32:33+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -35,7 +35,11 @@
       "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"
     ],
     "part_ratings": {},
-    "current_estimates": {}
+    "current_estimates": {},
+    "part_ratings_cache": {
+      "dir": "data/part_ratings",
+      "max_age_days": 365
+    }
   },
   "llm": {
     "mode": "host",
@@ -52,15 +56,16 @@
           "power_w": null,
           "current_rating_a": null
         },
+        "source_section": {},
+        "limit_class": {},
         "evidence": "第6节 极限参数：端口输入电压范围 VIN = -0.3 ~ 6 V；第7节 推荐工作条件：输入电压最大 5.5 V。取绝对最大值 6 V 作为耐压上限。",
         "confidence": 0.95,
-        "applied": [
-          "voltage"
-        ]
+        "applied": [],
+        "rejected": {}
       }
     ],
     "errors": [],
-    "request_file": "docs/host-run/ip5306-requests.json"
+    "request_file": null
   },
   "summary": {
     "total": 95,
@@ -160,7 +165,7 @@
       }
     },
     "limit_source_counts": {
-      "LLM 抽取": 1,
+      "料号缓存": 1,
       "器件属性": 81,
       "缺失": 13
     },
@@ -187,7 +192,7 @@
       "measured": "5 V",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "6 V",
-      "limit_source": "llm extraction",
+      "limit_source": "cache:C181692",
       "limit_class": "absolute",
       "ratio": 0.8333,
       "ratio_text": "83.3%",

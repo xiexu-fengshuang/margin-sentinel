@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T10:31:29+00:00",
+  "generated_at": "2026-12-07T09:32:13+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -35,7 +35,11 @@
       "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"
     ],
     "part_ratings": {},
-    "current_estimates": {}
+    "current_estimates": {},
+    "part_ratings_cache": {
+      "dir": "data/part_ratings",
+      "max_age_days": 365
+    }
   },
   "llm": {
     "mode": "none",
@@ -80,7 +84,7 @@
     "unknown_reasons": {
       "missing_voltage_rating": {
         "label": "缺少最大额定电压属性",
-        "count": 14,
+        "count": 13,
         "designators": [
           "1",
           "2",
@@ -94,13 +98,12 @@
           "RF1",
           "U1",
           "U3",
-          "U4",
-          "U6"
+          "U4"
         ]
       },
       "rail_unmapped": {
         "label": "网络电压未映射",
-        "count": 69,
+        "count": 70,
         "designators": [
           "BUZZER1",
           "C12",
@@ -140,6 +143,7 @@
           "SW7",
           "SW8",
           "U5",
+          "U6",
           "USB1",
           "USB2"
         ]
@@ -154,7 +158,8 @@
     },
     "limit_source_counts": {
       "器件属性": 81,
-      "缺失": 14
+      "缺失": 13,
+      "料号缓存": 1
     },
     "limit_class_counts": {
       "absolute": 82,
@@ -2838,22 +2843,22 @@
       "supplier_part": "C181692",
       "kind": "ic",
       "parameter": "最大额定电压",
-      "measured": "未知",
+      "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
-      "limit": "缺失",
-      "limit_source": "器件属性中未找到耐压字段",
+      "limit": "6 V",
+      "limit_source": "cache:C181692",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "器件缺少最大额定电压属性，无法计算耐压裕量。",
-      "unknown_reason": "missing_voltage_rating",
-      "unknown_reason_label": "缺少最大额定电压属性",
+      "basis": "存在未映射电压的网络（网络名已脱敏）",
+      "unknown_reason": "rail_unmapped",
+      "unknown_reason_label": "网络电压未映射",
       "inputs": {
         "stress_mode": "to_ground"
       },
-      "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
+      "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
     {

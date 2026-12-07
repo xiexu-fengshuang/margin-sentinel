@@ -167,7 +167,114 @@ def test_normalize_components_part_ratings_override_only_fills_missing():
     assert "property" in comp.power_limit_source
     assert comp.voltage_limit_v == 75.0
     assert comp.current_limit_a == 1.0
-    assert "part_ratings[C21190]" in comp.voltage_limit_source
+    assert comp.voltage_limit_source == "config:part_ratings[C21190]"
+    assert comp.current_limit_source == "config:part_ratings[C21190]"
+
+
+def test_supplier_and_manufacturer_aliases_apply_to_bom_then_props():
+    raw = {
+        "bom-wins": {
+            "props": {
+                "Designator": "R1",
+                "Value": "1kΩ",
+                "LCSC Part": "C-FROM-PROPS",
+                "Mfr": "Props Manufacturer",
+            },
+            "pinInfoMap": {},
+        },
+        "props-fallback": {
+            "props": {
+                "Designator": "R2",
+                "Value": "10kΩ",
+                "Supplier Part": "C-PROP",
+                "Brand": "Prop Brand",
+            },
+            "pinInfoMap": {},
+        },
+    }
+    bom = [{"Designator": "R1", "LCSC Part #": "C-BOM", "Brand": "BOM Brand"}]
+
+    comps = normalize_components(raw, bom, {})
+
+    assert comps["bom-wins"].supplier_part == "C-BOM"
+    assert comps["bom-wins"].manufacturer == "BOM Brand"
+    assert comps["props-fallback"].supplier_part == "C-PROP"
+    assert comps["props-fallback"].manufacturer == "Prop Brand"
+
+
+def test_cache_fills_missing_ratings_with_cache_source():
+    raw = {
+        "cid1": {
+            "props": {"Designator": "C1", "Value": "100nF"},
+            "pinInfoMap": {},
+        }
+    }
+    bom = [{"Designator": "C1", "Supplier Part": "C14663"}]
+    comps = normalize_components(
+        raw,
+        bom,
+        {},
+        None,
+        {"C14663": {"voltage_max_v": 50, "power_w": 0.5, "current_rating_a": 1.0}},
+    )
+    comp = comps["cid1"]
+    assert comp.voltage_limit_v == 50.0
+    assert comp.voltage_limit_source == "cache:C14663"
+    assert comp.voltage_limit_class == "absolute"
+    assert comp.power_limit_w == 0.5
+    assert comp.power_limit_source == "cache:C14663"
+    assert comp.current_limit_a == 1.0
+    assert comp.current_limit_source == "cache:C14663"
+
+
+def test_config_part_ratings_override_cache():
+    raw = {"cid1": {"props": {"Designator": "C1", "Value": "100nF"}, "pinInfoMap": {}}}
+    bom = [{"Designator": "C1", "Supplier Part": "C14663"}]
+    comps = normalize_components(
+        raw,
+        bom,
+        {"C14663": {"voltage_max_v": 25}},
+        None,
+        {"C14663": {"voltage_max_v": 50, "power_w": 0.5}},
+    )
+    comp = comps["cid1"]
+    assert comp.voltage_limit_v == 25.0
+    assert comp.voltage_limit_source == "config:part_ratings[C14663]"
+    assert comp.power_limit_w == 0.5
+    assert comp.power_limit_source == "cache:C14663"
+
+
+def test_property_rating_overrides_config_and_cache():
+    raw = {
+        "cid1": {
+            "props": {"Designator": "C1", "Value": "100nF", "Voltage Rating": "35V"},
+            "pinInfoMap": {},
+        }
+    }
+    bom = [{"Designator": "C1", "Supplier Part": "C14663"}]
+    comps = normalize_components(
+        raw,
+        bom,
+        {"C14663": {"voltage_max_v": 25}},
+        None,
+        {"C14663": {"voltage_max_v": 50, "current_rating_a": 1.0}},
+    )
+    comp = comps["cid1"]
+    assert comp.voltage_limit_v == 35.0
+    assert "property" in comp.voltage_limit_source
+    assert comp.current_limit_a == 1.0
+    assert comp.current_limit_source == "cache:C14663"
+
+
+def test_cache_miss_leaves_ratings_unknown():
+    raw = {"cid1": {"props": {"Designator": "C1", "Value": "100nF"}, "pinInfoMap": {}}}
+    bom = [{"Designator": "C1", "Supplier Part": "C-UNKNOWN"}]
+    comps = normalize_components(raw, bom, {}, None, {"C14663": {"voltage_max_v": 50}})
+    comp = comps["cid1"]
+    assert comp.voltage_limit_v is None
+    assert comp.power_limit_w is None
+    assert comp.current_limit_a is None
+    assert comp.voltage_limit_source == ""
 
 
 def test_component_to_dict_is_json_safe():

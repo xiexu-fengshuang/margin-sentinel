@@ -52,3 +52,19 @@ def test_config_rejects_invalid_llm_settings(tmp_path):
         load_config(_write(tmp_path, {"llm": {"timeout_s": 0}}))
     with pytest.raises(ValueError, match="llm.user_agent must be a string"):
         load_config(_write(tmp_path, {"llm": {"user_agent": 123}}))
+
+
+def test_config_rejects_invalid_part_ratings_cache(tmp_path):
+    with pytest.raises(ValueError, match="part_ratings_cache must be an object"):
+        load_config(_write(tmp_path, {"part_ratings_cache": "data/parts"}))
+    with pytest.raises(ValueError, match="part_ratings_cache.dir must be a non-empty string"):
+        load_config(_write(tmp_path, {"part_ratings_cache": {"dir": ""}}))
+    with pytest.raises(ValueError, match="max_age_days must be a positive integer or null"):
+        load_config(_write(tmp_path, {"part_ratings_cache": {"max_age_days": 1.5}}))
+    with pytest.raises(ValueError, match="max_age_days must be greater than 0"):
+        load_config(_write(tmp_path, {"part_ratings_cache": {"max_age_days": 0}}))
+
+
+def test_config_allows_null_cache_max_age(tmp_path):
+    cfg = load_config(_write(tmp_path, {"part_ratings_cache": {"dir": "cache", "max_age_days": None}}))
+    assert cfg["part_ratings_cache"] == {"dir": "cache", "max_age_days": None}

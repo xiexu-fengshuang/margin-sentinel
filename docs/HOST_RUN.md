@@ -9,7 +9,8 @@
 结论：
 
 - 闭环跑通。宿主从 IP5306 手册第 6 节读取 `VIN = -0.3 ~ 6 V` 绝对最大值，返回 `voltage_max_v = 6.0`，`power_w`、`current_rating_a` 因手册该部分未给出对应额定值而保持 `null`。
-- CLI 接受该响应，将其写入 `llm.extractions[0]`，`limit_source` 标记为 `llm extraction`，并把 U6（IP5306）由「待确认」变为「临界」：5 V / 6 V = 83.3%，超过 80% 降额阈值。
+- 2026-12-05 首次运行时，CLI 接受该响应，将其写入 `llm.extractions[0]`，`limit_source` 标记为 `llm extraction`，并把 U6（IP5306）由「待确认」变为「临界」：5 V / 6 V = 83.3%，超过 80% 降额阈值。
+- 2026-12-07 加入离线料号缓存后，当前代码优先命中 `data/part_ratings/C181692.json`，U6 的 `limit_source` 为 `cache:C181692`（缓存值同样来自该手册第 6 节），抽取记录仍保留在 `llm.extractions`，但 `applied=[]`，计数仍为 1 个临界/52 个待确认。本文件第 4–6 节的 JSON 摘录和计数是 2026-12-05 的历史快照，用于证明当时 host 闭环确实生效；当前报告已按缓存优先行为重新生成。
 - 同一次扫描中，其余没有手册文本的器件仍保持「待确认」，没有被虚构数据填充。
 - 全程未调用 OpenAI 或其他外部模型 API，未使用 API Key。
 
@@ -104,7 +105,9 @@ pdftotext -layout docs/host-run/IP5306_datasheet.pdf docs/host-run/IP5306_datash
 
 完整响应文件：`docs/host-run/ip5306-responses.json`（SHA-256 `9302818923120a4123ce7e4ae08e6bf2fd3b29db0ef7b30b96e99d4005e91302`）。
 
-## 6. CLI 校验与纳入报告
+## 6. CLI 校验与纳入报告（2026-12-05 快照）
+
+> 本节记录的是缓存上线前的运行结果。2026-12-07 重跑时 U6 由 `cache:C181692` 提供耐压，`limit_source` 不再是 `llm extraction`，抽取 `applied=[]`；下方 JSON/表格中 `applied: ["voltage"]` 仅代表历史快照。
 
 实际执行命令：
 
@@ -168,13 +171,15 @@ U6 的最终 finding 关键字段：
 
 即：1 个「缺耐压」待确认被真实手册值消除，转为可判定的临界项，没有新增误报；总待确认从 53 降到 52。
 
+> 2026-12-07 含料号缓存复跑：B 已由 `cache:C181692` 判定 U6 为临界，B/C 均为 95 项、`0 violation / 1 critical / 42 pass / 52 unknown`；C 的 `llm.extractions[0].applied` 为 `[]`。
+
 ## 7. 校验边界与限制
 
 - **宿主就是执行 Agent 本身**：本次没有独立第三方模型，也没有模型调用日志；可信度来自可复核的输入文本、响应 JSON 和证据引用，而非模型身份。
 - **只覆盖 1 个器件**：只有 IP5306 有本地手册文本，其他 60 余个器件没有提取，仍按「待确认」处理。这是设计行为，不是遗漏。
 - **摘录非全文**：10 页 PDF 只保留第 6/7/8 节 3 页；若某额定值位于其他页，本次不会提取到。摘录文件保留了页码说明。
 - **CLI 校验范围有限**：CLI 校验 JSON 键、数值类型和是否为空，不验证证据是否真能支持该数值；证据正确性依赖宿主。`confidence` 不参与判定。
-- **绝对最大值与推荐值的选择**：报告采用 6 V 绝对最大值。若产品规范要求按推荐工作上限审查，应在配置中提供显式 `part_ratings` 覆盖，而不是修改宿主提取值。
+- **绝对最大值与推荐值的选择**：报告采用 6 V 绝对最大值。若产品规范要求按推荐工作上限审查，应在配置中提供显式 `part_ratings`（优先于缓存）覆盖，而不是修改宿主提取值或缓存文件。
 - **未接任何未授权 API**：`openai` 模式未启用，未设置 `MARGIN_LLM_API_KEY`；所有网络访问仅为下载公开手册 PDF。
 
 ## 8. 复现步骤
@@ -209,3 +214,5 @@ python3 -m margin_sentinel.cli scan \
 ```
 
 真实工程本身的获取与 `.epro2` → `.eprj3` 转换见 `docs/REAL_CASE.md` 和 `scripts/fetch_real_case.sh`。
+
+当前版本重跑上述命令时会读取 `data/part_ratings/C181692.json`，U6 的 `limit_source` 为 `cache:C181692`；`docs/host-run/ip5306-responses.json` 仍会被读取并记录在 `llm.extractions`，但因电压已由缓存提供，`applied` 为空。若需复现 2026-12-05 的“抽取直接应用”历史结果，可临时把 `part_ratings_cache.dir` 指向空目录或删除该缓存条目。

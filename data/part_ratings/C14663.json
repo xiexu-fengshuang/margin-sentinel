@@ -1,0 +1,9 @@
+{
+  "supplier_part": "C14663",
+  "voltage_max_v": 50,
+  "power_w": null,
+  "current_rating_a": null,
+  "source_url": "https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html",
+  "fetched_at": "2026-12-05",
+  "notes": "CC0603KRX7R9BB104，100 nF ±10% 50 V X7R。50 V 来自仓库内夹具 fixtures/datasheets/C14663.txt 与案例网表属性 Voltage Rating=50V；该夹具为合成测试数据，仅用于夹具与离线演示，不用于真实选型。功率、额定电流未给出，保持 null。"
+}

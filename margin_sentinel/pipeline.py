@@ -12,6 +12,7 @@ from .eda import EdaClient, EdaError, prepare_workdir
 from .llm import build_adapter, read_datasheet_text, scrub_secrets
 from .netlist import merge_boms, merge_netlists, net_index, read_bom, read_netlist
 from .normalize import Component, RatingInputError, normalize_components, parse_positive_rating
+from .part_cache import load_part_cache
 from .report import build_report, render_markdown, write_json, write_markdown
 from .rules import evaluate
 
@@ -118,6 +119,21 @@ def _load_rules(config_path: Path | None, rail_overrides: dict[str, float] | Non
         rails.update({str(k): float(v) for k, v in rail_overrides.items()})
         cfg["rails"] = rails
     return cfg, repo_root
+
+
+def _load_cached_ratings(cfg: dict[str, Any], repo_root: Path, warnings: list[str]) -> dict[str, Any]:
+    cache_cfg = cfg.get("part_ratings_cache")
+    if cache_cfg is None:
+        return {}
+    cache_dir = Path(str(cache_cfg.get("dir") or "data/part_ratings"))
+    if not cache_dir.is_absolute():
+        cache_dir = repo_root / cache_dir
+    ratings, cache_warnings = load_part_cache(
+        cache_dir,
+        max_age_days=cache_cfg.get("max_age_days"),
+    )
+    warnings.extend(cache_warnings)
+    return ratings
 
 
 def _extract_datasheet_ratings(
@@ -325,11 +341,13 @@ def scan_project(
         merged, merge_warnings = merge_netlists(netlists)
         warnings.extend(merge_warnings)
         bom_rows = merge_boms(boms, warnings)
+        cached_ratings = _load_cached_ratings(cfg, repo_root, warnings)
         components = normalize_components(
             merged["components"],
             bom_rows,
             cfg.get("part_ratings") or {},
             cfg.get("current_estimates") or {},
+            cached_ratings,
         )
         nets = net_index(merged["components"])
 
@@ -400,11 +418,13 @@ def scan_netlist(
     raw = read_netlist(netlist)
     warnings: list[str] = []
     bom_rows = read_bom(Path(bom)) if bom is not None else []
+    cached_ratings = _load_cached_ratings(cfg, repo_root, warnings)
     components = normalize_components(
         raw["components"],
         merge_boms([bom_rows], warnings) if bom_rows else [],
         cfg.get("part_ratings") or {},
         cfg.get("current_estimates") or {},
+        cached_ratings,
     )
     nets = net_index(raw["components"])
 

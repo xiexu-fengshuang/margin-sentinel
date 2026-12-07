@@ -19,6 +19,10 @@ DEFAULT_CONFIG: dict = {
     ],
     "part_ratings": {},
     "current_estimates": {},
+    "part_ratings_cache": {
+        "dir": "data/part_ratings",
+        "max_age_days": 365,
+    },
     "llm": {
         "mode": "none",
         "base_url": "https://api.openai.com/v1",
@@ -81,6 +85,24 @@ def _validate(cfg: dict) -> None:
             raise ValueError(f"part_ratings[{part}] must be an object")
         for field_name in ("voltage_max_v", "power_w", "current_rating_a"):
             _positive_number(ratings.get(field_name), f"part_ratings[{part}].{field_name}")
+    cache = cfg.get("part_ratings_cache")
+    if cache is not None:
+        if not isinstance(cache, dict):
+            raise ValueError(f"part_ratings_cache must be an object, got {cache!r}")
+        cache_dir = cache.get("dir", "data/part_ratings")
+        if not isinstance(cache_dir, str) or not cache_dir.strip():
+            raise ValueError(f"part_ratings_cache.dir must be a non-empty string, got {cache_dir!r}")
+        max_age_days = cache.get("max_age_days")
+        if max_age_days is not None:
+            if isinstance(max_age_days, bool) or not isinstance(max_age_days, int):
+                raise ValueError(
+                    f"part_ratings_cache.max_age_days must be a positive integer or null, "
+                    f"got {max_age_days!r}"
+                )
+            if max_age_days <= 0:
+                raise ValueError(
+                    f"part_ratings_cache.max_age_days must be greater than 0, got {max_age_days!r}"
+                )
     for designator, estimate in (cfg.get("current_estimates") or {}).items():
         _positive_number(estimate, f"current_estimates[{designator}]")
 
@@ -127,4 +149,5 @@ def dump_effective_config(cfg: dict) -> dict:
         "rail_name_patterns": cfg.get("rail_name_patterns"),
         "part_ratings": cfg.get("part_ratings"),
         "current_estimates": cfg.get("current_estimates"),
+        "part_ratings_cache": cfg.get("part_ratings_cache"),
     }

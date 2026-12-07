@@ -16,6 +16,10 @@
     "VIN_48V": 48.0
   },
   "part_ratings": {},
+  "part_ratings_cache": {
+    "dir": "data/part_ratings",
+    "max_age_days": 365
+  },
   "llm": {
     "mode": "none",
     "timeout_s": 60,

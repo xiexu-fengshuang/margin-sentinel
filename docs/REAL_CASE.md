@@ -115,10 +115,12 @@ python3 -m margin_sentinel.cli scan \
 | 运行 | 配置 | 总项 | 违规 | 临界 | 通过 | 待确认 | verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 11 | 84 | `incomplete` |
-| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 0 | 42 | 53 | `incomplete` |
+| B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 1 | 42 | 52 | `warn` |
 | C | B + 宿主 LLM 提取 IP5306 手册 | 95 | 0 | 1 | 42 | 52 | `warn` |
 
-A 的 84 个待确认中，69 个是网络电压未映射；B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项变为 42 项（36 耐压 + 6 电阻功率）。B 剩余 53 个待确认：14 个缺耐压属性、26 个电位差为 0（同网或两端映射到同一电压）、12 个无法仅由电压推算工作电流、1 个多电源域单一额定值可能低估应力（U2，`multi_rail_understated`）。C 用真实 IP5306 手册把 U6 的 6 V 绝对最大输入电压纳入后，新增 1 个临界项，待确认降到 52。
+A 的 84 个待确认中，70 个是网络电压未映射；B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项变为 42 项（36 耐压 + 6 电阻功率）。B 剩余 52 个待确认：13 个缺耐压属性、26 个电位差为 0（同网或两端映射到同一电压）、12 个无法仅由电压推算工作电流、1 个多电源域单一额定值可能低估应力（U2，`multi_rail_understated`）。U6（IP5306）的 6 V 绝对最大输入电压由本地料号缓存 `data/part_ratings/C181692.json` 提供，5 V / 6 V = 83.3% 判为临界，`limit_source=cache:C181692`；C 的宿主抽取仍记录在 `llm.extractions`，但缓存已提供耐压，`applied=[]`，计数与 B 相同。
+
+> 缓存上线前的 2026-12-05 快照：B 为 `0/0/42/53`（`incomplete`），C 为 `0/1/42/52`（`warn`），U6 来源为 `llm extraction`。旧报告保存在 commit `fac3d2b`，本文件下方涉及抽取门禁的复跑记录也保留当时结论。
 
 完整报告：
 
@@ -142,7 +144,9 @@ python3 scripts/diff_reports.py \
 
 ### 5.2 抽取电流门禁复跑
 
-电流门禁上线后用同一工程、同一配置复跑 host 运行（C）到 `/tmp/eda-rerun`：95 条 finding 与存档报告完全一致，汇总仍为 `0 violation / 1 critical / 42 pass / 52 unknown`，`scripts/diff_reports.py --fail-on-new` 返回 `new=0 worsened=0`；A/B 使用 `--llm none`，不经过抽取路径，计数保持 95 项及 `0/0/11/84`、`0/0/42/53`。电流规则仍为 `0 violation / 0 critical / 0 pass / 13 unknown`。原因是本工程只有 IP5306 有手册文本，其 `current_rating_a` 原本就为 `null`；其余器件的电流额定值来自库属性或 `part_ratings`，不属于 extraction 来源。因此电流退出判定不改变本工程任何计数，既有报告无需重新生成，文档无需改写数值。
+电流门禁上线后用同一工程、同一配置复跑 host 运行（C）到 `/tmp/eda-rerun`：95 条 finding 与当时存档报告完全一致，汇总仍为 `0 violation / 1 critical / 42 pass / 52 unknown`，`scripts/diff_reports.py --fail-on-new` 返回 `new=0 worsened=0`；A/B 使用 `--llm none`，不经过抽取路径，当时计数保持 95 项及 `0/0/11/84`、`0/0/42/53`。电流规则仍为 `0 violation / 0 critical / 0 pass / 13 unknown`。原因是本工程只有 IP5306 有手册文本，其 `current_rating_a` 原本就为 `null`；其余器件的电流额定值来自库属性或 `part_ratings`，不属于 extraction 来源。因此仅电流门禁不改变本工程任何计数。
+
+> 2026-12-07 加入离线料号缓存后，B 因 `C181692.json` 的 6 V 耐压从 `0/0/42/53` 变为 `0/1/42/52`；C 的计数不变但 `limit_source` 由 `llm extraction` 变为 `cache:C181692`，抽取 `applied` 为空。三组报告已按当前代码和默认缓存重新生成，见第 5 节表格。
 
 ## 6. 实际发现的问题
 
@@ -153,11 +157,11 @@ python3 scripts/diff_reports.py \
 - 手册限额：第 6 节极限参数，端口输入电压范围 VIN = **-0.3 ~ 6 V**；第 7 节推荐工作条件最大输入 5.5 V。
 - 计算：5 V / 6 V = **83.3%**，超过 80% 降额线 → 临界。
 - 说明：这是“裕量审查”结论，不代表器件已经损坏。按推荐工作上限 5.5 V 计算为 90.9%，同样低于 20% 裕量。建议复核 USB 输入浪涌/钳位，或选择更高耐压的电源 SOC/前端保护。
-- 证据：`real-cases/eda-pager/reports/eda-pager-host.json` 中 `designator=U6`、`rule=voltage` 的 finding，`limit_source` 为 `llm extraction`，`inputs.stress_mode=to_ground`、`distinct_potentials=2`；完整网络明细已在公开报告中脱敏。
+- 证据：`real-cases/eda-pager/reports/eda-pager-host.json` 中 `designator=U6`、`rule=voltage` 的 finding，`limit_source` 为 `cache:C181692`（缓存值来自 IP5306 手册第 6 节；`llm.extractions` 中仍保留同值的手册抽取记录），`inputs.stress_mode=to_ground`、`distinct_potentials=2`；完整网络明细已在公开报告中脱敏。
 
 ### 6.2 无法判定的项目
 
-- 14 项缺最大额定电压：4 个 LED（19-217/GHC-YR1S2/6T）、2 个测试点、SIM 卡座、IPEX 天线座、L1/L2 电感、U1 LCD、U3 LTE 模组、U4 JW5359、U6（host 运行前）。这些器件在库属性中没有耐压字段，报告明确列为“待人工确认”，没有静默通过。
+- 13 项缺最大额定电压：4 个 LED（19-217/GHC-YR1S2/6T）、2 个测试点、SIM 卡座、IPEX 天线座、L1/L2 电感、U1 LCD、U3 LTE 模组、U4 JW5359。U6（IP5306）的耐压已由料号缓存补齐，不再属于此项。这些器件在库属性和缓存中没有耐压字段，报告明确列为“待人工确认”，没有静默通过。
 - 12 项工作电流无法由网络电压推算：L1/L2 电感、Q1 MOSFET、PW1/SW1/SW2/SW3/SW5-SW8 按键、USB1/USB2 连接器。它们有电流额定值，但没有电阻值，不能只用 `U/R` 估算；报告给出 `current_stress_unavailable` 原因，并提示用 `current_estimates` 提供工作电流。另有 1 项电流因两端电位差为 0 判 `zero_voltage_differential`。
 - 26 项电位差为 0：包括 13 个耐压项、12 个电阻功率项和 1 个电流项。它们并非真的“0 应力通过”，而是两端网络被映射到同一电压（或同网），无法由现有数据确定器件实际压降；报告提示若为串联元件需提供工作电流/压降。
 - 1 项多电源域单一额定值：U2（ME6217C33M5G，5 V/6.5 V）有多个不同引脚电位，但只有一个额定值；工具无法确认该限值适用于最低电位引脚，按 `multi_rail_understated` 列入待确认，避免以较高电位域的共同限值静默通过。Q1（AO3400A，5 V/30 V）的比值只有 16.7%，低于守卫下界，按明确低应力正常通过。
@@ -191,7 +195,8 @@ python3 scripts/diff_reports.py \
 | 无 BOM 的 UTF-16LE BOM 被 gb18030 静默解成 NUL | 漏解析 | 只按 BOM 判断宽字符 | 按 NUL 字节分布选择 utf-16-le/be | `test_read_bom_decodes_bomless_utf16le_by_nul_bytes` |
 | `warn` 同时表示“有临界”和“数据不全” | 语义混淆 | 三值 verdict | 增加 `incomplete`，四值 `fail/warn/incomplete/pass` | `test_verdict_distinguishes_incomplete_from_warn` |
 | 公开报告含 64 器件表与 50 网络全引脚 | 转载风险 | 报告默认输出完整 components/nets | `--redact` 省略器件表、网络引脚、未映射清单和配置 rail 映射 | 三份真实报告重新生成并脱敏 |
-| 6 次厂商验证中模型把典型工作电流当成额定电流 | 误报风险 | 抽取 `current_rating_a` 直接写入 `current_limit_a`，且无来源章节校验 | 抽取电流默认不写入限值、不参与判定；要求 `source_section` 指向绝对最大额定值章节，否则置 null 并记录 rejected 原因；人工 `part_ratings` 不受影响 | 新增缺章节/章节不匹配/旧 schema/人工配置优先/电流不参与判定测试；EDA-Pager 复跑计数不变 |
+| 6 次厂商验证中模型把典型工作电流当成额定电流 | 误报风险 | 抽取 `current_rating_a` 直接写入 `current_limit_a`，且无来源章节校验 | 抽取电流默认不写入限值、不参与判定；要求 `source_section` 指向绝对最大额定值章节，否则置 null 并记录 rejected 原因；人工 `part_ratings` 不受影响 | 新增缺章节/章节不匹配/旧 schema/人工配置优先/电流不参与判定测试；电流门禁单独上线时 EDA-Pager 计数不变 |
+| 同一料号在多个工程中重复缺失耐压，手工 `part_ratings` 难以复用 | 数据重复/漏填 | 额定值只存在单工程配置里，换工程要重填 | 增加 `data/part_ratings/<供应商料号>.json` 本地缓存，带 `source_url`/`fetched_at`/`notes`，优先级低于器件属性和 `part_ratings`、高于 LLM 抽取 | IP5306 缓存命中 `cache:C181692`，B 由 0 临界/53 待确认变为 1 临界/52 待确认；缓存过期/非法条目跳过并告警 |
 
 这些修复都由真实工程数据触发，并有对应单元测试覆盖（见 `tests/test_normalize.py`、`tests/test_rules.py`、`tests/test_report.py`）。
 
@@ -242,5 +247,5 @@ python3 -m margin_sentinel.cli scan \
 - 只审查了 1 个原理图页；多页工程需要确认所有页都能导出。
 - 规则只对电压、电阻功率、可推算电流做降额；电感/开关/连接器的电流需要人工提供工作电流。
 - `$1Nx` 和 `LET_ANT` 等网络的映射是人工按原理图给出的**上限假设**，不是 EDA 自动推导；映射错误会产生误报（本次 `SPK+` 已修正一次）。
-- 报告中的器件额定值优先来自库属性；库属性缺失时，host LLM 只从提供的手册文本抽取，未接入任何未授权 API。
+- 报告中的器件额定值优先来自库属性，其次 `part_ratings`、本地料号缓存；都没有时才由 host LLM 从提供的手册文本抽取。缓存值有抓取日期和来源，超过 `max_age_days` 会被跳过；本报告不使用任何未授权 API。
 - 本报告是规则审查，不替代器件手册、热设计、EMC、安规和工程评审。

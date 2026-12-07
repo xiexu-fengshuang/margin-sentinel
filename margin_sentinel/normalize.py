@@ -352,6 +352,21 @@ def lookup_prop(props: dict[str, Any], aliases: list[str]) -> tuple[str | None, 
     return None, None
 
 
+def _alias_text(props: dict[str, Any], aliases: list[str]) -> str:
+    """Return the first non-empty aliased text value, or ``""``."""
+    if not props:
+        return ""
+    canon = {_canonical_key(k): v for k, v in props.items()}
+    for alias in aliases:
+        value = canon.get(_canonical_key(alias))
+        if value is None:
+            continue
+        text = str(value).strip()
+        if text:
+            return text
+    return ""
+
+
 def lookup_rating(props: dict[str, Any], aliases: list[RatingAlias]) -> tuple[str | None, Any, str]:
     """Return (original key, value, limit class) for the first matching alias."""
     if not props:
@@ -489,6 +504,7 @@ def normalize_components(
     bom_rows: list[dict[str, str]],
     part_ratings: dict[str, dict[str, Any]],
     current_estimates: dict[str, float] | None = None,
+    cache_ratings: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Component]:
     bom_by_designator: dict[str, dict[str, str]] = {}
     for row in bom_rows:
@@ -497,6 +513,7 @@ def normalize_components(
                 bom_by_designator.setdefault(designator, row)
 
     estimates = current_estimates or {}
+    cached_parts = cache_ratings or {}
     out: dict[str, Component] = {}
     for cid, raw in raw_components.items():
         props = raw.get("props") or {}
@@ -504,11 +521,15 @@ def normalize_components(
         bom = bom_by_designator.get(designator, {})
 
         value = str(props.get("Value") or bom.get("Value") or "")
-        part = str(bom.get("Manufacturer Part") or props.get("Device") or "")
+        part = _alias_text(bom, ["Manufacturer Part"]) or _alias_text(
+            props, ["Manufacturer Part"]
+        ) or _alias_text(props, ["Device"])
         footprint = str(bom.get("Footprint") or props.get("Footprint") or "")
-        manufacturer = str(bom.get("Manufacturer") or "")
-        supplier_part = str(
-            bom.get("Supplier Part") or props.get("Supplier Part") or ""
+        manufacturer = _alias_text(bom, MANUFACTURER_ALIASES) or _alias_text(
+            props, MANUFACTURER_ALIASES
+        )
+        supplier_part = _alias_text(bom, SUPPLIER_ALIASES) or _alias_text(
+            props, SUPPLIER_ALIASES
         )
 
         kind = detect_kind(props, value, footprint, designator)
@@ -563,14 +584,33 @@ def normalize_components(
         )
         if comp.voltage_limit_v is None and voltage_override is not None:
             comp.voltage_limit_v = voltage_override
-            comp.voltage_limit_source = f"config part_ratings[{supplier_part}]"
+            comp.voltage_limit_source = f"config:part_ratings[{supplier_part}]"
             comp.voltage_limit_class = str(override.get("voltage_class") or "absolute")
         if comp.power_limit_w is None and power_override is not None:
             comp.power_limit_w = power_override
-            comp.power_limit_source = f"config part_ratings[{supplier_part}]"
+            comp.power_limit_source = f"config:part_ratings[{supplier_part}]"
         if comp.current_limit_a is None and current_override is not None:
             comp.current_limit_a = current_override
-            comp.current_limit_source = f"config part_ratings[{supplier_part}]"
+            comp.current_limit_source = f"config:part_ratings[{supplier_part}]"
+
+        cached = cached_parts.get(supplier_part) or {}
+        cached_voltage = parse_positive_rating(
+            cached.get("voltage_max_v"), "voltage_max_v", supplier_part
+        )
+        cached_power = parse_positive_rating(cached.get("power_w"), "power_w", supplier_part)
+        cached_current = parse_positive_rating(
+            cached.get("current_rating_a"), "current_rating_a", supplier_part
+        )
+        if comp.voltage_limit_v is None and cached_voltage is not None:
+            comp.voltage_limit_v = cached_voltage
+            comp.voltage_limit_source = f"cache:{supplier_part}"
+            comp.voltage_limit_class = "absolute"
+        if comp.power_limit_w is None and cached_power is not None:
+            comp.power_limit_w = cached_power
+            comp.power_limit_source = f"cache:{supplier_part}"
+        if comp.current_limit_a is None and cached_current is not None:
+            comp.current_limit_a = cached_current
+            comp.current_limit_source = f"cache:{supplier_part}"
 
         estimated = estimates.get(designator)
         if estimated is None:

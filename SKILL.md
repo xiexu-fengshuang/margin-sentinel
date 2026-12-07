@@ -90,7 +90,7 @@ Do not infer a rail merely from a `$1Nx` name; the value must come from the sche
 
 Every report has a `diagnostics` object and the Markdown has matching sections:
 
-- `limit_source_counts`: how many limits came from library properties, config, LLM extraction, or were missing.
+- `limit_source_counts`: how many limits came from library properties, config, the local part-rating cache, LLM extraction, or were missing.
 - `limit_class_counts`: `absolute` vs `operating`.
 - `unknown_reasons`: counts keyed by `missing_voltage_rating`, `rail_unmapped`, `insufficient_pins`, `missing_power_rating`, `missing_resistance`, `current_stress_unavailable`, etc.
 - `unmapped_nets`: nets that could not be resolved to a voltage.
@@ -203,9 +203,11 @@ margin-sentinel scan --project MyBoard.eprj3 \
   --rewrite-suggestions
 ```
 
-Extraction values only fill missing fields. Existing netlist/config values win. Every applied value records `source: "llm extraction"`; every report records `llm.mode` and `llm.extractions[].source`, `values`, `source_section`, `limit_class`, `evidence`, `confidence`, `applied` and `rejected`.
+Extraction values only fill missing fields. Existing netlist/config/cache values win; the precedence is device property > `config.part_ratings` (`config:part_ratings[<part>]`) > `data/part_ratings/<supplier_part>.json` (`cache:<part>`) > LLM/host extraction (`llm extraction`). Every applied value records `source: "llm extraction"`; every report records `llm.mode` and `llm.extractions[].source`, `values`, `source_section`, `limit_class`, `evidence`, `confidence`, `applied` and `rejected`.
 
-Extracted `current_rating_a` is metadata only: it is never written to `current_limit_a` and never participates in current checks. It is kept in the report with `rejected.current_rating_a` = `extraction_current_not_used` when its source section is valid, or `missing_source_section` / `section_not_absolute_maximum` / `limit_class_not_absolute_maximum` / `invalid_value` when it is discarded. Manual `part_ratings` current ratings still apply normally. Old responses without `source_section` / `limit_class` remain readable.
+The local cache is read-only at scan time and never fetched from the network. Each JSON entry must match its filename, include a non-empty `source_url` and ISO 8601 `fetched_at`, contain at least one positive rating, and stay within `part_ratings_cache.max_age_days` (default 365; `null` disables the expiry check). Invalid or expired entries are skipped and reported in `warnings`. Do not invent cache values: confirm them against a datasheet or the LCSC part page and keep the reasoning in `notes`.
+
+Extracted `current_rating_a` is metadata only: it is never written to `current_limit_a` and never participates in current checks. It is kept in the report with `rejected.current_rating_a` = `extraction_current_not_used` when its source section is valid, or `missing_source_section` / `section_not_absolute_maximum` / `limit_class_not_absolute_maximum` / `invalid_value` when it is discarded. Manual `part_ratings` and cached current ratings still apply normally. Old responses without `source_section` / `limit_class` remain readable.
 
 The CLI validates JSON keys, value types and null handling, but it cannot verify that the evidence actually supports the number. Keep the quoted datasheet text in `evidence`; return `null` rather than a guess. `confidence` is recorded but does not affect severity.
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-05T10:31:40+00:00",
+  "generated_at": "2026-12-07T09:32:23+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -35,7 +35,11 @@
       "^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"
     ],
     "part_ratings": {},
-    "current_estimates": {}
+    "current_estimates": {},
+    "part_ratings_cache": {
+      "dir": "data/part_ratings",
+      "max_age_days": 365
+    }
   },
   "llm": {
     "mode": "none",
@@ -50,16 +54,16 @@
     "total": 95,
     "by_severity": {
       "violation": 0,
-      "critical": 0,
+      "critical": 1,
       "pass": 42,
-      "unknown": 53
+      "unknown": 52
     },
     "by_rule": {
       "voltage": {
         "violation": 0,
-        "critical": 0,
+        "critical": 1,
         "pass": 36,
-        "unknown": 28
+        "unknown": 27
       },
       "power": {
         "violation": 0,
@@ -74,13 +78,13 @@
         "unknown": 13
       }
     },
-    "verdict": "incomplete"
+    "verdict": "warn"
   },
   "diagnostics": {
     "unknown_reasons": {
       "missing_voltage_rating": {
         "label": "缺少最大额定电压属性",
-        "count": 14,
+        "count": 13,
         "designators": [
           "1",
           "2",
@@ -94,8 +98,7 @@
           "RF1",
           "U1",
           "U3",
-          "U4",
-          "U6"
+          "U4"
         ]
       },
       "zero_voltage_differential": {
@@ -145,18 +148,49 @@
       }
     },
     "limit_source_counts": {
+      "料号缓存": 1,
       "器件属性": 81,
-      "缺失": 14
+      "缺失": 13
     },
     "limit_class_counts": {
-      "operating": 13,
-      "absolute": 82
+      "absolute": 82,
+      "operating": 13
     },
     "unmapped_nets": {}
   },
   "components": [],
   "nets": {},
   "findings": [
+    {
+      "id": "voltage:gge1_1",
+      "rule": "voltage",
+      "rule_label": "耐压裕量",
+      "designator": "U6",
+      "part": "IP5306",
+      "value": "",
+      "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
+      "supplier_part": "C181692",
+      "kind": "ic",
+      "parameter": "最大额定电压",
+      "measured": "5 V",
+      "measured_source": "（输入网络明细已脱敏）",
+      "limit": "6 V",
+      "limit_source": "cache:C181692",
+      "limit_class": "absolute",
+      "ratio": 0.8333,
+      "ratio_text": "83.3%",
+      "severity": "critical",
+      "severity_label": "临界",
+      "basis": "施加电压 5 V / 额定 6 V = 83.3%，阈值 80%",
+      "unknown_reason": null,
+      "unknown_reason_label": null,
+      "inputs": {
+        "stress_mode": "to_ground",
+        "distinct_potentials": 2
+      },
+      "suggestion": "裕量低于目标，建议将耐压提升到至少 6.25 V，或降低该网络电压/负载。",
+      "suggestion_source": "rule-template"
+    },
     {
       "id": "voltage:gge8",
       "rule": "voltage",
@@ -2951,36 +2985,6 @@
       "inputs": {
         "stress_mode": "to_ground",
         "distinct_potentials": 3
-      },
-      "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
-      "suggestion_source": "rule-template"
-    },
-    {
-      "id": "voltage:gge1_1",
-      "rule": "voltage",
-      "rule_label": "耐压裕量",
-      "designator": "U6",
-      "part": "IP5306",
-      "value": "",
-      "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
-      "supplier_part": "C181692",
-      "kind": "ic",
-      "parameter": "最大额定电压",
-      "measured": "未知",
-      "measured_source": "（输入网络明细已脱敏）",
-      "limit": "缺失",
-      "limit_source": "器件属性中未找到耐压字段",
-      "limit_class": "absolute",
-      "ratio": null,
-      "ratio_text": null,
-      "severity": "unknown",
-      "severity_label": "待确认",
-      "basis": "器件缺少最大额定电压属性，无法计算耐压裕量。",
-      "unknown_reason": "missing_voltage_rating",
-      "unknown_reason_label": "缺少最大额定电压属性",
-      "inputs": {
-        "stress_mode": "to_ground",
-        "distinct_potentials": 2
       },
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"

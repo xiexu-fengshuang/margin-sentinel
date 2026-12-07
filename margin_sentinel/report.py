@@ -41,8 +41,10 @@ def _source_class(source: str) -> str:
         return "缺失"
     if source.startswith("property "):
         return "器件属性"
-    if source.startswith("config "):
+    if source.startswith("config:"):
         return "规则配置"
+    if source.startswith("cache:"):
+        return "料号缓存"
     if source.startswith("llm"):
         return "LLM 抽取"
     return source

@@ -208,7 +208,7 @@ def test_manual_current_rating_is_not_overridden():
         component_id="c1",
         designator="C1",
         current_limit_a=2.0,
-        current_limit_source="config part_ratings[C1]",
+        current_limit_source="config:part_ratings[C1]",
     )
     outcome = _apply_extraction(
         comp,
@@ -217,9 +217,34 @@ def test_manual_current_rating_is_not_overridden():
         limit_class={"current_rating_a": "absolute_max"},
     )
     assert comp.current_limit_a == 2.0
-    assert comp.current_limit_source == "config part_ratings[C1]"
+    assert comp.current_limit_source == "config:part_ratings[C1]"
     assert "current" not in outcome["applied"]
     assert outcome["rejected"]["current_rating_a"] == "extraction_current_not_used"
+
+
+def test_extraction_only_fills_fields_missing_after_cache():
+    comp = Component(
+        component_id="u6",
+        designator="U6",
+        supplier_part="C181692",
+        voltage_limit_v=6.0,
+        voltage_limit_source="cache:C181692",
+        voltage_limit_class="absolute",
+    )
+    outcome = _apply_extraction(
+        comp,
+        {"voltage_max_v": 5.0, "power_w": 0.5},
+        source_section={
+            "voltage_max_v": "Absolute Maximum Ratings",
+            "power_w": "Absolute Maximum Ratings",
+        },
+        limit_class={"voltage_max_v": "absolute_max", "power_w": "absolute_max"},
+    )
+    assert comp.voltage_limit_v == 6.0
+    assert comp.voltage_limit_source == "cache:C181692"
+    assert comp.power_limit_w == 0.5
+    assert comp.power_limit_source == "llm extraction"
+    assert outcome["applied"] == ["power"]
 
 
 def test_current_rating_from_host_response_is_not_used_in_evaluation(tmp_path):

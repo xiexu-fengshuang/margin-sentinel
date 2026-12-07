@@ -1,9 +1,9 @@
 # 验收记录：裕量哨兵（MarginSentinel）v0.4.0
 
-- 验收日期：2026-12-05
+- 验收日期：2026-12-05（初版）；2026-12-07 更新离线料号缓存与测试计数
 - 环境：Ubuntu 22.04.5 LTS x86_64，JLCEDA Pro 4.1.126.e878aa07，Xvfb `:1`，Python 3.12.16，pytest 9.2.0
 - 代码位置：公开仓库 `https://github.com/xiexu-fengshuang/margin-sentinel`（本机克隆目录仅用于验证）
-- 结论：**通过（带已知限制）**。全部 211 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
+- 结论：**通过（带已知限制）**。全部 234 项自动化测试通过；三个由 EDA API 真实生成的工程完成端到端审查；离线网表模式、离线料号额定值缓存与四家厂商适配器完成 mock HTTP 回归；6 条真实 API 运行均 `ok=true`、`voltage_max_v=6.0`：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，不代表对应厂商原生协议已验证）；另完成 1 个公开 OSHWHub 工程的下载/转换/审查，以及 1 次基于真实 IP5306 手册的宿主模式闭环。
 
 ## 1. 功能验收
 
@@ -15,10 +15,10 @@
 | A3 | 导出 JLCEDA JSON 网表 + BOM | `margin_sentinel/js/export.js` 调用 `sch_ManufactureData`；逐页 `openDocument` / `waitForDocumentReady` / `waitForAllDocsConsistent` | `cases` 成功导出 3 个网表与 3 个 BOM；`test_e2e.py` | 通过 |
 | A4 | 归一化器件属性 | `normalize.py`：按电容/电阻/电感/MOSFET/二极管/LED/IC/模组/连接器/开关/保险丝等分别维护别名；SI 单位、RKM 码、电压区间 | `tests/test_normalize.py` 全部通过；真实工程暴露的 `Overload Voltage (Max)`、`Voltage-Supply(Max)`、`Drain Source Voltage (Vdss)` 等已覆盖 | 通过 |
 | A5 | 解析 nets/pins | `.enet` 的 `pinInfoMap` → `Component.pins`；`net_index` | `tests/test_netlist.py`、报告 `nets` 字段 | 通过 |
-| A6 | 可配置降额规则 | `configs/default.json`：`severity`、`rails`、`checks`、`part_ratings`、`current_estimates` | e2e 三个案例使用同一配置；真实工程使用 `configs/eda-pager.json` | 通过 |
+| A6 | 可配置降额规则 | `configs/default.json`：`severity`、`rails`、`checks`、`part_ratings`、`current_estimates`、`part_ratings_cache` | e2e 三个案例使用同一配置；真实工程使用 `configs/eda-pager.json` | 通过 |
 | A7 | 耐压裕量 | 两个已连接端子的两端负载按引脚间电压差；连接器/开关等触点类、IC/模块/MOSFET（即使只连两脚）及更多已连接引脚器件按最高引脚对地电压（封装空置引脚不计），再除以最大额定电压；绝对最大值默认 80%，工作上限仅 >100%；同网/零电位差判 `unknown`；多电源域单限值只在通过边界与其 50% 下界之间判 `multi_rail_understated`，超限判 `multi_rail_ambiguous`，低于下界按正常通过 | marginal：C1 40/50 = 80.0% → `critical`；violation：C1 48/50 = 96.0% → `critical`；真实 U6 5/6 = 83.3% → `critical`；Q1 5/30 = 16.7% → pass；U2 5/6.5 = 76.9% → `unknown` | 通过 |
 | A8 | 功率裕量 | `P = U²/R` / 额定功率；仅电阻，R 必须 >0 | violation：R1 2.304 W / 0.1 W = 2304% → `violation`；0Ω 回归测试判 `zero_resistance` | 通过 |
-| A9 | 电流裕量（按需） | 仅当器件有 `current_limit_a` 时计算 `I = U/R`，或用 `current_estimates`；0Ω 不除零。该限值只能来自库属性、`part_ratings` 或人工估计，LLM 抽取的 `current_rating_a` 默认不写入 | `tests/test_rules.py` 电流/0Ω/估算优先级用例；`tests/test_llm.py` 电流门禁用例 | 通过 |
+| A9 | 电流裕量（按需） | 仅当器件有 `current_limit_a` 时计算 `I = U/R`，或用 `current_estimates`；0Ω 不除零。该限值可来自库属性、`part_ratings`、本地料号缓存或人工估计，LLM 抽取的 `current_rating_a` 默认不写入 | `tests/test_rules.py` 电流/0Ω/估算优先级用例；`tests/test_llm.py` 电流门禁用例；`tests/test_part_cache.py` 缓存电流来源 | 通过 |
 | A10 | 缺失字段不静默通过 | 缺少额定值/网络未映射/引脚不足/电流无法推算/多电源域单一额定值 → `unknown`，带结构化原因 | violation：R3 两项 `unknown`；真实工程 52 个 `unknown` 按原因分组 | 通过 |
 | A11 | JSON 输出 | `report.build_report` + `write_json` | `reports/{normal,marginal,violation}.json` | 通过 |
 | A12 | Markdown 输出 | `render_markdown`：结论/判定依据/违规临界/待确认/无法判定原因/通过/限制 | `reports/{normal,marginal,violation}.md`；`tests/test_report.py` | 通过 |
@@ -29,15 +29,15 @@
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 211 passed；缺少 EDA 时 207 passed + 4 skipped | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb） | 本机 234 passed；缺少 EDA 时 230 passed + 4 skipped | 通过 |
 | A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
 | A23 | 已知限制 | README 第「已知限制」节，19 条 | `README.md` | 通过 |
 | A24 | 真实公开工程验证 | 下载 OSHWHub EDA-Pager，`.epro2` 经官方 API 转 `.eprj3`，实际审查 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`；64 元件/50 网络/244 引脚 | 通过 |
 | A25 | 新增真实驱动修复 | 工作上限不套 80%、按器件类型别名、电压区间、未连接引脚、连接器识别 | `tests/test_normalize.py`、`tests/test_rules.py`；`docs/REAL_CASE.md` 第 7 节 | 通过 |
-| A26 | 自动网络名映射 | `configs/eda-pager.json` 显式映射 `$1N7`…`$1N167`；CLI `--rail NET=VOLT` | 真实工程 A→B 待确认 84→53；非零应力可判定 42 项；`test_report.py` 含 `$1Nx` 指引 | 通过 |
+| A26 | 自动网络名映射 | `configs/eda-pager.json` 显式映射 `$1N7`…`$1N167`；CLI `--rail NET=VOLT` | 真实工程 A→B 待确认 84→52（含缓存命中的 U6）；非零应力可判定 42 项；`test_report.py` 含 `$1Nx` 指引 | 通过 |
 | A27 | 判定依据 / 无法判定原因 | JSON `diagnostics`；Markdown「判定依据」「无法判定原因」「未映射网络」 | `tests/test_report.py` 断言章节与 diagnostics | 通过 |
-| A28 | 宿主真实手册闭环 | 下载 IP5306 PDF → 提取文本 → 宿主返回 6 V → CLI 应用 | `docs/HOST_RUN.md`；U6 5/6 = 83.3% `critical`；`limit_source=llm extraction` | 通过 |
+| A28 | 宿主真实手册闭环 | 下载 IP5306 PDF → 提取文本 → 宿主返回 6 V → CLI 记录/应用 | `docs/HOST_RUN.md`；2026-12-05 抽取直接应用时 U6 5/6 = 83.3% `critical`、`limit_source=llm extraction`；加入料号缓存后由 `cache:C181692` 提供同值，抽取 `applied=[]` | 通过 |
 | A29 | 真实运行存档 | 下载来源/许可、命令、请求/响应、哈希、前后计数 | `docs/HOST_RUN.md`、`docs/REAL_CASE.md`、`docs/host-run/` | 通过 |
 | A30 | 误报/漏报修正记录 | 逐条记录真实工程暴露的问题与修复 | `docs/REAL_CASE.md` 第 7 节；新增回归测试 | 通过 |
 | A31 | 零电位差不当通过 | 同网两脚、不同网络但声明电压相同 → `zero_voltage_differential`，提示串联元件需工作电流/压降 | `tests/test_rules.py` 两个回归用例；真实工程 25 项由 pass 转 unknown，另有 1 项电流原本即 unknown | 通过 |
@@ -51,7 +51,7 @@
 | A39 | 离线网表审查 | `scan --netlist --bom` 直接读取 `.enet`/BOM，不依赖 lceda-pro；报告标记 `offline (no lceda-pro)` | `examples/offline/`；`tests/test_offline.py`；实测 `verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3` | 通过 |
 | A40 | 四家厂商适配器 | OpenAI 兼容、DeepSeek、Anthropic Messages、Gemini generateContent；密钥仅从环境变量读取；HTTP 请求默认带 `margin-sentinel/<版本>` UA，可用 `llm.user_agent` 覆盖 | `tests/test_vendors.py` 本地 mock 服务器验证路径、鉴权头、请求体、UA、错误处理 | 通过（mock；四类适配器另有真实运行记录，其中 OpenAI 兼容为经中转的 3 条） |
 | A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/命令/哈希/耗时/证据 | `--help`、真实样例文件；6 条真实 API 记录（厂商模式 DeepSeek 直连、Anthropic/Gemini 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`/`gpt-5.6-terra`/`glm-5` 经 `eazydata.org/v1`）；`docs/VENDOR_RUN.md` | 通过（6 条真实 API 运行） |
-| A42 | 配置校验 | 缺失/非法 JSON/OSError 给出明确错误；阈值有限且 critical≤violation；rail 可 0/负但仍须有限；正则与额定值校验 | `tests/test_config.py`、`tests/test_cli.py` | 通过 |
+| A42 | 配置校验 | 缺失/非法 JSON/OSError 给出明确错误；阈值有限且 critical≤violation；rail 可 0/负但仍须有限；正则、额定值与 `part_ratings_cache`（目录、正整数或 null 有效期）校验 | `tests/test_config.py`、`tests/test_cli.py` | 通过 |
 | A43 | 报告可移植与限值类型 | 参考报告使用相对工程路径；Markdown 阈值动态读取配置；新增限值类型统计；LLM 头部仅在实际启用时显示厂商/模型 | `reports/*.md`、`tests/test_report.py` | 通过 |
 | A44 | 赛事材料 | README 顶部统一话题、中文 README、验收表、提交清单、逐项对照、视频文案模板 | `README.md`、`docs/SUBMISSION.md`、`docs/EVENT_COMPLIANCE.md`、`demo/README.md` | 通过 |
 | A45 | 厂商运行记录目录 | `docs/vendor-runs/README.md` 说明记录格式与当前状态，避免把 mock/fixture 当实测 | `docs/vendor-runs/` | 通过 |
@@ -61,7 +61,8 @@
 | A49 | LED 耐压别名修正 | 移除 `Voltage - Forward (Vf) (Max)` 耐差别名；LED 正向压降不再被当作反向耐压，缺少反向耐压时判 `unknown` | `tests/test_normalize.py::test_led_forward_voltage_is_not_used_as_a_reverse_voltage_rating` | 通过 |
 | A50 | 多电源域 80%–100% 行为 | 绝对最大值多电源域在 80%–100% 仍按单一限值判 `critical`（如 IP5306 5/6 = 83.3%）；超过 100% 判 `multi_rail_ambiguous`；低于下界（绝对 40%、工作 50%）按正常通过，文档已明示 | `tests/test_rules.py::test_multi_rail_between_80_and_100_percent_stays_critical_by_single_limit_rule`、`test_multi_domain_guard_has_lower_bound` | 通过（有意设计） |
 | A51 | 多电源域低电位假通过守卫 | 3.0 V/3.5 V 对 6 V 单限值原会 58.3%/66.7% 通过，现判 `multi_rail_understated`；16.7%/31.3%/41.7% 低于下界按 pass；两端 `other`/LED/R/C 仍按压差；两端 connector/switch 恢复按对地最高电位，避免 48 V/33 V 触点被 15 V 压差误判通过；蜂鸣器/保险丝仍按两端负载压差 | `tests/test_rules.py::test_multi_domain_below_critical_is_unknown_not_silent_pass`、`test_multi_domain_guard_has_lower_bound`、`test_two_pin_load_kinds_use_differential_mode`、`test_two_pin_contact_kinds_use_ground_reference`、`test_two_pin_buzzer_uses_terminal_differential`、`test_multi_pin_connector_stays_ground_referenced`、`test_connector_single_rating_is_not_treated_as_multiple_domains` | 通过 |
-| A52 | LLM 抽取电流门禁与来源校验 | 抽取响应新增 `source_section` / `limit_class`；`current_rating_a` 仅当来源为绝对最大额定值（及同义章节）才保留为元数据，默认不写入 `current_limit_a`、不参与判定；缺章节、非绝对最大章节、分类矛盾、非法值写入 `rejected` 并置 null；人工 `part_ratings` 优先且不受影响；旧响应缺新字段仍可解析；host 模式共用同一路径 | `tests/test_llm.py` 缺章节/章节不匹配/旧 schema/人工配置优先/电流不参与判定/提示词与响应 schema 用例；`tests/test_vendors.py` 来源字段解析；`scripts/verify_vendor.py` schema 1.1，`ok` 仍只看电压；EDA-Pager 复跑 95 项计数不变 | 通过 |
+| A52 | LLM 抽取电流门禁与来源校验 | 抽取响应新增 `source_section` / `limit_class`；`current_rating_a` 仅当来源为绝对最大额定值（及同义章节）才保留为元数据，默认不写入 `current_limit_a`、不参与判定；缺章节、非绝对最大章节、分类矛盾、非法值写入 `rejected` 并置 null；人工 `part_ratings` 优先且不受影响；旧响应缺新字段仍可解析；host 模式共用同一路径 | `tests/test_llm.py` 缺章节/章节不匹配/旧 schema/人工配置优先/电流不参与判定/提示词与响应 schema 用例；`tests/test_vendors.py` 来源字段解析；`scripts/verify_vendor.py` schema 1.1，`ok` 仍只看电压；电流门禁单独上线时 EDA-Pager 95 项计数不变 | 通过 |
+| A53 | 离线料号额定值缓存 | 按供应商料号读取本地 JSON（`supplier_part`/`voltage_max_v`/`power_w`/`current_rating_a`/`source_url`/`fetched_at`/`notes`）；文件名与料号一致、额定值正数且至少一个非空、来源和时间必填；过期/非法条目跳过并写 `warnings`；优先级为属性 > `part_ratings` > 缓存 > LLM 抽取；`limit_source` 区分 `cache:<料号>` 与 `config:part_ratings[<料号>]`；运行时和 CI 不联网 | `tests/test_part_cache.py`（命中/缺失/非法/过期/来源/配置覆盖/抽取优先级/仓库缓存有效性）、`tests/test_normalize.py` 别名与优先级用例；`data/part_ratings/C14663.json`、`C181692.json`；EDA-Pager B 由 `cache:C181692` 判 U6 临界 | 通过 |
 
 ## 2. 三个案例的实际结果
 
@@ -93,22 +94,23 @@ python3 -m margin_sentinel.cli scan --project cases/<case>/*.eprj3 \
 | 运行 | 配置 | total | violation | critical | pass | unknown | verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | 默认配置，无 rail 映射 | 95 | 0 | 0 | 11 | 84 | `incomplete` |
-| B | `configs/eda-pager.json` | 95 | 0 | 0 | 42 | 53 | `incomplete` |
+| B | `configs/eda-pager.json` | 95 | 0 | 1 | 42 | 52 | `warn` |
 | C | B + 宿主提取 IP5306 手册 | 95 | 0 | 1 | 42 | 52 | `warn` |
 
-B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）；53 个待确认 = 14 个缺耐压属性 + 26 个电位差为 0（同网或两端映射到同一电压）+ 12 个无法仅由电压推算工作电流 + 1 个多电源域单一额定值可能低估应力（U2）；Q1 5/30 = 16.7% 低于下界，按正常通过。C 将 U6 的 6 V 绝对最大输入电压纳入，5/6 = 83.3% 判为 `critical`；其余未知项没有被虚构数据填充。公开报告已用 `--redact` 去掉 64 个器件明细、50 个网络引脚、未映射网络清单和配置中的 48 条 rail 映射。
+B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）；52 个待确认 = 13 个缺耐压属性 + 26 个电位差为 0（同网或两端映射到同一电压）+ 12 个无法仅由电压推算工作电流 + 1 个多电源域单一额定值可能低估应力（U2）；Q1 5/30 = 16.7% 低于下界，按正常通过。U6 的 6 V 绝对最大输入电压由本地缓存 `data/part_ratings/C181692.json` 提供（`limit_source=cache:C181692`），5/6 = 83.3% 判为 `critical`；C 的宿主抽取仍记录在 `llm.extractions`，但缓存已提供耐压，`applied=[]`，因此 B/C 计数相同。公开报告已用 `--redact` 去掉 64 个器件明细、50 个网络引脚、未映射网络清单和配置中的 48 条 rail 映射。
 
 ## 4. 测试清单
 
 | 文件 | 覆盖内容 |
 | --- | --- |
-| `tests/test_normalize.py` | 单位解析、按器件类型的别名、电压区间、电感、电流估计只补缺失、正数限值校验、`part_ratings` 只补缺失 |
+| `tests/test_normalize.py` | 单位解析、按器件类型的别名、电压区间、电感、电流估计只补缺失、正数限值校验、`part_ratings`/缓存只补缺失与优先级、料号/厂商别名 |
 | `tests/test_rules.py` | 轨道解析、阈值边界、绝对/工作限值、同网两脚、零电位差、0Ω、多电源域、finding id、四值 verdict、耐压/功率/电流 |
 | `tests/test_netlist.py` | `.enet` 解析、UTF-16LE BOM、无 BOM UTF-16LE、重复元件合并引脚、BOM 去重冲突、net index |
-| `tests/test_llm.py` | fixture 标注、host 请求/响应、none、openai 缺密钥、抽取只补缺失、提示词约束、来源章节/限值分类契约、抽取电流门禁、旧 schema 兼容、人工配置优先 |
+| `tests/test_part_cache.py` | 缓存 JSON 命中、缺失目录、非法 JSON、文件名/来源/时间/过期/空额定值校验、有效期关闭、仓库缓存有效性、`scan_netlist` 端到端来源统计 |
+| `tests/test_llm.py` | fixture 标注、host 请求/响应、none、openai 缺密钥、抽取只补缺失、提示词约束、来源章节/限值分类契约、抽取电流门禁、旧 schema 兼容、人工配置与缓存优先 |
 | `tests/test_vendors.py` | OpenAI/DeepSeek/Anthropic/Google 的路径、鉴权头、请求体、默认与可覆盖 User-Agent、错误处理、建议改写、缺密钥；厂商默认值；错误回显脱敏、非 JSON 降级、记录文件不含 Key |
 | `tests/test_offline.py` | 离线 `.enet` + BOM 摘要与关键 finding、`--fail-on`、参数组合错误、缺失文件、脱敏 |
-| `tests/test_config.py` | 缺失配置、非法 JSON、NaN rail、critical>violation、非法正则、零/负 rail |
+| `tests/test_config.py` | 缺失配置、非法 JSON、NaN rail、critical>violation、非法正则、零/负 rail、缓存目录/有效期校验 |
 | `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、限值类型统计、未知项不混入通过、JSON 往返、脱敏 |
 | `tests/test_cli.py` | `--version` 与包版本一致、非法 `--rail`、缺失工程的结构化错误 |
 | `tests/test_diff_reports.py` | 报告 diff 的 new/worsened/improved/resolved/unchanged 分类、id 兜底、unknown 迁移、配置/工程警告、`--fail-on-new` 退出码与 `--json-out` |
@@ -119,11 +121,11 @@ B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）
 
 ```text
 $ python3 -m pytest
-211 passed in 44.79s
+234 passed in 42.39s
 $ python3 -m pytest -m "not e2e"
-207 passed, 4 deselected in 5.28s
+230 passed, 4 deselected in 5.26s
 $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
-207 passed, 4 skipped in 5.26s
+230 passed, 4 skipped in 5.26s
 ```
 
 端到端测试需要 `lceda-pro` 和 Xvfb；条件不满足时自动 skip，不会伪造通过。CI 只跑 `-m "not e2e"` 并额外执行一次离线示例。真实公开工程与宿主运行不纳入默认 pytest，避免依赖网络/大文件，证据单独存档。
@@ -134,7 +136,7 @@ $ MARGIN_TEST_DISPLAY=:99 python3 -m pytest
 2. 三个自建案例是自动生成的测试电路；另审查了 1 个公开 EDA-Pager 工程，但未对真实商业产品做设计签核级人工复核。
 3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核；真实工程中 `$1Nx` 的电压来自人工按原理图配置。
 4. 没有做热、浪涌、EMC、寿命、降额曲线等检查；规则范围见 README。
-5. 器件库额定值可能缺失或过时；`part_ratings` 与 LLM 抽取都需要可追溯出处。
+5. 器件库额定值可能缺失或过时；`part_ratings`、本地料号缓存与 LLM 抽取都需要可追溯出处，缓存超过 `max_age_days` 会被跳过。
 6. 真实 API 记录共 6 条：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）经 `eazydata.org/v1`（均 `ok=true`，2026-12-05），记录 `vendor=openai`，只验证兼容适配器与中转入口，不代表对应厂商原生协议。六条记录的 `current_rating_a` 均返回 2.4 A（典型负载电流），说明模型对额定值语义仍有偏差；这些值现在只作为元数据保留、不参与判定，需人工复核。5 条中转记录不代表厂商直连。
 7. 宿主模式只用 1 个真实器件（IP5306）验证，`pdftotext` 只处理过这一份可复制文本 PDF；未做多器件抽取准确率评估，扫描版 PDF 需要 OCR。
 8. host 模式只校验 JSON 结构与类型，不校验证据语义；`confidence` 不参与判定，结果仍须工程师复核。
