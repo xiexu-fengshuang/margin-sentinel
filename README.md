@@ -299,6 +299,76 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
 
 BOM 料号列支持 `Supplier Part` / `LCSC Part` / `LCSC` / `LCSC Part #`，厂商列支持 `Manufacturer` / `Mfr` / `Brand`；BOM 优先，空值回退到网表属性中的同名列。当前仓库只收录夹具与真实工程已核对的两个料号：`C14663`（50 V，来自合成夹具，仅用于测试/演示）和 `C181692`（IP5306 6 V，来自公开手册摘录）。
 
+## 电源轨电压草稿推断（只读）
+
+`scripts/infer_rails.py` 从已导出的 `.enet` 网表生成候选电源轨电压，供工程师人工确认。它是**独立只读脚本**：`scan` / `rules` 不会调用它，也不会自动修改任何配置或报告。
+
+用法：
+
+```bash
+python3 scripts/infer_rails.py \
+  --netlist examples/offline/demo.enet \
+  --out /tmp/rails-draft.json \
+  --config-snippet /tmp/rails-snippet.json
+```
+
+`--config` 可指定提供 `rail_name_patterns` 的规则配置（默认 `configs/default.json`）。省略 `--out` 时草稿打印到 stdout；`--config-snippet` 另写一份可直接粘贴的 `{"rails": {...}}` 草稿，内容**未经确认**，脚本会在 stderr 明确提示。
+
+输出结构：
+
+```json
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-07T09:48:00+00:00",
+  "source_netlist": "examples/offline/demo.enet",
+  "rails": {
+    "3.3V": {
+      "voltage_v": 3.3,
+      "confidence": 0.95,
+      "evidence": [
+        {"source": "net_name", "confidence": 0.9, "detail": "..."},
+        {
+          "source": "component_output_voltage",
+          "confidence": 0.95,
+          "designator": "U2",
+          "property": "Output Voltage",
+          "pin": "5 (VOUT)",
+          "detail": "U2 的 Output Voltage=3.3V；输出引脚 5 (VOUT) 连接到网络 3.3V"
+        }
+      ]
+    }
+  },
+  "conflicts": [],
+  "warnings": []
+}
+```
+
+推断来源与置信度：
+
+| 来源 | 条件 | 置信度 |
+| --- | --- | --- |
+| `net_name` | 网络名匹配配置中的 `rail_name_patterns`，如 `3V3`、`VCC_12V`、`+5V` | 0.90 |
+| `component_output_voltage` | 器件有 `Output Voltage` / `输出电压` / `Vout` 等属性，且能通过 `VOUT` / `OUT` / `OUTPUT` 引脚定位到唯一网络 | 0.95 |
+| `power_symbol` | 导出物中保留电源符号（`#` 位号或 `Type` / `DeviceName` 标注电源符号）且带可解析电压属性 | 0.80 |
+
+同一网络得到相同电压的多条证据会合并，`confidence` 取最高值；不同来源给出不同电压时，该网络只出现在 `conflicts` 中并从 `rails` 省略，不擅自选值。输出按网络名、冲突网络和 warnings 排序，便于 diff。
+
+人工确认流程：
+
+1. 用 lceda-pro 导出 `.enet`，或使用已有的离线网表；脚本不重新打开工程、不联网。
+2. 运行 `infer_rails.py`，逐条检查 `evidence`：网络名是否符合原理图、属性是否确为输出轨、`pin` 是否真是输出引脚。
+3. 对 `conflicts` 和 `warnings` 人工定性；多输出、引脚未连接、属性值无法解析的项不会被猜测。
+4. 只把确认过的网络写进 `configs/<project>.json` 的 `rails`，再执行 `scan`。`--config-snippet` 只是草稿，不能直接当作已验证配置。
+5. 扫描后对比候选前后的 `unknown` / `critical` 计数和 `limit_source`，确认推断没有制造假通过或误报。
+
+已知边界：
+
+- 只使用 `.enet` 实际存在的字段：网络名、`pinInfoMap` 的引脚名/网络、器件属性。真实 EDA-Pager 导出中引脚名可用（如 `VOUT`、`VIN`），且 U2 有 `Output Voltage=3.3V`；该导出没有电源符号元件，因此 `power_symbol` 分支只对后续导出中确实保留的符号生效。
+- 网络名模式是命名约定，不是电气测量；`VBAT`、`USB5V`、`$1N*` 等不会仅凭名字推断。名称模式可能把非电源信号误判为电源轨，必须人工复核。
+- `Output Voltage` 是器件标称输出，不等于绝对最大额定值；脚本不读取手册、BOM 或料号缓存，也不校验负载、电流、压降或热设计。
+- 一个属性对应多个输出引脚网络时只给 warning，不自动拆分；`VOUT_SENSE`、差分 `OUTP/OUTN` 等非电源引脚不会匹配。
+- 推断结果不改变 `scan` 默认行为；`rails` 的最终优先级仍是显式配置最高，未写入配置的网络继续按原逻辑判 `unknown`。
+
 ## 输出
 
 每次审查生成一对文件：
@@ -490,7 +560,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**234 passed**（含 3 个自建工程的端到端审查、离线模式、料号缓存与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **230 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**248 passed**（含 3 个自建工程的端到端审查、离线模式、料号缓存、电源轨推断与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **244 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -540,6 +610,7 @@ margin-sentinel/
 │   ├── fetch_real_case.sh       # 下载并转换真实公开工程
 │   ├── verify_vendor.py         # 厂商 API 一键验证与记录
 │   ├── diff_reports.py          # 报告对比（新增/恶化门禁）
+│   ├── infer_rails.py           # 从 .enet 推断电源轨电压草稿（只读）
 │   ├── run_cases.sh             # 重新生成参考报告
 │   └── run_all.sh               # 一键测试
 └── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock
@@ -563,7 +634,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 230 passed + 4 skipped；本机完整环境为 234 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 244 passed + 4 skipped；本机完整环境为 248 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；当前脚本新记录为 `1.1`，但抽取电流仍不参与判定，`ok` 只看电压。`host` 模式不算厂商 API 验证。
 

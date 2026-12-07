@@ -52,6 +52,17 @@ For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM
 
 Exit codes: `0` normal, `1` when `--fail-on` is triggered, `2` on environment/pipeline errors.
 
+## Draft rail inference
+
+When a netlist has no rail mapping, generate a read-only draft:
+
+```bash
+python3 scripts/infer_rails.py --netlist /path/to/MyBoard_netlist.enet \
+  --out /tmp/rails-draft.json --config-snippet /tmp/rails-snippet.json
+```
+
+Read every `evidence` item and `conflicts` entry; the script is not part of `scan` and never writes configs. Only a human-confirmed subset may be copied into the config `rails`; do not present the snippet as verified or apply it automatically. Network-name matches are guesses, `Output Voltage` is a nominal output rather than an absolute maximum, and ambiguous/missing output pins are intentionally skipped with warnings.
+
 ## Interpreting findings
 
 | severity | meaning | agent behavior |

@@ -13,7 +13,7 @@
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
 | 1.1 | GitHub 公开仓库，公开源码与开发记录，方便评委复现 | 已满足 | <https://github.com/xiexu-fengshuang/margin-sentinel>（public）；未压缩源码；`git log`、`README.md` 快速开始与 `docs/REAL_CASE.md` 提供复现路径 |
-| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A52，含验证证据），README 顶部与「测试与验收」均有直达链接 |
+| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A54，含验证证据），README 顶部与「测试与验收」均有直达链接 |
 | 1.3 | 从项目启动起保留真实、连续的 Commit/PR 记录，不得临近截止日期一次性上传成品 | 部分满足，需持续提交 | `git log` 在本次文档补丁前已有 21 个增量提交（`10c5124` → `52b7c4f`），每步对应功能/修复/文档，不是单提交灌入；但全部提交日期为 2026-12-05，尚未形成跨日连续记录。提交方应在赛期内按开发节奏继续提交，不要在截止前集中导入 |
 | 1.4 | 至少 3 个可运行测试案例；README 写明安装步骤、运行命令和各案例预期结果 | 已满足 | `cases/normal`、`cases/marginal`、`cases/violation`（另有 `examples/offline`）；`README.md`「安装」「快速开始」「三个真实验证工程」「离线审查」给出命令与预期；实测 `normal` pass 5、`marginal` warn 4+1 临界、`violation` fail 1 违规+1 临界+1 通过+2 待确认，离线 `fail total=8` |
 | 1.5 | README.md 完整保留统一参赛话题 | 已满足 | `README.md` 第 3 行与「赛事提交与复现」均含精确原文 `#嘉立创EDA AI生态热身赛`；全仓已清除长短变体 |
@@ -37,7 +37,7 @@
 | 是否真正接入嘉立创 EDA / `.eprj3` | `margin_sentinel/eda.py` 调用 `lceda-pro open/invoke`；`js/export.js` 调 `sch_ManufactureData` 导出网表/BOM；三个 `.eprj3` 案例与 EDA-Pager 真实工程报告 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 7 种 LLM 模式、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`examples/offline`、`data/part_ratings`；测试 234 passed |
+| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`examples/offline`、`data/part_ratings`；测试 248 passed |
 | 模型接入与兼容性 | 四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 3 条——DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条——`grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`；host 模式真实 IP5306 闭环；`verify_vendor.py` 一键记录 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；LLM 抽取电流只作元数据、不参与判定，来源章节不符即拒绝；料号缓存带来源/抓取时间，非法或过期即跳过；README 19 条限制；公开工程报告脱敏；不宣称替代签核 |
 
@@ -64,7 +64,7 @@
 
 ## 5. 提交前检查清单
 
-- [ ] `python3 -m pytest` 通过（本机 234 passed；无 EDA 230 passed + 4 skipped）
+- [ ] `python3 -m pytest` 通过（本机 248 passed；无 EDA 244 passed + 4 skipped）
 - [ ] `bash scripts/run_cases.sh` 三个案例结论与 README 一致
 - [ ] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [ ] `margin-sentinel --version` 为 `0.4.0`
