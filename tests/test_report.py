@@ -50,6 +50,40 @@ def _report(redact: bool = False, cfg: dict | None = None):
     )
 
 
+def _current_report(redact: bool = False):
+    cfg = {**CFG, "rails": {}}
+    raw = {
+        "cid-l1": {
+            "props": {"Designator": "L1", "Value": "4.7uH", "Rated Current": "2.8A"},
+            "pinInfoMap": {"1": {"net": "$1N19"}, "2": {"net": "GND"}},
+        },
+        "cid-r9": {
+            "props": {
+                "Designator": "R9",
+                "Value": "1kΩ",
+                "Voltage-Supply(Max)": "75V",
+                "Power(Watts)": "100mW",
+            },
+            "pinInfoMap": {"1": {"net": "GND"}, "2": {"net": "GND"}},
+        },
+    }
+    components = normalize_components(raw, [], {})
+    findings = evaluate(components, cfg)
+    return build_report(
+        project_path=Path("/tmp/current.eprj3"),
+        project_meta={"friendlyName": "Current", "boards": ["Board1"]},
+        pages=[{"board": "Board1", "page": "P1", "skipped": None}],
+        components=components,
+        findings=findings,
+        cfg=cfg,
+        eda_version="JLCEDA Pro test",
+        llm_meta={"mode": "none", "extractions": [], "request_file": None},
+        warnings=[],
+        net_index={},
+        redact=redact,
+    )
+
+
 def test_markdown_has_required_sections_and_honest_unknowns():
     report = _report()
     markdown = render_markdown(report)
@@ -111,6 +145,33 @@ def test_redacted_report_keeps_findings_but_drops_component_and_net_maps():
     markdown = render_markdown(report)
     assert "已脱敏" in markdown
     assert "VIN_48V" not in markdown
+
+    plain = _current_report()
+    plain_current = next(
+        f for f in plain["findings"] if f["designator"] == "L1" and f["rule"] == "current"
+    )
+    assert plain_current["unknown_reason"] == "current_stress_unavailable"
+    assert "$1N19" in plain_current["basis"]
+    plain_same_net = next(
+        f for f in plain["findings"] if f["designator"] == "R9" and f["rule"] == "voltage"
+    )
+    assert plain_same_net["unknown_reason"] == "zero_voltage_differential"
+    assert "GND" in plain_same_net["basis"]
+
+    current = _current_report(redact=True)
+    redacted_current = next(
+        f for f in current["findings"] if f["designator"] == "L1" and f["rule"] == "current"
+    )
+    assert "网络名已脱敏" in redacted_current["basis"]
+    assert "$1N19" not in redacted_current["basis"]
+    redacted_same_net = next(
+        f for f in current["findings"] if f["designator"] == "R9" and f["rule"] == "voltage"
+    )
+    assert "网络名已脱敏" in redacted_same_net["basis"]
+    assert "GND" not in redacted_same_net["basis"]
+    current_text = json.dumps(current, ensure_ascii=False)
+    assert "$1N19" not in current_text
+    assert "GND" not in current_text
 
 
 def test_markdown_uses_configured_critical_threshold():

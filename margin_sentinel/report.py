@@ -85,7 +85,18 @@ def _diagnostics(findings: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _finding_net_names(item: dict[str, Any]) -> set[str]:
+    inputs = item.get("inputs") or {}
+    names = {str(name) for name in (inputs.get("pins") or {})}
+    for text in inputs.get("unmapped_nets") or []:
+        match = re.search(r"net (\S+)$", str(text))
+        if match:
+            names.add(match.group(1))
+    return {name for name in names if name}
+
+
 def _redact_finding(item: dict[str, Any]) -> dict[str, Any]:
+    net_names = _finding_net_names(item)
     clean = dict(item)
     inputs = dict(clean.get("inputs") or {})
     for key in ("pins", "unmapped_nets", "rail_sources", "topology", "assumptions"):
@@ -97,10 +108,17 @@ def _redact_finding(item: dict[str, Any]) -> dict[str, Any]:
         clean["assumptions"] = ["（估算假设中的网络明细已脱敏）"]
     if clean.get("measured_source"):
         clean["measured_source"] = "（输入网络明细已脱敏）"
+    reason = clean.get("unknown_reason")
     if clean.get("basis"):
-        clean["basis"] = str(clean["basis"]).split("；应力模式")[0]
-    if clean.get("unknown_reason") == "rail_unmapped":
-        clean["basis"] = "存在未映射电压的网络（网络名已脱敏）"
+        basis = str(clean["basis"]).split("；应力模式")[0]
+        leaks_net = any(name in basis for name in net_names)
+        if reason == "rail_unmapped":
+            basis = "存在未映射电压的网络（网络名已脱敏）"
+        elif leaks_net and reason == "current_stress_unavailable":
+            basis = "输入网络电压无法确定（网络名已脱敏）；无法推算工作电流"
+        elif leaks_net and reason == "zero_voltage_differential":
+            basis = "引脚所在网络无法确定电位差（网络名已脱敏）"
+        clean["basis"] = basis
     return clean
 
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_at": "2026-12-07T09:32:23+00:00",
+  "generated_at": "2026-12-07T14:37:33+00:00",
   "project": {
     "path": "（已脱敏）",
     "name": "EDA-Pager",
@@ -36,6 +36,7 @@
     ],
     "part_ratings": {},
     "current_estimates": {},
+    "capacitor_derating": {},
     "part_ratings_cache": {
       "dir": "data/part_ratings",
       "max_age_days": 365
@@ -188,6 +189,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "裕量低于目标，建议将耐压提升到至少 6.25 V，或降低该网络电压/负载。",
       "suggestion_source": "rule-template"
     },
@@ -218,6 +221,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -248,6 +253,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -278,6 +285,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -308,6 +317,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -338,6 +349,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -368,6 +381,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -398,6 +413,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -428,6 +445,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -458,6 +477,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -488,6 +509,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -518,6 +541,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -548,6 +573,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -578,6 +605,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -608,6 +637,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -638,6 +669,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -668,6 +701,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -698,6 +733,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -728,6 +765,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -758,6 +797,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -788,6 +829,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -820,6 +863,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -850,6 +895,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -882,6 +929,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -912,6 +961,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -944,6 +995,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -974,6 +1027,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1006,6 +1061,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1036,6 +1093,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1068,6 +1127,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1098,6 +1159,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1130,6 +1193,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1160,6 +1225,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1190,6 +1257,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1220,6 +1289,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1250,6 +1321,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1280,6 +1353,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1310,6 +1385,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1340,6 +1417,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1370,6 +1449,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1400,6 +1481,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1430,6 +1513,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1460,6 +1545,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "无需整改；建议在高温或批次波动场景下复核降额。",
       "suggestion_source": "rule-template"
     },
@@ -1490,6 +1577,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1520,6 +1609,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1550,6 +1641,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1580,6 +1673,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1609,6 +1704,8 @@
       "inputs": {
         "stress_mode": "to_ground"
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1638,6 +1735,8 @@
       "inputs": {
         "stress_mode": "to_ground"
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1668,6 +1767,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1698,6 +1799,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1730,6 +1833,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1760,6 +1865,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1783,7 +1890,7 @@
       "ratio_text": null,
       "severity": "unknown",
       "severity_label": "待确认",
-      "basis": "不同网络的声明电压相同，电位差为 0；若该器件是串联元件，需要工作电流或实际压降才能判定",
+      "basis": "不同网络的声明电压相同，电位差为 0；若该器件是串联元件，需要工作电流或实际压降才能判定；无法推算工作电流",
       "unknown_reason": "zero_voltage_differential",
       "unknown_reason_label": "引脚间电位差为 0",
       "inputs": {
@@ -1792,6 +1899,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1822,6 +1931,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1854,6 +1965,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1886,6 +1999,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1916,6 +2031,8 @@
         "stress_mode": "differential",
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1933,7 +2050,7 @@
       "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
-      "limit_source": "property Overload Voltage (Max)=150V",
+      "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
@@ -1945,6 +2062,8 @@
       "inputs": {
         "stress_mode": "differential"
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1976,6 +2095,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -1993,7 +2114,7 @@
       "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
-      "limit_source": "property Overload Voltage (Max)=150V",
+      "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
@@ -2006,6 +2127,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2037,6 +2160,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2054,7 +2179,7 @@
       "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
-      "limit_source": "property Overload Voltage (Max)=150V",
+      "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
@@ -2067,6 +2192,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2098,6 +2225,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2115,7 +2244,7 @@
       "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
-      "limit_source": "property Overload Voltage (Max)=150V",
+      "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
@@ -2128,6 +2257,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2158,6 +2289,8 @@
         "stress_mode": "differential",
         "resistance_ohm": 4700.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2187,6 +2320,8 @@
       "inputs": {
         "stress_mode": "differential"
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2218,6 +2353,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 100000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2248,6 +2385,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2279,6 +2418,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 82000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2309,6 +2450,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2340,6 +2483,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 2.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2370,6 +2515,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2401,6 +2548,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 0.5
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2431,6 +2580,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2462,6 +2613,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2492,6 +2645,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2523,6 +2678,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2540,7 +2697,7 @@
       "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
-      "limit_source": "property Overload Voltage (Max)=150V",
+      "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
@@ -2553,6 +2710,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2584,6 +2743,8 @@
         "distinct_potentials": 1,
         "resistance_ohm": 10000.0
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或确认串联元件的实际压降后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2601,7 +2762,7 @@
       "measured": "无法判定",
       "measured_source": "（输入网络明细已脱敏）",
       "limit": "150 V",
-      "limit_source": "property Overload Voltage (Max)=150V",
+      "limit_source": "property Voltage-Supply(Max)=150V",
       "limit_class": "absolute",
       "ratio": null,
       "ratio_text": null,
@@ -2614,6 +2775,8 @@
         "stress_mode": "differential",
         "distinct_potentials": 1
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充网络电压映射或器件引脚连接信息后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2643,6 +2806,8 @@
       "inputs": {
         "stress_mode": "to_ground"
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2675,6 +2840,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2707,6 +2874,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2739,6 +2908,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2771,6 +2942,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2803,6 +2976,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2835,6 +3010,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2867,6 +3044,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2897,6 +3076,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2927,6 +3108,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 2
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2956,6 +3139,8 @@
       "inputs": {
         "stress_mode": "to_ground"
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -2986,6 +3171,8 @@
         "stress_mode": "to_ground",
         "distinct_potentials": 3
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
       "suggestion_source": "rule-template"
     },
@@ -3018,6 +3205,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     },
@@ -3050,6 +3239,8 @@
         "resistance_ohm": null,
         "current_estimate_a": null
       },
+      "estimated": false,
+      "assumptions": [],
       "suggestion": "提供该器件的工作电流估算（config current_estimates）或补充电阻值后复核。",
       "suggestion_source": "rule-template"
     }

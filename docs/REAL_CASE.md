@@ -118,7 +118,7 @@ python3 -m margin_sentinel.cli scan \
 | B | `configs/eda-pager.json`（显式 rail + 别名） | 95 | 0 | 1 | 42 | 52 | `warn` |
 | C | B + 宿主 LLM 提取 IP5306 手册 | 95 | 0 | 1 | 42 | 52 | `warn` |
 
-A 的 84 个待确认中，70 个是网络电压未映射；B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项变为 42 项（36 耐压 + 6 电阻功率）。B 剩余 52 个待确认：13 个缺耐压属性、26 个电位差为 0（同网或两端映射到同一电压）、12 个无法仅由电压推算工作电流、1 个多电源域单一额定值可能低估应力（U2，`multi_rail_understated`）。U6（IP5306）的 6 V 绝对最大输入电压由本地料号缓存 `data/part_ratings/C181692.json` 提供，5 V / 6 V = 83.3% 判为临界，`limit_source=cache:C181692`；C 的宿主抽取仍记录在 `llm.extractions`，但缓存已提供耐压，`applied=[]`，计数与 B 相同。
+A 的 84 个待确认中，57 个是网络电压未映射、13 个是电流无法推算；B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射后，非零应力可判定项变为 42 项（36 耐压 + 6 电阻功率）。B 剩余 52 个待确认：13 个缺耐压属性、26 个电位差为 0（同网或两端映射到同一电压）、12 个无法仅由电压推算工作电流、1 个多电源域单一额定值可能低估应力（U2，`multi_rail_understated`）。U6（IP5306）的 6 V 绝对最大输入电压由本地料号缓存 `data/part_ratings/C181692.json` 提供，5 V / 6 V = 83.3% 判为临界，`limit_source=cache:C181692`；C 的宿主抽取仍记录在 `llm.extractions`，但缓存已提供耐压，`applied=[]`，计数与 B 相同。
 
 > 缓存上线前的 2026-12-05 快照：B 为 `0/0/42/53`（`incomplete`），C 为 `0/1/42/52`（`warn`），U6 来源为 `llm extraction`。旧报告保存在 commit `fac3d2b`，本文件下方涉及抽取门禁的复跑记录也保留当时结论。
 
