@@ -1,96 +1,96 @@
-﻿kind,id,designator,rule,verdict,note,report
-finding,voltage:gge1_1,U6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（其他原因）；IP5306 手册第 6 节 VIN 绝对最大 -0.3~6 V（fixtures/datasheets/C181692.txt），5 V / 6 V = 83.3% 判临界正确（§6.1）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge8,BUZZER1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge165,C1,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge10,C10,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge11,C11,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge12_1,C12,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge175,C13,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge114,C14,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge115,C15,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge74_1,C16,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge74_2,C17,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge178,C18,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge166,C2,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge170,C4,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge2,C5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge4_1,C6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge6_2,C7,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge8_1,C8,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge9_1,C9,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge29_1,PW1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge42,Q1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge9_2,R11,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge9_2,R11,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge9_3,R12,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge9_3,R12,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge9_4,R13,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge9_4,R13,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge9_5,R14,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge9_5,R14,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge35_1,R18,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge35_1,R18,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge167,R3,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge167,R3,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge5,SW1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge6,SW2,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge7,SW3,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge173,SW5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge174,SW6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge176,SW7,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge177,SW8,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge2_1,U5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge116,USB1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge116_1,USB2,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge14,1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge14_1,2,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge14_2,3,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge14_3,4,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge36,B+1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge37,B-1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge169,C3,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge9,CARD1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge171,L1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge171,L1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge5_1,L2,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge5_1,L2,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge29_1,PW1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge42,Q1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge172,R1,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge172,R1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge15_1,R10,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge15_1,R10,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge15_2,R15,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge15_2,R15,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge15_3,R16,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge15_3,R16,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge179,R17,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge179,R17,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge164,R2,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge164,R2,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge168,R4,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge168,R4,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge3_1,R5,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge3_1,R5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge7_1,R6,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge7_1,R6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge12,R7,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge12,R7,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge14_4,R8,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge14_4,R8,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,power:gge15,R9,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge15,R9,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge18_1,RF1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge5,SW1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge6,SW2,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge7,SW3,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge173,SW5,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge174,SW6,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge176,SW7,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge177,SW8,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge1,U1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge113,U2,voltage,agree,U2 有多个不同电位但只有一个额定值，无法确认其适用于最低电位引脚（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge3,U3,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,voltage:gge163,U4,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge116,USB1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
-finding,current:gge116_1,USB2,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,
+﻿kind,id,designator,rule,verdict,note,report,reviewer,reviewer
+finding,voltage:gge1_1,U6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（其他原因）；IP5306 手册第 6 节 VIN 绝对最大 -0.3~6 V（fixtures/datasheets/C181692.txt），5 V / 6 V = 83.3% 判临界正确（§6.1）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge8,BUZZER1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge165,C1,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge10,C10,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge11,C11,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge12_1,C12,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge175,C13,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge114,C14,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge115,C15,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge74_1,C16,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge74_2,C17,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge178,C18,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge166,C2,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge170,C4,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge2,C5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge4_1,C6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge6_2,C7,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge8_1,C8,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge9_1,C9,voltage,agree,耐压检查通过，额定值来源与类别和复核记录一致（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge29_1,PW1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge42,Q1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge9_2,R11,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge9_2,R11,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge9_3,R12,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge9_3,R12,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge9_4,R13,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge9_4,R13,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge9_5,R14,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge9_5,R14,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge35_1,R18,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge35_1,R18,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge167,R3,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge167,R3,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge5,SW1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge6,SW2,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge7,SW3,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge173,SW5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge174,SW6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge176,SW7,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge177,SW8,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge2_1,U5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge116,USB1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge116_1,USB2,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为通过；映射后的耐压检查通过（§6.3）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge14,1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge14_1,2,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge14_2,3,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge14_3,4,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge36,B+1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge37,B-1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge169,C3,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge9,CARD1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge171,L1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge171,L1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge5_1,L2,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge5_1,L2,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge29_1,PW1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge42,Q1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge172,R1,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge172,R1,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge15_1,R10,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge15_1,R10,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge15_2,R15,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge15_2,R15,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge15_3,R16,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge15_3,R16,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge179,R17,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge179,R17,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge164,R2,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge164,R2,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge168,R4,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge168,R4,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge3_1,R5,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge3_1,R5,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge7_1,R6,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge7_1,R6,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge12,R7,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge12,R7,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge14_4,R8,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge14_4,R8,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,power:gge15,R9,power,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge15,R9,voltage,agree,默认报告：未配置本工程电源轨，待确认理由成立（§5：A 组 57 项网络未映射）；映射后为待确认（引脚间电位差为 0）；两端网络映射到同一电压或同一网络，现有数据无法确定实际压降（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge18_1,RF1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge5,SW1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge6,SW2,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge7,SW3,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge173,SW5,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge174,SW6,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge176,SW7,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge177,SW8,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge1,U1,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge113,U2,voltage,agree,U2 有多个不同电位但只有一个额定值，无法确认其适用于最低电位引脚（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge3,U3,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,voltage:gge163,U4,voltage,agree,库属性与料号缓存中都没有耐压字段，待确认理由成立（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge116,USB1,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self
+finding,current:gge116_1,USB2,current,agree,有电流额定值但无电阻值且未提供电流估算，无法推算工作电流（§6.2）。依据 docs/REAL_CASE.md 的既有复核记录整理，未经独立复核。,,self,self

@@ -11,6 +11,12 @@ This tool turns that review into numbers:
 3. ``summarize`` joins the labels with every report of the same project and
    writes a Markdown + JSON summary.
 
+Who reviewed matters as much as what was reviewed. The optional ``reviewer``
+column holds the name of the person who judged the row. A sheet without a
+reviewer (or signed ``self`` / ``author`` / ``unverified``) is summarised with
+``provenance: unverified``: absolute counts only, no rate, so a self-labelled
+sheet cannot be quoted as a false-positive figure.
+
 Label vocabulary (``verdict``):
 
 - ``agree``     the tool's conclusion for this finding is correct;
@@ -53,10 +59,18 @@ from typing import Any
 # ``report`` is optional: an empty value applies the row to every report of the
 # project, a file name limits it to that one report (useful when the same
 # finding is judged differently under two configurations).
-COLUMNS = ["kind", "id", "designator", "rule", "verdict", "note", "report"]
+# ``reviewer`` is optional: it names who judged the row. A sheet whose labelled
+# rows are unsigned, or signed ``self``/``author``/``unverified``, is treated as
+# "unverified": counts are still reported, but no rate is produced, because a
+# rate is only quotable once an independent reviewer signed the labels.
+COLUMNS = ["kind", "id", "designator", "rule", "verdict", "note", "report", "reviewer"]
+REQUIRED_COLUMNS = [name for name in COLUMNS if name != "reviewer"]
 LABELS = ("agree", "disagree", "uncertain")
 KINDS = ("finding", "missed")
 FLAGGED = ("violation", "critical")
+REVIEWER_UNVERIFIED = {"", "self", "unverified", "author"}  # matched without case
+PROVENANCE_UNVERIFIED = "unverified"
+PROVENANCE_THIRD_PARTY = "third_party"
 
 
 class LabelError(ValueError):
@@ -105,6 +119,7 @@ def init_labels(report_paths: list[Path], out_path: Path) -> int:
                     "verdict": "",
                     "note": "",
                     "report": "",
+                    "reviewer": "",
                 },
             )
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -129,7 +144,8 @@ def load_labels(path: Path) -> list[dict[str, str]]:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None:
             raise LabelError(f"labels file {path} is empty")
-        missing = [name for name in COLUMNS if name not in reader.fieldnames]
+        # ``reviewer`` is optional so sheets written before it existed still load.
+        missing = [name for name in REQUIRED_COLUMNS if name not in reader.fieldnames]
         if missing:
             raise LabelError(f"labels file {path} is missing columns {missing}")
         rows = []
@@ -138,6 +154,34 @@ def load_labels(path: Path) -> list[dict[str, str]]:
                 continue
             rows.append({name: (row.get(name) or "").strip() for name in COLUMNS} | {"line": line})
     return rows
+
+
+def _provenance(labels: list[dict[str, str]]) -> tuple[str, list[str]]:
+    """Return (provenance, sorted reviewers) over every labelled row.
+
+    The decision is all-or-nothing: one unsigned or self-signed labelled row
+    makes the whole sheet unverified, so a reviewer cannot be attached to just
+    the convenient rows.
+    """
+    reviewers = {
+        (row.get("reviewer") or "").strip() for row in labels if row["verdict"]
+    }
+    # Compared without case, so ``Self`` cannot pass as an independent reviewer.
+    if not reviewers or {name.lower() for name in reviewers} & REVIEWER_UNVERIFIED:
+        return PROVENANCE_UNVERIFIED, sorted(name for name in reviewers if name)
+    return PROVENANCE_THIRD_PARTY, sorted(reviewers)
+
+
+def _rates(counts: dict[str, int], provenance: str) -> tuple[float | None, float | None]:
+    """Rates are only produced for third-party reviewed sheets."""
+    if provenance != PROVENANCE_THIRD_PARTY:
+        return None, None
+    return (
+        _rate(counts["false_positive"], counts["true_positive"] + counts["false_positive"]),
+        _rate(
+            counts["unknown_unjustified"], counts["unknown_justified"] + counts["unknown_unjustified"]
+        ),
+    )
 
 
 def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
@@ -179,6 +223,7 @@ def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
             raise LabelError(
                 f"labels line {row['line']}: report {row['report']!r} is not one of {report_names}"
             )
+    provenance, reviewers = _provenance(labels)
 
     known_ids: set[tuple[str, str]] = set()
     reports: list[dict[str, Any]] = []
@@ -235,12 +280,7 @@ def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
                         "note": label["note"] if label else "",
                     }
                 )
-        counts["false_positive_rate"] = _rate(
-            counts["false_positive"], counts["true_positive"] + counts["false_positive"]
-        )
-        counts["unjustified_unknown_rate"] = _rate(
-            counts["unknown_unjustified"], counts["unknown_justified"] + counts["unknown_unjustified"]
-        )
+        counts["false_positive_rate"], counts["unjustified_unknown_rate"] = _rates(counts, provenance)
         reports.append({"report": report_path.name, **counts})
 
     orphans = sorted(set(by_id) - known_ids)
@@ -270,16 +310,15 @@ def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
         )
     }
     total["missed"] = len(missed)
-    total["false_positive_rate"] = _rate(total["false_positive"], total["true_positive"] + total["false_positive"])
-    total["unjustified_unknown_rate"] = _rate(
-        total["unknown_unjustified"], total["unknown_justified"] + total["unknown_unjustified"]
-    )
+    total["false_positive_rate"], total["unjustified_unknown_rate"] = _rates(total, provenance)
     total["complete"] = total["unlabelled"] == 0
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "labels": str(labels_path),
         "reports": reports,
         "total": total,
+        "provenance": provenance,
+        "reviewers": reviewers,
         "missed": [
             {"designator": row["designator"], "rule": row["rule"], "note": row["note"]} for row in missed
         ],
@@ -293,11 +332,22 @@ def _pct(value: float | None) -> str:
 
 def render_markdown(summary: dict[str, Any]) -> str:
     total = summary["total"]
-    lines = [
-        "# 误报率统计",
-        "",
+    provenance = summary.get("provenance", PROVENANCE_UNVERIFIED)
+    lines = ["# 误报率统计", ""]
+    if provenance != PROVENANCE_THIRD_PARTY:
+        lines += [
+            "> **来源：未经独立复核。** 本表的 `verdict` 由填写者自行标注，没有独立复核人签字，",
+            "> 因此不输出误报率百分比（显示为 `—`），只给出绝对计数。",
+            "> 需要可引用的误报率时，请由独立复核人重填 `verdict` 并填写 `reviewer` 列后重新统计。",
+            "",
+        ]
+    reviewer_line = f"- 标注来源：{'独立复核' if provenance == PROVENANCE_THIRD_PARTY else '未经独立复核'}"
+    if summary.get("reviewers"):
+        reviewer_line += f"（{', '.join(summary['reviewers'])}）"
+    lines += [
         f"- 标注文件：`{Path(summary['labels']).name}`",
         f"- 报告数量：{len(summary['reports'])}",
+        reviewer_line,
         f"- 结论总数：{total['total']}（已标注 {total['labelled']}，未标注 {total['unlabelled']}，无法判断 {total['uncertain']}）",
         f"- 标注是否完整：{'是' if total['complete'] else '否'}",
         "",

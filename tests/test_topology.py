@@ -312,3 +312,97 @@ def test_redacted_finding_does_not_leak_topology_net_names():
     assert clean["assumptions"] == ["（估算假设中的网络明细已脱敏）"]
     assert clean["inputs"]["assumptions"] == ["（估算假设中的网络明细已脱敏）"]
     assert "topology" not in clean["inputs"]
+
+
+# ---- what the assumptions tell the reader -----------------------------------------
+
+def test_missing_vf_note_explains_direction_of_error_without_a_fixed_percentage():
+    comps = _normalize(_led_branch(**{"Forward Voltage": None}))
+    assumption = comps["led1"].current_estimate_assumptions[0]
+
+    assert "Vf 越低电流越大" in assumption
+    assert "电源余量" in assumption
+    # the error depends on the headroom, so no single percentage is promised
+    assert "%" not in assumption
+
+
+def test_divider_assumptions_warn_about_active_drivers():
+    cfg = {**CFG, "rails": {"VCC_5V": 5.0, "MID": 2.5, "GND": 0.0}}
+    raw = {
+        "r1": _component(
+            "R1", {"1": "VCC_5V", "2": "MID"}, Value="1kΩ", **{"Current Rating": "10mA"}
+        ),
+        "r2": _component(
+            "R2", {"1": "MID", "2": "GND"}, Value="1kΩ", **{"Current Rating": "10mA"}
+        ),
+    }
+    comps = _normalize(raw, cfg)
+
+    for designator in ("r1", "r2"):
+        text = " ".join(comps[designator].current_estimate_assumptions)
+        assert "有源器件" in text
+        assert "可能明显高于" in text
+        assert "上拉" in text
+    # the estimate itself is unchanged: only the wording grew
+    assert comps["r1"].current_estimate_a == pytest.approx(0.0025)
+
+
+# ---- switching estimation off ----------------------------------------------------
+
+def _divider_branch() -> tuple[dict[str, Any], dict[str, Any]]:
+    cfg = {**CFG, "rails": {"VCC_5V": 5.0, "MID": 2.5, "GND": 0.0}}
+    raw = {
+        "r1": _component(
+            "R1", {"1": "VCC_5V", "2": "MID"}, Value="1kΩ", **{"Current Rating": "10mA"}
+        ),
+        "r2": _component(
+            "R2", {"1": "MID", "2": "GND"}, Value="1kΩ", **{"Current Rating": "10mA"}
+        ),
+    }
+    return raw, cfg
+
+
+def test_topology_disabled_yields_no_estimates():
+    raw, cfg = _divider_branch()
+    comps = _normalize(raw, {**cfg, "topology": {"enabled": False}})
+
+    assert comps["r1"].current_estimate_a is None
+    assert comps["r2"].current_estimate_a is None
+    assert not comps["r1"].current_estimate_source
+    assert [f for f in evaluate(comps, cfg) if f.get("estimated")] == []
+
+
+def test_each_topology_kind_can_be_switched_off_separately():
+    raw, cfg = _divider_branch()
+    # divider off: neither resistor is estimated (the LED pass finds no LED here)
+    comps = _normalize(raw, {**cfg, "topology": {"divider": False}})
+    assert comps["r1"].current_estimate_a is None
+    assert comps["r2"].current_estimate_a is None
+
+    # LED off only: divider estimates still appear
+    comps = _normalize(raw, {**cfg, "topology": {"led_series": False}})
+    assert comps["r1"].current_estimate_source == "topology:divider"
+
+    # LED branch on and off
+    assert _normalize(_led_branch())["led1"].current_estimate_source == "topology:led_series"
+    comps = _normalize(_led_branch(), {**CFG, "topology": {"led_series": False}})
+    assert comps["led1"].current_estimate_a is None
+    assert comps["r1"].current_estimate_a is None
+
+
+def test_switching_topology_off_keeps_explicit_config_estimates():
+    comps = _normalize(
+        _led_branch(), {**CFG, "topology": {"enabled": False}}, estimates={"LED1": 0.01}
+    )
+
+    assert comps["led1"].current_estimate_a == pytest.approx(0.01)
+    assert comps["led1"].current_estimate_source == "config current_estimates"
+
+
+def test_topology_switch_result_is_returned_for_the_report():
+    from margin_sentinel.topology import apply_current_estimates as apply
+
+    raw, cfg = _divider_branch()
+    comps = normalize_components(raw, [], {}, {})
+    assert apply(comps, cfg)["divider"] == 2
+    assert apply(comps, {**cfg, "topology": {"enabled": False}}) == {"led_series": 0, "divider": 0}

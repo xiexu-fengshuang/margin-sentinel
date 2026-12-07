@@ -24,6 +24,18 @@ from .rules import _fmt_a, _fmt_v, rail_voltage
 LED_SERIES_SOURCE = "topology:led_series"
 DIVIDER_SOURCE = "topology:divider"
 DEFAULT_LED_VF_V = 2.0
+# The assumed Vf only matters when the datasheet value is missing. The current
+# error it causes grows as the headroom (supply voltage minus Vf) shrinks, so
+# no single percentage describes it; the note says so instead of quoting one.
+_VF_UNCERTAINTY = (
+    "；常见 LED 的 Vf 约在 1.8–3.4 V 之间，Vf 越低电流越大，"
+    "偏差随电源余量（电源电压减 Vf）减小而放大，临界结论需按器件手册的 Vf 范围复核"
+)
+_ACTIVE_DRIVER_WARNING = (
+    "假设两端都是硬源。若其中一端由有源器件（GPIO、驱动器输出、被拉低的信号网）驱动，"
+    "实际电流取决于该器件状态，可能明显高于此估算值；上拉、下拉电阻属于这一类，"
+    "请按最坏情况（另一端被拉到相反电位）复核"
+)
 
 LED_FORWARD_VOLTAGE_ALIASES = (
     "Forward Voltage (Typ)",
@@ -109,13 +121,13 @@ def _led_forward_voltage(comp: Component) -> tuple[float, str, bool]:
         return (
             DEFAULT_LED_VF_V,
             f"器件属性「{key}」={raw!r} 无法解析为有效正向电压，"
-            f"按 {DEFAULT_LED_VF_V:g} V 典型值假设（estimated）",
+            f"按 {DEFAULT_LED_VF_V:g} V 典型值假设（estimated）" + _VF_UNCERTAINTY,
             False,
         )
     return (
         DEFAULT_LED_VF_V,
         f"器件属性未提供正向电压，按 {DEFAULT_LED_VF_V:g} V 典型值假设"
-        "（estimated）；实际值需按器件手册确认",
+        "（estimated）" + _VF_UNCERTAINTY,
         False,
     )
 
@@ -340,6 +352,7 @@ def _infer_dividers(
         assumptions = [
             f"仅按 {resistor.designator} 两端已知网络电压计算该电阻自身电流，"
             "不推断分压中点负载电流",
+            _ACTIVE_DRIVER_WARNING,
             "网络电压来自配置映射或网络名推断，是声明值而非实测值",
             "未考虑电阻容差、温度及并联支路，估算值需人工复核",
         ]
@@ -370,10 +383,23 @@ def apply_current_estimates(
     Components that already carry ``current_estimates`` from config keep their
     source. Only components with a current rating are populated, because the
     rule engine would not emit a current finding for the others.
+
+    ``cfg["topology"]`` switches the pass off: ``enabled`` for everything,
+    ``led_series`` / ``divider`` for one kind. Disabling never touches explicit
+    ``current_estimates`` from the config.
     """
+    opts = cfg.get("topology") or {}
+    if not opts.get("enabled", True):
+        return {"led_series": 0, "divider": 0}
+    if not opts.get("led_series", True) and not opts.get("divider", True):
+        return {"led_series": 0, "divider": 0}
     resistors = _resistors(components)
-    net_counts = _net_pin_counts(components)
-    return {
-        "led_series": _infer_led_series(components, cfg, resistors, net_counts),
-        "divider": _infer_dividers(components, cfg, resistors),
-    }
+    led_series = 0
+    if opts.get("led_series", True):
+        led_series = _infer_led_series(
+            components, cfg, resistors, _net_pin_counts(components)
+        )
+    divider = 0
+    if opts.get("divider", True):
+        divider = _infer_dividers(components, cfg, resistors)
+    return {"led_series": led_series, "divider": divider}

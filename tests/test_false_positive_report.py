@@ -37,12 +37,18 @@ def _labels(tmp_path, rows: list[dict], name: str = "labels.csv") -> object:
     path = tmp_path / name
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(
-            handle, fieldnames=["kind", "id", "designator", "rule", "verdict", "note", "report"]
+            handle,
+            fieldnames=["kind", "id", "designator", "rule", "verdict", "note", "report", "reviewer"],
         )
         writer.writeheader()
         for row in rows:
             writer.writerow({key: row.get(key, "") for key in writer.fieldnames})
     return path
+
+
+def _reviewed(rows: list[dict], reviewer: str = "li-si") -> list[dict]:
+    """Sign every row with an independent reviewer."""
+    return [{**row, "reviewer": reviewer} for row in rows]
 
 
 FINDINGS = [
@@ -78,19 +84,23 @@ def test_labels_apply_to_every_report_of_the_same_project(tmp_path):
     b = _report(tmp_path, "b", FINDINGS[:4] + [_finding("voltage:u2", "U2", "voltage", "critical")])
     labels = _labels(
         tmp_path,
-        [
-            {"id": "voltage:c1", "verdict": "agree"},
-            {"id": "power:r1", "verdict": "disagree", "note": "R1 是 2 W 功率电阻，属性里的 100 mW 是旧值"},
-            {"id": "voltage:r2", "verdict": "disagree", "note": "R2 实际承受 200 V"},
-            {"id": "current:u1", "verdict": "agree"},
-            {"id": "voltage:u2", "verdict": "disagree", "note": "手册给出 6 V 绝对最大值，应能判定"},
-            {"kind": "missed", "designator": "C7", "rule": "voltage", "note": "25 V 电容用在 24 V 轨，工具因引脚未连接未报告"},
-        ],
+        _reviewed(
+            [
+                {"id": "voltage:c1", "verdict": "agree"},
+                {"id": "power:r1", "verdict": "disagree", "note": "R1 是 2 W 功率电阻，属性里的 100 mW 是旧值"},
+                {"id": "voltage:r2", "verdict": "disagree", "note": "R2 实际承受 200 V"},
+                {"id": "current:u1", "verdict": "agree"},
+                {"id": "voltage:u2", "verdict": "disagree", "note": "手册给出 6 V 绝对最大值，应能判定"},
+                {"kind": "missed", "designator": "C7", "rule": "voltage", "note": "25 V 电容用在 24 V 轨，工具因引脚未连接未报告"},
+            ]
+        ),
     )
 
     summary = summarize(labels, [a, b])
     total = summary["total"]
 
+    assert summary["provenance"] == "third_party"
+    assert summary["reviewers"] == ["li-si"]
     assert total["total"] == 10
     assert total["labelled"] == 10
     assert total["unlabelled"] == 0
@@ -113,7 +123,12 @@ def test_labels_apply_to_every_report_of_the_same_project(tmp_path):
 
 def test_unlabelled_and_uncertain_are_counted_separately(tmp_path):
     report = _report(tmp_path, "a", FINDINGS)
-    labels = _labels(tmp_path, [{"id": "voltage:c1", "verdict": "uncertain"}, {"id": "power:r1", "verdict": "agree"}])
+    labels = _labels(
+        tmp_path,
+        _reviewed(
+            [{"id": "voltage:c1", "verdict": "uncertain"}, {"id": "power:r1", "verdict": "agree"}]
+        ),
+    )
 
     summary = summarize(labels, [report])
     total = summary["total"]
@@ -274,3 +289,73 @@ def test_scoped_rows_are_validated(tmp_path):
             ),
             [a],
         )
+
+
+# ---- provenance ------------------------------------------------------------------
+
+def test_unsigned_or_self_labels_do_not_produce_a_rate(tmp_path):
+    """A sheet nobody independent signed gives counts, never a percentage."""
+    report = _report(tmp_path, "a", FINDINGS)
+    for reviewer in ("", "self", "author", "unverified", " Self "):
+        rows = [{"id": item["id"], "verdict": "agree", "reviewer": reviewer} for item in FINDINGS]
+        rows[1]["verdict"] = "disagree"
+        summary = summarize(_labels(tmp_path, rows), [report])
+        assert summary["provenance"] == "unverified", reviewer
+        assert summary["total"]["true_positive"] == 1
+        assert summary["total"]["false_positive"] == 1
+        assert summary["total"]["false_positive_rate"] is None, reviewer
+        assert summary["total"]["unjustified_unknown_rate"] is None, reviewer
+        # every per-report rate is suppressed too, so no "0.0%" leaks into a row
+        assert all(item["false_positive_rate"] is None for item in summary["reports"])
+        text = render_markdown(summary)
+        assert "未经独立复核" in text and "%" not in text.split("## 指标定义")[0].replace("—", "")
+
+
+def test_one_unsigned_row_makes_the_whole_sheet_unverified(tmp_path):
+    report = _report(tmp_path, "a", FINDINGS)
+    rows = _reviewed([{"id": item["id"], "verdict": "agree"} for item in FINDINGS])
+    rows[3]["reviewer"] = "self"
+    summary = summarize(_labels(tmp_path, rows), [report])
+    assert summary["provenance"] == "unverified"
+    assert summary["total"]["false_positive_rate"] is None
+
+
+def test_third_party_labels_produce_a_rate(tmp_path):
+    report = _report(tmp_path, "a", FINDINGS)
+    rows = _reviewed([{"id": item["id"], "verdict": "agree"} for item in FINDINGS])
+    rows[0]["verdict"] = "disagree"
+    summary = summarize(_labels(tmp_path, rows), [report])
+    assert summary["provenance"] == "third_party"
+    assert summary["reviewers"] == ["li-si"]
+    assert summary["total"]["true_positive"] == 1
+    assert summary["total"]["false_positive"] == 1
+    assert summary["total"]["false_positive_rate"] == pytest.approx(0.5)
+    assert summary["reports"][0]["false_positive_rate"] == pytest.approx(0.5)
+    text = render_markdown(summary)
+    assert "未经独立复核。**" not in text
+    assert "独立复核（li-si）" in text
+    assert "50.0%" in text
+
+
+def test_sheets_without_a_reviewer_column_still_load(tmp_path):
+    report = _report(tmp_path, "a", FINDINGS)
+    path = tmp_path / "old.csv"
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=["kind", "id", "designator", "rule", "verdict", "note", "report"]
+        )
+        writer.writeheader()
+        for item in FINDINGS:
+            writer.writerow({"id": item["id"], "verdict": "agree"})
+    summary = summarize(path, [report])
+    assert summary["provenance"] == "unverified"
+    assert summary["total"]["complete"] is True
+    assert summary["total"]["false_positive_rate"] is None
+
+
+def test_init_writes_an_empty_reviewer_column(tmp_path):
+    out = tmp_path / "labels.csv"
+    assert main(["init", "--report", str(_report(tmp_path, "a", FINDINGS)), "--out", str(out)]) == 0
+    with out.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert {row["reviewer"] for row in rows} == {""}
