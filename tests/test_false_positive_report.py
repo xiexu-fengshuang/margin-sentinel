@@ -36,7 +36,9 @@ def _report(tmp_path, name: str, findings: list[dict]) -> object:
 def _labels(tmp_path, rows: list[dict], name: str = "labels.csv") -> object:
     path = tmp_path / name
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["kind", "id", "designator", "rule", "verdict", "note"])
+        writer = csv.DictWriter(
+            handle, fieldnames=["kind", "id", "designator", "rule", "verdict", "note", "report"]
+        )
         writer.writeheader()
         for row in rows:
             writer.writerow({key: row.get(key, "") for key in writer.fieldnames})
@@ -154,7 +156,7 @@ def test_labels_reject_invalid_values(tmp_path):
             _labels(tmp_path, [{"kind": "missed", "designator": "C7", "rule": "voltage", "verdict": "agree"}]),
             [report],
         )
-    with pytest.raises(LabelError, match="appear in none of the reports"):
+    with pytest.raises(LabelError, match="do not appear in the report they are scoped to"):
         summarize(_labels(tmp_path, [{"id": "voltage:zz", "verdict": "agree"}]), [report])
     with pytest.raises(LabelError, match="labels file not found"):
         summarize(tmp_path / "missing.csv", [report])
@@ -212,3 +214,63 @@ def test_markdown_escapes_pipe_characters_in_notes(tmp_path):
 
     assert "a\\|b c" in text
     assert "| a.json | R1 | power | violation |" in text
+
+
+# ---- per-report verdicts -----------------------------------------------------------
+
+def test_same_finding_can_be_judged_differently_per_report(tmp_path):
+    # U2 is unknown in report a (rail not configured) and critical in report b.
+    a = _report(tmp_path, "a", FINDINGS)
+    b = _report(tmp_path, "b", FINDINGS[:4] + [_finding("voltage:u2", "U2", "voltage", "critical")])
+    labels = _labels(
+        tmp_path,
+        [
+            {"id": "voltage:u2", "verdict": "agree", "report": "a.json"},
+            {"id": "voltage:u2", "verdict": "disagree", "note": "6 V 是绝对最大值，83% 判临界正确", "report": "b.json"},
+        ] + [{"id": item["id"], "verdict": "agree"} for item in FINDINGS[:4]],
+    )
+
+    summary = summarize(labels, [a, b])
+
+    first, second = summary["reports"]
+    # U1 (current) and U2 (voltage) are both unknown and both agreed with in report a
+    assert first["unknown_justified"] == 2 and first["unknown_unjustified"] == 0
+    # report b: C1 and R1 confirmed, U6-as-critical disputed
+    assert second["true_positive"] == 2 and second["false_positive"] == 1
+    # only report b records the dispute
+    assert [item["report"] for item in summary["disputes"]] == ["b.json"]
+
+
+def test_unscoped_row_applies_to_every_report_and_scoped_row_wins(tmp_path):
+    a = _report(tmp_path, "a", FINDINGS)
+    b = _report(tmp_path, "b", FINDINGS)
+    labels = _labels(
+        tmp_path,
+        [
+            {"id": "voltage:c1", "verdict": "agree"},
+            {"id": "voltage:c1", "verdict": "disagree", "report": "b.json", "note": "only wrong in b"},
+        ] + [{"id": item["id"], "verdict": "agree"} for item in FINDINGS[1:]],
+    )
+
+    summary = summarize(labels, [a, b])
+
+    # report a: C1 critical + R1 violation both confirmed; report b: only R1 confirmed
+    assert summary["reports"][0]["true_positive"] == 2 and summary["reports"][0]["false_positive"] == 0
+    assert summary["reports"][1]["true_positive"] == 1 and summary["reports"][1]["false_positive"] == 1
+
+
+def test_scoped_rows_are_validated(tmp_path):
+    a = _report(tmp_path, "a", FINDINGS)
+    with pytest.raises(LabelError, match="is not one of"):
+        summarize(_labels(tmp_path, [{"id": "voltage:c1", "verdict": "agree", "report": "zz.json"}]), [a])
+    with pytest.raises(LabelError, match=r"duplicate id 'voltage:c1' for report 'a.json'"):
+        summarize(
+            _labels(
+                tmp_path,
+                [
+                    {"id": "voltage:c1", "verdict": "agree", "report": "a.json"},
+                    {"id": "voltage:c1", "verdict": "disagree", "report": "a.json"},
+                ],
+            ),
+            [a],
+        )

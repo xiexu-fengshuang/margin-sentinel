@@ -50,7 +50,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-COLUMNS = ["kind", "id", "designator", "rule", "verdict", "note"]
+# ``report`` is optional: an empty value applies the row to every report of the
+# project, a file name limits it to that one report (useful when the same
+# finding is judged differently under two configurations).
+COLUMNS = ["kind", "id", "designator", "rule", "verdict", "note", "report"]
 LABELS = ("agree", "disagree", "uncertain")
 KINDS = ("finding", "missed")
 FLAGGED = ("violation", "critical")
@@ -101,6 +104,7 @@ def init_labels(report_paths: list[Path], out_path: Path) -> int:
                     "rule": finding["rule"],
                     "verdict": "",
                     "note": "",
+                    "report": "",
                 },
             )
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -138,7 +142,8 @@ def load_labels(path: Path) -> list[dict[str, str]]:
 
 def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
     labels = load_labels(labels_path)
-    by_id: dict[str, dict[str, str]] = {}
+    # (id, report) -> row; "" means "applies to every report"
+    by_id: dict[tuple[str, str], dict[str, str]] = {}
     missed: list[dict[str, str]] = []
     for row in labels:
         kind = row["kind"] or "finding"
@@ -163,11 +168,19 @@ def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
             continue
         if not row["id"]:
             raise LabelError(f"labels line {row['line']}: a finding row needs an id")
-        if row["id"] in by_id:
-            raise LabelError(f"labels line {row['line']}: duplicate id {row['id']!r}")
-        by_id[row["id"]] = row
+        key = (row["id"], row["report"])
+        if key in by_id:
+            where = f" for report {row['report']!r}" if row["report"] else ""
+            raise LabelError(f"labels line {row['line']}: duplicate id {row['id']!r}{where}")
+        by_id[key] = row
+    report_names = [report.name for report in report_paths]
+    for row in by_id.values():
+        if row["report"] and row["report"] not in report_names:
+            raise LabelError(
+                f"labels line {row['line']}: report {row['report']!r} is not one of {report_names}"
+            )
 
-    known_ids: set[str] = set()
+    known_ids: set[tuple[str, str]] = set()
     reports: list[dict[str, Any]] = []
     disputes: list[dict[str, Any]] = []
     for report_path in report_paths:
@@ -188,8 +201,9 @@ def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
         }
         for finding in load_findings(report_path):
             counts["total"] += 1
-            known_ids.add(finding["id"])
-            label = by_id.get(finding["id"])
+            known_ids.add((finding["id"], ""))
+            known_ids.add((finding["id"], report_path.name))
+            label = by_id.get((finding["id"], report_path.name)) or by_id.get((finding["id"], ""))
             verdict = (label["verdict"].lower() if label else "")
             severity = finding["severity"]
             if severity in FLAGGED:
@@ -231,8 +245,9 @@ def summarize(labels_path: Path, report_paths: list[Path]) -> dict[str, Any]:
 
     orphans = sorted(set(by_id) - known_ids)
     if orphans:
+        shown = ", ".join(f"{fid}" + (f" (report {report})" if report else "") for fid, report in orphans[:5])
         raise LabelError(
-            f"labels contain ids that appear in none of the reports: {orphans[:5]}"
+            f"labels contain ids that do not appear in the report they are scoped to: {shown}"
             + (" ..." if len(orphans) > 5 else "")
         )
 
