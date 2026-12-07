@@ -615,3 +615,92 @@ def test_verdict_distinguishes_incomplete_from_warn():
         designator="C1", pins={"1": "GND", "2": "VIN_40V"}, voltage_limit_v=50.0
     )
     assert summarize(evaluate({"cid": critical}, CFG))["verdict"] == "warn"
+
+
+# ---- per-family capacitor derating (opt-in via capacitor_derating) ------------
+
+DERATED_CFG = {
+    **CFG,
+    "rails": {"VBAT": 3.7, "VIN_7V5": 7.5},
+    "capacitor_derating": {
+        "aluminum_electrolytic": {"critical_at": 0.7},
+        "tantalum": {"critical_at": 0.5},
+        "ceramic_class2": {"critical_at": 0.6},
+    },
+}
+
+
+def _cap(profile: str, limit: float = 10.0) -> Component:
+    return make_comp(
+        designator="C1",
+        kind="capacitor",
+        capacitor_profile=profile,
+        pins={"1": "GND", "2": "VIN_7V5"},
+        voltage_limit_v=limit,
+    )
+
+
+def test_unconfigured_profile_keeps_generic_threshold():
+    # 7.5 V / 10 V = 75%: below the generic 80% boundary, so it stays a pass.
+    finding = evaluate({"c1": _cap("ceramic_class2")}, CFG)[0]
+    assert finding["severity"] == "pass"
+    assert finding["ratio"] == pytest.approx(0.75)
+    assert "derating_profile" not in finding["inputs"]
+
+
+def test_configured_profile_tightens_the_critical_boundary():
+    finding = evaluate({"c1": _cap("ceramic_class2")}, DERATED_CFG)[0]
+    assert finding["severity"] == "critical"
+    assert finding["ratio"] == pytest.approx(0.75)
+    assert finding["inputs"]["derating_profile"] == "ceramic_class2"
+    assert finding["inputs"]["voltage_critical_at"] == pytest.approx(0.6)
+    assert "阈值 60%（二类陶瓷电容）" in finding["basis"]
+    # the fix suggestion must use the tightened threshold: 7.5 V / 0.6 = 12.5 V
+    assert "至少 12.5 V" in finding["suggestion"]
+
+
+def test_each_family_uses_its_own_threshold():
+    assert evaluate({"c1": _cap("aluminum_electrolytic")}, DERATED_CFG)[0]["severity"] == "critical"
+    assert evaluate({"c1": _cap("tantalum")}, DERATED_CFG)[0]["severity"] == "critical"
+
+
+def test_family_threshold_never_loosens_the_generic_threshold():
+    cfg = {**CFG, "capacitor_derating": {"ceramic_class2": {"critical_at": 0.9}}}
+    # 0.9 would be looser than the generic 0.8; the stricter 0.8 wins.
+    finding = evaluate({"c1": _cap("ceramic_class2", limit=40.0)}, cfg)[0]
+    assert finding["ratio"] == pytest.approx(7.5 / 40)
+    assert finding["severity"] == "pass"
+    assert finding["inputs"]["voltage_critical_at"] == pytest.approx(0.8)
+
+
+def test_operating_limit_ignores_family_threshold():
+    comp = Component(
+        component_id="c9",
+        designator="C9",
+        kind="capacitor",
+        capacitor_profile="tantalum",
+        pins={"1": "GND", "2": "VIN_7V5"},
+        voltage_limit_v=10.0,
+        voltage_limit_class="operating",
+    )
+    finding = evaluate({"c9": comp}, DERATED_CFG)[0]
+    assert finding["severity"] == "pass"
+    assert "derating_profile" not in finding["inputs"]
+
+
+def test_profile_only_applies_to_capacitors():
+    comp = make_comp(
+        designator="R1",
+        kind="resistor",
+        capacitor_profile="tantalum",
+        pins={"1": "GND", "2": "VIN_7V5"},
+        voltage_limit_v=10.0,
+    )
+    finding = evaluate({"r1": comp}, DERATED_CFG)[0]
+    assert finding["severity"] == "pass"
+    assert "derating_profile" not in finding["inputs"]
+
+
+def test_unknown_profile_key_in_config_is_ignored():
+    cfg = {**CFG, "capacitor_derating": {"ceramic_class2": "not-an-object"}}
+    assert evaluate({"c1": _cap("ceramic_class2")}, cfg)[0]["severity"] == "pass"

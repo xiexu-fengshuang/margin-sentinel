@@ -22,6 +22,9 @@
 | 安装位置 | `/opt/apps/lceda-pro`，命令 `/usr/local/bin/lceda-pro` |
 | 运行用户 | 非 root 用户 `user`（uid 1000）；root 直接运行会被拒绝 |
 | Python | 3.12.16，pytest 9.2.0 |
+| Windows（仅离线模式） | Windows 11 家庭版 中文版（10.0.26300，x64），Python 3.12.10，pytest 9.2.0；未安装 `lceda-pro` |
+
+Windows 上只验证了离线审查（`scan --netlist`）和不依赖 EDA 的测试；headless `lceda-pro` 导出仍只在 Linux 上可用。
 
 ## 安装
 
@@ -40,7 +43,7 @@ sudo ln -sf /opt/apps/lceda-pro/lceda-pro /usr/local/bin/lceda-pro
 
 没有使用包内 `install.sh`：它会提示重启桌面环境，在无人值守环境中不合适。手动解压 + 软链接即可。
 
-headless 运行需要 X display 和非 root 用户：
+headless 运行需要 X display 和非 root 用户（Windows 上没有可用的 headless 导出路径，请使用「离线审查」）：
 
 ```bash
 # Xvfb（若尚无显示服务）
@@ -61,6 +64,14 @@ python3 -m pip install -e '.[dev]'
 ```
 
 运行期只依赖 Python 标准库。PDF 手册抽取需要系统命令 `pdftotext`（`poppler-utils`）；扫描版 PDF 不做 OCR。
+
+Windows（PowerShell）下安装方式相同，只是用 `py` 启动器代替 `python3`：
+
+```powershell
+git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
+cd margin-sentinel
+py -3.12 -m pip install -e ".[dev]"
+```
 
 ## 快速开始
 
@@ -90,7 +101,19 @@ bash scripts/run_cases.sh
 bash scripts/run_all.sh
 ```
 
-`scan` 会先把工程复制到 `/home/user/margin-work/<name>-<随机后缀>` 再打开，避免编辑器锁文件污染仓库；默认结束后删除临时目录，`--keep-work` 可保留。
+Windows（PowerShell）上不需要 EDA，可以直接运行离线审查和全部非 e2e 测试：
+
+```powershell
+# 审查离线示例，并与 examples/offline/case.json 的预期结果比对（不一致时退出码 1）
+py -3.12 scripts/run_offline.py --out reports-offline
+
+# 运行测试（没有 lceda-pro 时 e2e 自动 skip，其余全部执行）
+py -3.12 scripts/run_tests.py
+```
+
+`scripts/run_tests.py` 与 `bash scripts/run_all.sh` 等价，在 Linux 上同样会先确保 Xvfb 存在；`scripts/run_cases.sh` 需要打开真实工程，仍只在装有 `lceda-pro` 的 Linux 上可用。
+
+`scan` 在以 root 运行时会先把工程复制到 `/home/user/margin-work/<name>-<随机后缀>` 再打开，以普通用户或 Windows 运行时则复制到系统临时目录下的 `margin-*/<name>-<随机后缀>`；两种方式都避免编辑器锁文件污染仓库，默认结束后删除临时目录，`--keep-work` 可保留。
 
 常用参数：
 
@@ -192,7 +215,7 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
    - 未激活的页面拿不到有效网表/BOM，因此必须先激活文档。
 3. 解析 `.enet` 的 `components[].props` 与 `pinInfoMap`，解析 BOM（UTF-16LE、Tab 分隔），按位号合并。
 4. 归一化器件属性，按器件类型使用不同别名表：
-   - 电容/电阻/电感：`Voltage Rating`、`Overload Voltage (Max)`、`Voltage-Supply(Max)`；
+   - 电容/电阻/电感：电容 `Voltage Rating` 等；电阻优先 `Operating Voltage (Max)` / `Max Working Voltage` 等连续工作电压，`Voltage-Supply(Max)` 次之，`Overload Voltage (Max)` 仅作回退；
    - MOSFET/二极管：`Drain Source Voltage (Vdss)`、`Reverse Voltage`、`Voltage - DC Reverse (Vr) (Max)`；
    - LED：仅使用反向耐压（`Reverse Voltage`/`Voltage - DC Reverse (Vr) (Max)`）；正向 `Vf` 是工作压降，不作为耐压额定值；
    - IC/模组：`Absolute Maximum Voltage`、`Supply Voltage (Max)`、`Voltage - Supply`；
@@ -213,6 +236,44 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
 | 电流 | `I = U / R`、配置 `current_estimates`，或唯一串联拓扑估算（LED + 单只限流电阻 / 两端电压已知的电阻）；与额定电流之比 | **仅当器件属性、`part_ratings` 或本地料号缓存提供额定电流时**才检查；LLM 抽取的 `current_rating_a` 不写入该字段 | 有额定电流但电压/阻值未知且无电流估计、R ≤ 0、拓扑不唯一或电压缺失 |
 
 限值分两类：`absolute`（绝对最大值，按 80% 临界 / 100% 违规降额）和 `operating`（推荐工作上限，只在 >100% 时判违规，不套用 80% 降额）。连接器、开关、IC 的 `Voltage - Supply` 等按 `operating` 处理。
+
+**电阻的耐压限值优先取连续工作电压。** 电阻别名表按以下顺序取第一个存在的属性：`Operating Voltage (Max)` / `Max. Working Voltage` / `Working Voltage` / `Rated Voltage` / `Voltage Rating` / `Voltage-Supply(Max)`，最后才回退到 `Overload Voltage (Max)`。过载电压是短时脉冲额定值（常见约为连续工作电压的 2 倍），用它做稳态耐压判定会放过实际过压的电阻；只有器件库没有给出任何连续工作电压字段时才使用它。电阻耐压与功率是两条独立 finding，功率裕量合格不代表耐压合格。
+
+**按电容种类设置更严格的耐压阈值（可选）。** 默认配置下所有电容都用 80% 这一条线。需要区分电容种类时，在配置里加入 `capacitor_derating`：
+
+```json
+"capacitor_derating": {
+  "aluminum_electrolytic": {"critical_at": 0.7},
+  "tantalum": {"critical_at": 0.5},
+  "ceramic_class2": {"critical_at": 0.6}
+}
+```
+
+| 种类键 | 识别依据 | 含义 |
+| --- | --- | --- |
+| `aluminum_electrolytic` | 类型/描述含「铝电解」「Aluminum/Aluminium」 | 铝电解电容 |
+| `tantalum` | 类型/描述含「钽」「Tantalum」 | 钽电容 |
+| `ceramic_class2` | 温度系数/介质/描述中出现独立介质代码：X5R、X6S、X7R、X7S、X7T、Y5V、Z5U 等 | 二类陶瓷电容（Class II MLCC） |
+
+规则：
+
+- 种类来自器件库的类型、描述、温度系数/介质字段，按固定顺序匹配；没有介质代码的「多层陶瓷电容」不会被归入二类陶瓷，保持通用阈值。C0G/NP0 等一类陶瓷也保持通用阈值。
+- 某个种类只有**出现在配置中**才生效；未配置的种类不影响任何结论。
+- 种类阈值只会让判定更严格：实际使用的临界阈值是 `min(severity.critical_at, 该种类 critical_at)`，配置一个比 80% 更宽松的值不会放宽判定。
+- 只作用于 `absolute` 类限值；`operating` 类限值仍只在 >100% 时判违规。
+- 生效时，finding 的 `basis` 写明「阈值 60%（二类陶瓷电容）」，`inputs` 中给出 `derating_profile` 与实际使用的 `voltage_critical_at`，整改建议按该阈值计算所需耐压。
+- `critical_at` 必须大于 0 且不超过 `severity.violation_at`，否则配置加载时报错。
+
+`configs/strict-derating.json` 是可直接使用的示例（在默认 rail 映射上加入上面三档阈值）：
+
+```bash
+margin-sentinel scan --netlist examples/offline/demo.enet \
+  --bom examples/offline/demo_bom.csv \
+  --config configs/strict-derating.json \
+  --out reports --report-name offline-strict
+```
+
+示例中的 70% / 50% / 60% 只是常见的起始参考，不是标准值；请按你所依据的降额规范替换。仓库自带的示例电容是未标注介质的多层陶瓷电容，因此该配置不会改变 `examples/offline` 的参考结果。
 
 多电源域器件只有一个额定值时，守卫只覆盖「通过边界 ~ 通过边界的 50%」这一段：绝对最大值默认是 40%–80%，工作上限是 50%–100%。低于下界的明确低应力按正常通过，避免把 5 V / 30 V 这类 IC 长期留在待确认。两个已连接端子的两端负载按引脚间压差计算；连接器/开关属于触点类，按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压；蜂鸣器、保险丝等两端负载仍按压差。封装引脚数不参与判断，空置焊盘不计。未识别的两端器件不会因为 `kind=other` 被按对地电压判得更激进。
 
@@ -242,6 +303,7 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
   "severity": {"violation_at": 1.0, "critical_at": 0.8},
   "rails": {"GND": 0.0, "VCC_5V": 5.0, "VIN_40V": 40.0, "VIN_48V": 48.0},
   "part_ratings": {},
+  "capacitor_derating": {},
   "part_ratings_cache": {"dir": "data/part_ratings", "max_age_days": 365}
 }
 ```
@@ -541,6 +603,45 @@ python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20
 
 > **数据外发提示**：`openai` / `deepseek` / `anthropic` / `google` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到对应厂商端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture` / `host` 模式不会访问外部 API。
 
+## 误报率统计（需工程师标注）
+
+规则审查的结论必须由工程师复核。`scripts/false_positive_report.py` 把逐条复核变成可核对的数字：
+
+1. `init` 从一个工程的一份或多份报告生成空白标注表（UTF-8 带 BOM 的 CSV，每条结论一行）；
+2. 工程师为每行填写 `verdict`：`agree`（工具判定正确）、`disagree`（工具判定错误）或 `uncertain`（无法判断），并在 `note` 写明依据；工具漏报的问题以 `kind=missed` 的行补充；
+3. `summarize` 把标注表与该工程的每份报告合并，输出 Markdown 和 JSON 统计。
+
+```bash
+python3 scripts/false_positive_report.py init \
+  --report real-cases/eda-pager/reports/eda-pager-default.json \
+  --report real-cases/eda-pager/reports/eda-pager-mapped.json \
+  --report real-cases/eda-pager/reports/eda-pager-host.json \
+  --out real-cases/eda-pager/labels/eda-pager.csv
+
+# 工程师填写 verdict / note 之后：
+python3 scripts/false_positive_report.py summarize \
+  --labels real-cases/eda-pager/labels/eda-pager.csv \
+  --report real-cases/eda-pager/reports/eda-pager-default.json \
+  --report real-cases/eda-pager/reports/eda-pager-mapped.json \
+  --report real-cases/eda-pager/reports/eda-pager-host.json \
+  --out docs/false-positives/eda-pager.md \
+  --json-out docs/false-positives/eda-pager.json \
+  --require-complete
+```
+
+指标：**误报率** = 误报 /（确认 + 误报），只统计工具判为违规或临界的结论；另有「通过被推翻」「应能判定」（待确认但本可判定）和「漏报」。`--require-complete` 在仍有未标注结论时退出码 1；标注表有拼写错误、重复 id 或找不到的 id 时退出码 2。
+
+**当前状态**：仓库提供了 EDA-Pager 三个报告共用的空白标注表 `real-cases/eda-pager/labels/eda-pager.csv`（95 行，尚未标注）。在工程师完成标注之前，本仓库不给出任何误报率数字。完整步骤与新增工程的流程见 [`docs/FALSE_POSITIVE.md`](docs/FALSE_POSITIVE.md)。
+
+新增真实工程时，在装有 `lceda-pro` 的 Linux 上运行一条命令即可完成扫描、导出、脱敏归档和标注表生成：
+
+```bash
+python3 scripts/add_real_case.py --project /path/to/Board.eprj3 --name board \
+  --config configs/board.json
+```
+
+Windows 版嘉立创 EDA 专业版（已核对 3.2.175）不带命令行，不能用于导出网表；导出之后的标注和统计可以在 Windows 上完成。
+
 ## 赛事提交与复现
 
 本仓库参加「AI驱动硬件开发工具生态热身赛」AI Agent 赛道，统一参赛话题为：
@@ -572,7 +673,15 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**261 passed**（含 3 个自建工程的端到端审查、离线模式、料号缓存、电源轨推断、串联拓扑电流估算与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **257 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（`257 passed, 4 deselected`，见 `.github/workflows/ci.yml`）。
+```powershell
+# Windows：同样的测试，用 py 启动器
+py -3.12 scripts/run_tests.py
+py -3.12 scripts/run_offline.py
+```
+
+本机实测：**261 passed**（含 3 个自建工程的端到端审查、离线模式、料号缓存、电源轨推断、串联拓扑电流估算与厂商 mock 回归测试；该数字为加入 42 项平台兼容、降额规则、误报率统计与新增工程流程测试之前的记录）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **304 passed, 4 skipped**（原 257 项 + 5 项平台回归测试 + 30 项降额规则测试 + 8 项误报率统计测试 + 4 项新增工程流程测试）；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（`304 passed, 4 deselected`，见 `.github/workflows/ci.yml`）。
+
+Windows 11 x64（Python 3.12.10，未安装 `lceda-pro`）实测：`py -3.12 scripts/run_tests.py` 为 **304 passed, 4 skipped**；`py -3.12 scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -585,7 +694,8 @@ margin-sentinel/
 ├── pyproject.toml
 ├── configs/
 │   ├── default.json             # 默认规则配置
-│   └── eda-pager.json           # 真实工程 rail 映射（含 $1Nx）
+│   ├── eda-pager.json           # 真实工程 rail 映射（含 $1Nx）
+│   └── strict-derating.json     # 示例：按电容种类设置更严格的耐压阈值
 ├── margin_sentinel/
 │   ├── cli.py                   # margin-sentinel scan / doctor
 │   ├── config.py                # 配置加载与校验
@@ -610,6 +720,7 @@ margin-sentinel/
 ├── demo/                        # 演示视频脚本、录制说明、发布文案
 ├── docs/
 │   ├── REAL_CASE.md             # 真实工程来源、规模、结论与修复记录
+│   ├── FALSE_POSITIVE.md        # 误报率统计口径、标注步骤与新增工程流程
 │   ├── HOST_RUN.md              # 宿主 LLM 模式真实运行存档
 │   ├── VENDOR_RUN.md            # 厂商验证命令与记录格式
 │   ├── SUBMISSION.md            # 赛事提交清单
@@ -624,8 +735,11 @@ margin-sentinel/
 │   ├── verify_vendor.py         # 厂商 API 一键验证与记录
 │   ├── diff_reports.py          # 报告对比（新增/恶化门禁）
 │   ├── infer_rails.py           # 从 .enet 推断电源轨电压草稿（只读）
-│   ├── run_cases.sh             # 重新生成参考报告
-│   └── run_all.sh               # 一键测试
+│   ├── run_cases.sh             # 重新生成参考报告（需要 lceda-pro，仅 Linux）
+│   ├── run_all.sh               # 一键测试（bash，自动确保 Xvfb）
+│   ├── run_tests.py             # 一键测试（Linux 自动确保 Xvfb；Windows 跳过 e2e）
+│   ├── false_positive_report.py # 生成标注表并按工程师标注统计误报率（跨平台）
+│   └── add_real_case.py         # 一条命令完成真实工程的扫描、导出、脱敏归档与标注表（需 lceda-pro）
 └── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock
 ```
 
@@ -634,7 +748,7 @@ margin-sentinel/
 1. **导出依赖“已打开并激活”的文档。** 未激活页面的网表/BOM 为空；`export.js` 已逐页 `openDocument` 并等待一致性，但跳过页仍会在 `warnings` 中列出。报告只代表成功导出的页面。
 2. **T 型连接需要 junction。** 自动生成的导线如果只是端点相交而未放置 junction，电气连接可能不符合预期。`scripts/build_case.js` 生成的工程虽已用导出的网表验证网络名，但版图/布线仍需在 GUI 中目视复核。
 3. **自动网络名不会自动有电压。** 如 `$1N5`、`$1N17` 这类网络必须写入 `rails` 或通过 `--rail` 映射，否则相关检查为「待确认」。映射值来自人工/配置，工具不会从原理图拓扑自动推断电源轨。
-4. **headless 的硬性条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。
+4. **headless 的硬性条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。Windows 上没有可用的 headless 导出路径，只能用离线模式审查已导出的 `.enet` 与 BOM。
 5. **BOM 编码。** 编辑器落盘的 CSV 是 UTF-16LE 带 BOM、Tab 分隔；本工具也能按 NUL 字节识别无 BOM 的 UTF-16LE/BE，但 Excel/其他脚本直接按 UTF-8 读会乱码。
 6. **网表类型。** 实测 `JLCEDA`（JSON）、`Protel2`、`PADS` 可导出；`EASYEDA`、`ALLEGRO`、`JLCEDA_PRO` 返回 `null`。
 7. **规则范围有限。** 目前只有稳态耐压、电阻功率、电阻电流；没有热设计、浪涌、EMC、寿命、降额曲线、多引脚器件内部功耗等检查。电容只做耐压，不做纹波电流。MOSFET 等器件的 `Pd` 会被解析进额定值字段，但功率规则当前只对电阻计算，不构成该器件的功耗判定。
@@ -647,7 +761,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 257 passed + 4 skipped；本机完整环境为 261 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 304 passed + 4 skipped；Linux 本机完整环境为 261 passed（加入 42 项平台兼容、降额规则、误报率统计与新增工程流程测试之前的记录）。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；当前脚本新记录为 `1.1`，但抽取电流仍不参与判定，`ok` 只看电压。`host` 模式不算厂商 API 验证。
 

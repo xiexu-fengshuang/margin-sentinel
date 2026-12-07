@@ -177,9 +177,30 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _ensure_utf8_stdout() -> None:
+    """Write UTF-8 whenever stdout is not already UTF-8.
+
+    On Windows a redirected stdout defaults to the ANSI code page (e.g. GBK).
+    The report contains characters such as ``−`` (U+2212) that GBK cannot
+    encode, so ``--print-markdown > report.md`` would fail with
+    ``UnicodeEncodeError`` after the scan had already completed. The Windows
+    console itself uses Unicode regardless of the code page, so this only
+    changes redirected output, which becomes UTF-8 JSON/Markdown.
+    """
+    stream = sys.stdout
+    encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+    if encoding in ("utf8", "utf8mb4"):
+        return
+    try:
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    _ensure_utf8_stdout()
     try:
         return args.func(args)
     except (EdaError, ValueError, RuntimeError) as exc:

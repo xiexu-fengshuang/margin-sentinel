@@ -17,7 +17,7 @@ For a full `.eprj3` review:
 - A non-root OS user (default `user`) and an X display (default `:1`, e.g. Xvfb) are available.
 - Run `margin-sentinel doctor` first. If it fails, report the error and stop; do not fabricate a review.
 
-For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM) is needed; `lceda-pro` and Xvfb are not required. No API key is needed for `none`, `fixture` or `host` modes.
+For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM) is needed; `lceda-pro` and Xvfb are not required. No API key is needed for `none`, `fixture` or `host` modes. On Windows this offline path is the only supported mode: `lceda-pro` is not installed there, `margin-sentinel doctor` reports a structured `ok: false` error, and the reviewer must obtain the exported `.enet`/BOM from a Linux machine.
 
 ## One-shot workflow
 
@@ -219,6 +219,8 @@ Extraction values only fill missing fields. Existing netlist/config/cache values
 The local cache is read-only at scan time and never fetched from the network. Each JSON entry must match its filename, include a non-empty `source_url` and ISO 8601 `fetched_at`, contain at least one positive rating, and stay within `part_ratings_cache.max_age_days` (default 365; `null` disables the expiry check). Invalid or expired entries are skipped and reported in `warnings`. Do not invent cache values: confirm them against a datasheet or the LCSC part page and keep the reasoning in `notes`.
 
 Extracted `current_rating_a` is metadata only: it is never written to `current_limit_a` and never participates in current checks. It is kept in the report with `rejected.current_rating_a` = `extraction_current_not_used` when its source section is valid, or `missing_source_section` / `section_not_absolute_maximum` / `limit_class_not_absolute_maximum` / `invalid_value` when it is discarded. Manual `part_ratings` and cached current ratings still apply normally. Old responses without `source_section` / `limit_class` remain readable.
+
+For resistors the voltage rating is the continuous working voltage (`Operating Voltage (Max)`, `Max. Working Voltage`, `Working Voltage`, `Rated Voltage`, `Voltage Rating`, `Voltage-Supply(Max)`, in that order); `Overload Voltage (Max)` is a short-pulse rating and is used only when the library carries no working-voltage field. `capacitor_derating` is an optional config section that tightens the critical threshold per capacitor family (`aluminum_electrolytic`, `tantalum`, `ceramic_class2`); it only ever lowers the threshold, never applies to `operating` limits, and an unconfigured family keeps `severity.critical_at`. When it applies, the finding's `basis` names the family and `inputs.derating_profile` / `inputs.voltage_critical_at` record the threshold used.
 
 The CLI validates JSON keys, value types and null handling, but it cannot verify that the evidence actually supports the number. Keep the quoted datasheet text in `evidence`; return `null` rather than a guess. `confidence` is recorded but does not affect severity.
 

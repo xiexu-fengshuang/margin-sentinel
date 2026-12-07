@@ -35,6 +35,17 @@ def _chown_tree(path: Path, uid: int, gid: int) -> None:
             os.chown(os.path.join(root, name), uid, gid)
 
 
+def _is_root() -> bool:
+    """True only when the POSIX effective user id is 0.
+
+    ``os.geteuid`` does not exist on Windows; there the headless editor is not
+    supported at all, so the result is always False and no ``runuser``/``chown``
+    path is taken.
+    """
+    geteuid = getattr(os, "geteuid", None)
+    return bool(geteuid is not None and geteuid() == 0)
+
+
 def _user_home(user: str | None) -> str:
     if user:
         try:
@@ -64,7 +75,7 @@ class EdaClient:
 
     # -- process helpers ---------------------------------------------------
     def _command(self, args: list[str]) -> list[str]:
-        if os.geteuid() == 0 and self.user:
+        if _is_root() and self.user:
             return [
                 "runuser",
                 "-u",
@@ -217,7 +228,7 @@ def prepare_workdir(
     project = project.resolve()
     root = work_root
     if root is None:
-        if os.geteuid() == 0 and eda_user:
+        if _is_root() and eda_user:
             root = Path(eda_home or _user_home(eda_user)) / "margin-work"
         else:
             root = Path(tempfile.mkdtemp(prefix="margin-"))
@@ -232,7 +243,7 @@ def prepare_workdir(
     exports = run_dir / "exports"
     exports.mkdir(parents=True, exist_ok=True)
 
-    if os.geteuid() == 0 and eda_user:
+    if _is_root() and eda_user:
         import pwd
 
         try:

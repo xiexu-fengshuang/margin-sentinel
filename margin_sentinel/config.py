@@ -19,6 +19,7 @@ DEFAULT_CONFIG: dict = {
     ],
     "part_ratings": {},
     "current_estimates": {},
+    "capacitor_derating": {},
     "part_ratings_cache": {
         "dir": "data/part_ratings",
         "max_age_days": 365,
@@ -106,6 +107,25 @@ def _validate(cfg: dict) -> None:
     for designator, estimate in (cfg.get("current_estimates") or {}).items():
         _positive_number(estimate, f"current_estimates[{designator}]")
 
+    # Optional per-family capacitor voltage thresholds. Empty by default, so the
+    # generic severity.critical_at applies to every capacitor unless configured.
+    derating = cfg.get("capacitor_derating")
+    if derating is not None:
+        if not isinstance(derating, dict):
+            raise ValueError(f"capacitor_derating must be an object, got {derating!r}")
+        for profile, rule in derating.items():
+            where = f"capacitor_derating[{profile}]"
+            if not isinstance(rule, dict):
+                raise ValueError(f"{where} must be an object, got {rule!r}")
+            unknown = set(rule) - {"critical_at"}
+            if unknown:
+                raise ValueError(f"{where} has unsupported keys {sorted(unknown)}; only critical_at is allowed")
+            critical = _finite_number(rule.get("critical_at"), f"{where}.critical_at", positive=True)
+            if critical > violation_at:
+                raise ValueError(
+                    f"{where}.critical_at ({critical}) must not exceed severity.violation_at ({violation_at})"
+                )
+
     llm = cfg.get("llm")
     if llm is not None and not isinstance(llm, dict):
         raise ValueError(f"llm must be an object, got {llm!r}")
@@ -149,5 +169,6 @@ def dump_effective_config(cfg: dict) -> dict:
         "rail_name_patterns": cfg.get("rail_name_patterns"),
         "part_ratings": cfg.get("part_ratings"),
         "current_estimates": cfg.get("current_estimates"),
+        "capacitor_derating": cfg.get("capacitor_derating"),
         "part_ratings_cache": cfg.get("part_ratings_cache"),
     }

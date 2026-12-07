@@ -5,6 +5,7 @@ import pytest
 from margin_sentinel.normalize import (
     Component,
     RatingInputError,
+    detect_capacitor_profile,
     lookup_prop,
     normalize_components,
     parse_capacitance,
@@ -425,3 +426,82 @@ def test_invalid_model_rating_is_not_applied():
         _apply_extraction(comp, {"voltage_max_v": "6 V", "power_w": "oops"})
     assert comp.voltage_limit_v is None
     assert comp.power_limit_w is None
+
+
+# ---- resistor working voltage beats overload voltage ---------------------------
+
+def test_resistor_prefers_working_voltage_over_overload_voltage():
+    # 0603 thick-film parts commonly list a 150 V short-pulse overload rating
+    # and a 75 V continuous working voltage; the continuous limit is the one
+    # the voltage rule must compare against.
+    props = {
+        "Designator": "R1",
+        "Value": "1kΩ",
+        "Overload Voltage (Max)": "150V",
+        "Operating Voltage (Max)": "75V",
+    }
+    comp = normalize_components({"r1": {"props": props, "pinInfoMap": {}}}, [], {})["r1"]
+    assert comp.kind == "resistor"
+    assert comp.voltage_limit_v == 75.0
+    assert "Operating Voltage (Max)" in comp.voltage_limit_source
+
+
+@pytest.mark.parametrize(
+    ("alias", "expected"),
+    [
+        ("Max. Working Voltage", 75.0),
+        ("Max Working Voltage", 75.0),
+        ("Working Voltage", 75.0),
+        ("Rated Voltage", 75.0),
+        ("Voltage Rating", 75.0),
+        ("Voltage-Supply(Max)", 75.0),
+        ("Overload Voltage (Max)", 150.0),
+    ],
+)
+def test_resistor_voltage_alias_fallbacks(alias, expected):
+    props = {"Designator": "R2", "Value": "10kΩ", alias: f"{expected:g}V"}
+    comp = normalize_components({"r2": {"props": props, "pinInfoMap": {}}}, [], {})["r2"]
+    assert comp.voltage_limit_v == expected
+
+
+# ---- capacitor profile detection -----------------------------------------------
+
+@pytest.mark.parametrize(
+    ("props", "expected"),
+    [
+        ({"Value": "100nF", "Type": "多层陶瓷电容"}, ""),
+        ({"Value": "100nF", "Type": "贴片铝电解电容"}, "aluminum_electrolytic"),
+        ({"Value": "10uF", "Description": "CAP Aluminum Electrolytic 25V"}, "aluminum_electrolytic"),
+        ({"Value": "10uF", "Description": "CAP Tantalum 10uF 25V"}, "tantalum"),
+        ({"Value": "100nF", "Type": "多层陶瓷电容", "Temperature Coefficient": "X7R"}, "ceramic_class2"),
+        ({"Value": "100nF", "LCSC Part Name": "CL10A105KB8NNNC X5R 50V"}, "ceramic_class2"),
+        ({"Value": "100nF", "Dielectric": "C0G (NP0)"}, ""),
+        ({"Value": "100nF", "Description": "MLCC 16V0 X7R 105K"}, "ceramic_class2"),
+    ],
+)
+def test_detect_capacitor_profile(props, expected):
+    assert detect_capacitor_profile(props) == expected
+
+
+def test_dielectric_code_must_be_a_whole_token():
+    # "X5R" inside another word or a longer code is not a dielectric.
+    assert detect_capacitor_profile({"Description": "RES 5X5RP 1K"}) == ""
+
+
+def test_normalize_sets_profile_only_for_capacitors():
+    raw = {
+        "c1": {
+            "props": {"Designator": "C1", "Value": "10uF", "Type": "铝电解电容"},
+            "pinInfoMap": {},
+        },
+        "r1": {
+            "props": {"Designator": "R1", "Value": "10kΩ", "Description": "铝电解 is not a resistor"},
+            "pinInfoMap": {},
+        },
+    }
+    comps = normalize_components(raw, [], {})
+    assert comps["c1"].kind == "capacitor"
+    assert comps["c1"].capacitor_profile == "aluminum_electrolytic"
+    assert comps["r1"].kind == "resistor"
+    assert comps["r1"].capacitor_profile == ""
+    assert comps["c1"].to_dict()["capacitor_profile"] == "aluminum_electrolytic"

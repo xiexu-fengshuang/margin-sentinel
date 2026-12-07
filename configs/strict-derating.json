@@ -1,0 +1,34 @@
+{
+  "name": "strict-derating",
+  "description": "Example of per-family capacitor voltage derating. Thresholds are illustrative starting points, not a standard: replace them with the values required by your own derating guideline. Any family that is not listed keeps severity.critical_at (80%).",
+  "severity": {
+    "violation_at": 1.0,
+    "critical_at": 0.8
+  },
+  "checks": {
+    "voltage": true,
+    "power": true,
+    "current": true
+  },
+  "rails": {
+    "GND": 0.0,
+    "VCC_5V": 5.0,
+    "VIN_40V": 40.0,
+    "VIN_48V": 48.0
+  },
+  "capacitor_derating": {
+    "aluminum_electrolytic": {"critical_at": 0.7},
+    "tantalum": {"critical_at": 0.5},
+    "ceramic_class2": {"critical_at": 0.6}
+  },
+  "part_ratings": {},
+  "part_ratings_cache": {
+    "dir": "data/part_ratings",
+    "max_age_days": 365
+  },
+  "llm": {
+    "mode": "none",
+    "timeout_s": 60,
+    "max_tokens": 1024
+  }
+}

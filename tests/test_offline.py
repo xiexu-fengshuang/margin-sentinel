@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from margin_sentinel.cli import main
 from margin_sentinel.pipeline import scan_netlist
 
@@ -125,3 +127,51 @@ def test_offline_redaction_removes_components_and_nets(tmp_path):
     assert report["project"]["path"] == "（已脱敏）"
     assert report["redaction"]["components_omitted"] == 5
     assert all("pins" not in item["inputs"] for item in report["findings"])
+
+
+# ---- per-family capacitor derating through the full offline pipeline ----------
+
+def _netlist_with_c1(tmp_path, props: dict) -> Path:
+    """Copy the demo netlist and override the C1 library attributes."""
+    data = json.loads(NETLIST.read_text(encoding="utf-8-sig"))
+    for component in data["components"].values():
+        if (component.get("props") or {}).get("Designator") == "C1":
+            component["props"].update(props)
+    path = tmp_path / "demo-variant.enet"
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_family_derating_applies_through_scan_netlist(tmp_path):
+    strict = ROOT / "configs" / "strict-derating.json"
+    # 40 V on a 52 V part = 76.9%: a pass under the generic 80% threshold.
+    netlist = _netlist_with_c1(tmp_path, {"Voltage Rating": "52V", "Type": "贴片铝电解电容"})
+
+    generic = _get(scan_netlist(netlist, BOM, out_dir=tmp_path, report_name="generic")["report"], "C1", "voltage")
+    assert generic["severity"] == "pass"
+    assert generic["ratio"] == pytest.approx(0.7692)
+
+    derated = _get(
+        scan_netlist(netlist, BOM, config_path=strict, out_dir=tmp_path, report_name="derated")["report"],
+        "C1",
+        "voltage",
+    )
+    assert derated["severity"] == "critical"
+    assert derated["ratio"] == pytest.approx(0.7692)
+    assert derated["inputs"]["derating_profile"] == "aluminum_electrolytic"
+    assert derated["inputs"]["voltage_critical_at"] == pytest.approx(0.7)
+    assert "阈值 70%（铝电解电容）" in derated["basis"]
+
+
+def test_strict_config_does_not_change_the_shipped_example(tmp_path):
+    # The demo capacitor is a generic MLCC (no dielectric code), so the strict
+    # config must leave the reference summary untouched.
+    strict = ROOT / "configs" / "strict-derating.json"
+    report = scan_netlist(NETLIST, BOM, config_path=strict, out_dir=tmp_path, report_name="strict")["report"]
+    expected = _expected()
+    assert report["summary"]["by_severity"]["violation"] == expected["violation"]
+    assert report["summary"]["by_severity"]["critical"] == expected["critical"]
+    assert report["summary"]["by_severity"]["pass"] == expected["pass"]
+    assert report["summary"]["by_severity"]["unknown"] == expected["unknown"]
+
+

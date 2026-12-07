@@ -23,12 +23,21 @@ VOLTAGE_ALIASES: dict[str, list[RatingAlias]] = {
         ("Voltage", "absolute"),
     ],
     "resistor": [
-        ("Overload Voltage (Max)", "absolute"),
-        ("Voltage-Supply(Max)", "absolute"),
-        ("Max Overload Voltage", "absolute"),
-        ("Working Voltage", "absolute"),
+        # Continuous DC working voltage first: it is the limit a resistor actually
+        # sees in steady state. "Overload Voltage (Max)" is a short-pulse rating that
+        # is typically about twice the working voltage, so it is only a fallback for
+        # parts whose library attributes do not carry a working-voltage field.
+        ("Operating Voltage (Max)", "absolute"),
+        ("Operating Voltage", "absolute"),
+        ("Max. Working Voltage", "absolute"),
         ("Max Working Voltage", "absolute"),
+        ("Working Voltage", "absolute"),
+        ("Rated Voltage", "absolute"),
+        ("Voltage - Rated", "absolute"),
         ("Voltage Rating", "absolute"),
+        ("Voltage-Supply(Max)", "absolute"),
+        ("Overload Voltage (Max)", "absolute"),
+        ("Max Overload Voltage", "absolute"),
     ],
     "inductor": [
         ("Voltage Rating", "absolute"),
@@ -173,6 +182,35 @@ CURRENT_ALIASES: dict[str, list[RatingAlias]] = {
 TOLERANCE_ALIASES = ["Tolerance", "Tolerance(%)", "Tolerance (%)", "Tol"]
 SUPPLIER_ALIASES = ["Supplier Part", "LCSC Part", "LCSC", "LCSC Part #"]
 MANUFACTURER_ALIASES = ["Manufacturer", "Mfr", "Brand"]
+
+# Capacitor families whose voltage derating differs from the generic threshold.
+# The profile is only a label: which threshold (if any) applies is decided by
+# the optional ``capacitor_derating`` config section, so an unconfigured
+# profile never changes a verdict. Detection looks at the library's type /
+# description text and, when present, the dielectric (temperature
+# coefficient) field.
+CAPACITOR_PROFILE_LABEL = {
+    "aluminum_electrolytic": "铝电解电容",
+    "tantalum": "钽电容",
+    "ceramic_class2": "二类陶瓷电容（X5R/X7R 等）",
+}
+_CAPACITOR_PROFILE_PATTERNS: dict[str, list[str]] = {
+    "aluminum_electrolytic": [r"铝电解|Alumin[i]?um"],
+    "tantalum": [r"钽|Tantalum"],
+    # Class-2 MLCC dielectrics (X5R, X6S, X7R, X7S, X7T, Y5V, Z5U ...).
+    # Class-1 C0G/NP0 keeps the generic threshold.
+    "ceramic_class2": [r"(?<![A-Za-z0-9])(?:X[5-8][RSTV]|Y5V|Z5U)(?![A-Za-z0-9])"],
+}
+_CAPACITOR_TEXT_KEYS = (
+    "Type",
+    "Capacitor Type",
+    "Dielectric",
+    "Temperature Coefficient",
+    "温度系数",
+    "LCSC Part Name",
+    "DeviceName",
+    "Description",
+)
 
 _SCALES = {
     "p": 1e-12,
@@ -444,6 +482,31 @@ def detect_kind(
     return "other"
 
 
+def detect_capacitor_profile(props: dict[str, Any]) -> str:
+    """Return the capacitor family key for ``props``, or ``""`` when unknown.
+
+    Every configured pattern is checked in a fixed order so the result does not
+    depend on which attribute happened to be listed first. A part that matches
+    nothing keeps the generic threshold.
+    """
+    if not props:
+        return ""
+    canon = {_canonical_key(k): v for k, v in props.items()}
+    texts: list[str] = []
+    for key in _CAPACITOR_TEXT_KEYS:
+        value = canon.get(_canonical_key(key))
+        if value is not None and str(value).strip():
+            texts.append(str(value))
+    if not texts:
+        return ""
+    text = " | ".join(texts)
+    for profile in ("aluminum_electrolytic", "tantalum", "ceramic_class2"):
+        for pattern in _CAPACITOR_PROFILE_PATTERNS[profile]:
+            if re.search(pattern, text, re.I):
+                return profile
+    return ""
+
+
 @dataclass
 class Component:
     component_id: str
@@ -475,6 +538,7 @@ class Component:
     pin_names: dict[str, str] = field(default_factory=dict)
     props: dict[str, Any] = field(default_factory=dict)
     kind: str = "other"
+    capacitor_profile: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -488,6 +552,7 @@ class Component:
             "tolerance_pct": self.tolerance_pct,
             "tolerance_source": self.tolerance_source,
             "kind": self.kind,
+            "capacitor_profile": self.capacitor_profile,
             "voltage_limit_v": self.voltage_limit_v,
             "voltage_limit_source": self.voltage_limit_source,
             "voltage_limit_class": self.voltage_limit_class,
@@ -564,6 +629,7 @@ def normalize_components(
             supplier_part=supplier_part,
             props=props,
             kind=kind,
+            capacitor_profile=detect_capacitor_profile(props) if kind == "capacitor" else "",
         )
 
         if tolerance_raw is not None:

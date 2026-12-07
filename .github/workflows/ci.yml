@@ -7,10 +7,13 @@ on:
 
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    # ubuntu runs the full unit suite; windows proves the offline --netlist path
+    # (the headless lceda-pro editor is Linux-only, so e2e always skips there).
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
@@ -24,18 +27,6 @@ jobs:
       - name: Unit tests (e2e needs lceda-pro + Xvfb and is skipped)
         run: python -m pytest -m "not e2e"
       - name: Offline netlist example
-        run: |
-          margin-sentinel scan \
-            --netlist examples/offline/demo.enet \
-            --bom examples/offline/demo_bom.csv \
-            --out /tmp/margin-offline \
-            --report-name offline-demo
-          python - <<'PY'
-          import json
-          report = json.load(open("/tmp/margin-offline/offline-demo.json", encoding="utf-8"))
-          summary = report["summary"]
-          severity = summary["by_severity"]
-          actual = (summary["verdict"], summary["total"], severity["violation"], severity["critical"], severity["unknown"], severity["pass"])
-          assert actual == ("fail", 8, 2, 1, 2, 3), actual
-          print("offline example:", actual)
-          PY
+        # cross-platform replacement for an inline Python block: checks the
+        # summary against examples/offline/case.json and exits 1 on mismatch
+        run: python scripts/run_offline.py --out reports-offline

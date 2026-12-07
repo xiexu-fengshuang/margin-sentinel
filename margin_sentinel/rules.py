@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -116,13 +117,49 @@ def parse_rail_voltage(net: str | None, cfg: dict[str, Any]) -> float | None:
     return rail_voltage(net, cfg)[0]
 
 
-def classify(ratio: float, cfg: dict[str, Any], limit_class: str = "absolute") -> str:
+CAPACITOR_PROFILE_LABEL = {
+    "aluminum_electrolytic": "铝电解电容",
+    "tantalum": "钽电容",
+    "ceramic_class2": "二类陶瓷电容",
+}
+
+
+def voltage_critical_at(
+    comp: Component, cfg: dict[str, Any], limit_class: str
+) -> tuple[float, str]:
+    """Return (critical threshold, profile) for one component's voltage check.
+
+    The generic ``severity.critical_at`` applies unless the component is a
+    capacitor whose family has an entry in the optional ``capacitor_derating``
+    config section. A family threshold only ever tightens the check
+    (``min`` of the two), and ``operating`` limits never get the 80% band, so
+    an unconfigured or mis-detected profile cannot change a verdict.
+    """
+    default = float((cfg.get("severity") or {}).get("critical_at", 0.8))
+    if limit_class != "absolute" or comp.kind != "capacitor" or not comp.capacitor_profile:
+        return default, ""
+    profile = (cfg.get("capacitor_derating") or {}).get(comp.capacitor_profile)
+    if not isinstance(profile, dict):
+        return default, ""
+    try:
+        threshold = float(profile.get("critical_at"))
+    except (TypeError, ValueError):
+        return default, ""
+    if not math.isfinite(threshold) or threshold <= 0:
+        return default, ""
+    return min(default, threshold), comp.capacitor_profile
+
+
+def classify(
+    ratio: float, cfg: dict[str, Any], limit_class: str = "absolute", critical_at: float | None = None
+) -> str:
     severity = cfg.get("severity") or {}
     if limit_class == "operating":
         return "violation" if ratio > 1.0 else "pass"
     if ratio >= float(severity.get("violation_at", 1.0)):
         return "violation"
-    if ratio >= float(severity.get("critical_at", 0.8)):
+    threshold = float(severity.get("critical_at", 0.8)) if critical_at is None else critical_at
+    if ratio >= threshold:
         return "critical"
     return "pass"
 
@@ -381,11 +418,17 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
     for comp in sorted(components.values(), key=lambda c: (c.designator, c.component_id)):
         stress = _stress(comp, cfg)
         limit_class = comp.voltage_limit_class or "absolute"
+        critical_at_comp, profile = voltage_critical_at(comp, cfg, limit_class)
         threshold_text = (
             "工作电压上限，超出 100% 才判违规"
             if limit_class == "operating"
-            else f"阈值 {critical_at * 100:.0f}%"
+            else f"阈值 {critical_at_comp * 100:.0f}%"
+            + (f"（{CAPACITOR_PROFILE_LABEL.get(profile, profile)}）" if profile else "")
         )
+        voltage_inputs = dict(stress.inputs)
+        if profile:
+            voltage_inputs["derating_profile"] = profile
+            voltage_inputs["voltage_critical_at"] = critical_at_comp
 
         # ---- voltage derating -------------------------------------------------
         if checks.get("voltage", True):
@@ -428,7 +471,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                 )
             else:
                 ratio = stress.value / comp.voltage_limit_v
-                severity = classify(ratio, cfg, limit_class)
+                severity = classify(ratio, cfg, limit_class, critical_at_comp)
                 multi_domain = (
                     stress.stress_mode == "to_ground"
                     and stress.distinct_potentials > 1
@@ -498,9 +541,9 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                                 severity,
                                 "耐压",
                                 stress.value,
-                                1.0 if limit_class == "operating" else critical_at,
+                                1.0 if limit_class == "operating" else critical_at_comp,
                             ),
-                            inputs=stress.inputs,
+                            inputs=voltage_inputs,
                             limit_class=limit_class,
                         )
                     )
