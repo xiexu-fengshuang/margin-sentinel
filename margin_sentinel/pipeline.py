@@ -109,7 +109,11 @@ def _apply_extraction(
     return {"applied": applied, "rejected": rejected, "values": sanitized}
 
 
-def _load_rules(config_path: Path | None, rail_overrides: dict[str, float] | None) -> tuple[dict, Path]:
+def _load_rules(
+    config_path: Path | None,
+    rail_overrides: dict[str, float] | None,
+    disable_topology: bool = False,
+) -> tuple[dict, Path]:
     repo_root = Path(__file__).resolve().parent.parent
     if config_path is None:
         candidate = repo_root / "configs" / "default.json"
@@ -119,6 +123,10 @@ def _load_rules(config_path: Path | None, rail_overrides: dict[str, float] | Non
         rails = dict(cfg.get("rails") or {})
         rails.update({str(k): float(v) for k, v in rail_overrides.items()})
         cfg["rails"] = rails
+    if disable_topology:
+        # Recorded in the report's config block, so a reader can see why no
+        # estimated current appears.
+        cfg["topology"] = {**(cfg.get("topology") or {}), "enabled": False}
     return cfg, repo_root
 
 
@@ -298,6 +306,7 @@ def scan_project(
     llm_model: str | None = None,
     llm_base_url: str | None = None,
     llm_api_key_env: str | None = None,
+    disable_topology: bool = False,
 ) -> dict[str, Any]:
     project = Path(project)
     display_path = display_path or str(project)
@@ -305,7 +314,7 @@ def scan_project(
     if not project.is_dir() or project.suffix != ".eprj3":
         raise ValueError(f"not an .eprj3 folder project: {project}")
 
-    cfg, repo_root = _load_rules(config_path, rail_overrides)
+    cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
 
     eda = EdaClient(user=eda_user, display=display)
     eda_version = eda.version()
@@ -402,6 +411,7 @@ def scan_netlist(
     llm_model: str | None = None,
     llm_base_url: str | None = None,
     llm_api_key_env: str | None = None,
+    disable_topology: bool = False,
 ) -> dict[str, Any]:
     """Review an exported JLCEDA .enet netlist without launching the editor.
 
@@ -416,7 +426,7 @@ def scan_netlist(
     if bom is not None and not Path(bom).is_file():
         raise ValueError(f"BOM file not found: {bom}")
 
-    cfg, repo_root = _load_rules(config_path, rail_overrides)
+    cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
     raw = read_netlist(netlist)
     warnings: list[str] = []
     bom_rows = read_bom(Path(bom)) if bom is not None else []

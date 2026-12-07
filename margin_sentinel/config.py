@@ -8,6 +8,8 @@ import math
 import re
 from pathlib import Path
 
+TOPOLOGY_KEYS = ("enabled", "led_series", "divider")
+
 DEFAULT_CONFIG: dict = {
     "name": "default",
     "severity": {"violation_at": 1.0, "critical_at": 0.8},
@@ -20,6 +22,9 @@ DEFAULT_CONFIG: dict = {
     "part_ratings": {},
     "current_estimates": {},
     "capacitor_derating": {},
+    # Series-circuit current estimation (topology.py). On by default; each
+    # kind can be switched off, or all of them with ``enabled``.
+    "topology": {"enabled": True, "led_series": True, "divider": True},
     "part_ratings_cache": {
         "dir": "data/part_ratings",
         "max_age_days": 365,
@@ -126,6 +131,17 @@ def _validate(cfg: dict) -> None:
                     f"{where}.critical_at ({critical}) must not exceed severity.violation_at ({violation_at})"
                 )
 
+    topology = cfg.get("topology")
+    if topology is not None:
+        if not isinstance(topology, dict):
+            raise ValueError(f"topology must be an object, got {topology!r}")
+        unknown = set(topology) - set(TOPOLOGY_KEYS)
+        if unknown:
+            raise ValueError(f"topology has unsupported keys {sorted(unknown)}; allowed: {sorted(TOPOLOGY_KEYS)}")
+        for key in TOPOLOGY_KEYS:
+            if key in topology and not isinstance(topology[key], bool):
+                raise ValueError(f"topology.{key} must be a boolean, got {topology[key]!r}")
+
     llm = cfg.get("llm")
     if llm is not None and not isinstance(llm, dict):
         raise ValueError(f"llm must be an object, got {llm!r}")
@@ -170,5 +186,6 @@ def dump_effective_config(cfg: dict) -> dict:
         "part_ratings": cfg.get("part_ratings"),
         "current_estimates": cfg.get("current_estimates"),
         "capacitor_derating": cfg.get("capacitor_derating"),
+        "topology": cfg.get("topology"),
         "part_ratings_cache": cfg.get("part_ratings_cache"),
     }

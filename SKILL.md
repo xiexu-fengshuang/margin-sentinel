@@ -76,7 +76,7 @@ Rules:
 
 - voltage: two-terminal loads (exactly two connected pins) use `max(pin voltage) - min(pin voltage)`; connectors and switches are contact devices and use `max(abs(pin voltage))` to ground even with two pins; ICs, modules and MOSFETs also use `max(abs(pin voltage))` even with exactly two connected pins, because their pins are referenced to their own supply-domain ground; devices with more connected pins also use `max(abs(pin voltage))`; spare/unconnected package pins are ignored. Divide by `voltage_limit_v`. Buzzers and fuses remain two-terminal loads. Same-net or zero-differential inputs and a single limit covering multiple rail domains become `unknown`, never `pass`.
 - power: `U² / R` / `power_limit_w`, resistors only, with `R > 0`; `R <= 0` is `zero_resistance`.
-- current: `U / R` or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists. `R <= 0` is `zero_resistance`.
+- current: `U / R` or `config.current_estimates[designator]` when resistance is unavailable; only when a current rating exists. `R <= 0` is `zero_resistance`. Series-circuit estimates (`topology:led_series`, `topology:divider`) fill remaining gaps only when both terminal nets have known voltages; they assume hard sources at both ends and may understate pull-up/pull-down resistors driven by an active device. Config `topology.enabled` / `led_series` / `divider` (or CLI `--no-topology`) switches them off; explicit `current_estimates` always win.
 
 Limits carry a class:
 

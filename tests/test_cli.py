@@ -76,3 +76,19 @@ def test_cli_print_markdown_survives_non_utf8_stdout(tmp_path, monkeypatch):
     text = buffer.getvalue().decode("utf-8")
     assert "裕量哨兵审查报告" in text
     assert "−" in text
+
+
+def test_cli_no_topology_switch_records_the_choice_and_adds_no_estimates(tmp_path):
+    common = ["--netlist", str(OFFLINE / "demo.enet"), "--out", str(tmp_path)]
+
+    assert main(["scan", *common, "--report-name", "on"]) == 0
+    assert main(["scan", *common, "--report-name", "off", "--no-topology"]) == 0
+
+    on = json.loads((tmp_path / "on.json").read_text(encoding="utf-8"))
+    off = json.loads((tmp_path / "off.json").read_text(encoding="utf-8"))
+    assert on["config"]["topology"]["enabled"] is True
+    assert off["config"]["topology"]["enabled"] is False
+    assert not [f for f in off["findings"] if f.get("estimated")]
+    # switching estimation off never adds or hides anything else
+    assert [f["id"] for f in on["findings"]] == [f["id"] for f in off["findings"]]
+    assert [f["severity"] for f in on["findings"]] == [f["severity"] for f in off["findings"]]

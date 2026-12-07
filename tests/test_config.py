@@ -97,3 +97,29 @@ def test_shipped_strict_derating_config_loads():
     cfg = load_config(path)
     assert set(cfg["capacitor_derating"]) == {"aluminum_electrolytic", "tantalum", "ceramic_class2"}
     assert cfg["rails"] == {"GND": 0.0, "VCC_5V": 5.0, "VIN_40V": 40.0, "VIN_48V": 48.0}
+
+
+# ---- topology switch -------------------------------------------------------------
+
+def test_topology_switch_defaults_to_on_and_is_reported(tmp_path):
+    from margin_sentinel.config import dump_effective_config
+
+    cfg = load_config(None)
+    assert cfg["topology"] == {"enabled": True, "led_series": True, "divider": True}
+    assert dump_effective_config(cfg)["topology"] == cfg["topology"]
+
+    # a partial override keeps the other switches on
+    cfg = load_config(_write(tmp_path, {"topology": {"led_series": False}}))
+    assert cfg["topology"] == {"enabled": True, "led_series": False, "divider": True}
+    assert dump_effective_config(cfg)["topology"]["led_series"] is False
+
+
+def test_config_rejects_invalid_topology_switch(tmp_path):
+    with pytest.raises(ValueError, match="topology must be an object"):
+        load_config(_write(tmp_path, {"topology": True}))
+    with pytest.raises(ValueError, match="topology has unsupported keys"):
+        load_config(_write(tmp_path, {"topology": {"led": False}}))
+    with pytest.raises(ValueError, match="topology.enabled must be a boolean"):
+        load_config(_write(tmp_path, {"topology": {"enabled": "no"}}))
+    with pytest.raises(ValueError, match="topology.divider must be a boolean"):
+        load_config(_write(tmp_path, {"topology": {"divider": 0}}))

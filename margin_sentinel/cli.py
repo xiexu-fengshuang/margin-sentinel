@@ -50,6 +50,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         llm_model=args.llm_model,
         llm_base_url=args.llm_base_url,
         llm_api_key_env=args.llm_api_key_env,
+        disable_topology=args.no_topology,
     )
     if args.netlist:
         result = scan_netlist(
@@ -151,6 +152,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--redact",
         action="store_true",
         help="omit component table, net map, unmapped nets and config rail mappings (for projects that forbid reprinting)",
+    )
+    scan.add_argument(
+        "--no-topology",
+        action="store_true",
+        help="skip series-circuit current estimation (topology:led_series and topology:divider)",
     )
     scan.add_argument("--eda-user", default="user", help="OS user that runs lceda-pro (default: user)")
     scan.add_argument("--display", default=":1", help="X display for the headless editor (default: :1)")
