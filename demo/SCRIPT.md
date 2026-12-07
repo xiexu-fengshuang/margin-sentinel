@@ -5,7 +5,7 @@
 - 录制现场：独立 Xvfb `:21` + `xterm` + `ffmpeg x11grab`；终端命令全部真实执行，未剪辑、未替换输出
 - 生成部分：11 秒标题卡、12 秒结尾卡由 `ffmpeg` 生成；字幕由实际章节时间戳生成后压制
 - 发布话题：标题或简介须完整保留 `#嘉立创EDA AI生态热身赛`；模板见 [`docs/SUBMISSION.md`](../docs/SUBMISSION.md) 第 4 节
-- 版本说明：本文件对应已录制视频；录制时测试数为 119，v0.4.0 当前为 207。视频中的真实工程片段为录制时输出（95 项、43 通过、1 临界、51 待确认）；当前版本因新增多电源域守卫及 50% 下界为 42 通过 / 52 待确认（Q1 16.7% 按正常通过，U2 76.9% 仍待确认）。视频未包含新增的离线网表模式与厂商适配器演示；如需在视频中展示，按本文件重新录制。
+- 版本说明：本文件对应已录制视频；录制时测试数为 119，v0.4.0 当前为 211。视频中的真实工程片段为录制时输出（95 项、43 通过、1 临界、51 待确认）；当前版本因新增多电源域守卫及 50% 下界为 42 通过 / 52 待确认（Q1 16.7% 按正常通过，U2 76.9% 仍待确认）。视频未包含新增的离线网表模式、厂商适配器与 LLM 抽取电流门禁演示；如需在视频中展示，按本文件重新录制。视频中的 119 项测试、43/51 计数及 host 片段均为历史快照；抽取电流退出判定不改变真实工程计数（IP5306 抽取电流原本为 `null`），因此不重录视频。
 
 ## 目标用户、场景与问题
 
@@ -22,12 +22,13 @@
 | 厂商返回非 JSON 或 HTTP 错误 | 记录到 `llm.errors` 并跳过该次抽取，规则报告继续生成 | `tests/test_llm.py`；`SKILL.md` 错误处理 |
 | 未配置厂商 Key | 不阻塞规则审查，保留模板建议 | `SKILL.md` 厂商模式表 |
 | 器件多电源域只有一个额定值 | 超限或落在通过边界与 50% 下界之间时判 `unknown`，避免假通过 | `multi_rail_ambiguous` / `multi_rail_understated` 测试与真实 U2 |
+| 模型把典型工作电流当成额定电流 | 抽取电流默认不写入 `current_limit_a`、不参与判定；来源章节不是绝对最大额定值时置 `null` 并记录 `rejected` | `tests/test_llm.py` 电流门禁用例；报告 `llm.extractions[].rejected` |
 
 受视频时长限制，画面重点展示 `violation` 案例的待确认计数与真实工程输出；上表其余异常路径由自动化测试和报告文件覆盖，均可按本文件命令复跑。
 
 ## 完成情况、限制与复现
 
-- **已实现**：headless `.eprj3` 网表/BOM 导出、离线网表审查、耐压/功率/电流降额、rail 映射、多电源域守卫、JSON + Markdown 报告、脱敏、7 种 LLM 模式、host 模式真实手册闭环、CI。
+- **已实现**：headless `.eprj3` 网表/BOM 导出、离线网表审查、耐压/功率/电流降额、rail 映射、多电源域守卫、JSON + Markdown 报告、脱敏、7 种 LLM 模式、host 模式真实手册闭环、LLM 抽取来源校验与电流默认不参与判定、CI。
 - **现有限制**：规则审查不替代器件手册、热设计、EMC、安规和工程签核；公开工程报告已脱敏；真实 API 记录共 6 条（厂商模式：DeepSeek `deepseek-chat` 直连，Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口：`grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`，`vendor=openai`，不代表对应厂商原生协议），其中 5 条经中转；完整限制见 `README.md`「已知限制」节。
 - **复现方法**：`git clone` 后 `python3 -m pip install -e '.[dev]'`，运行 `python3 -m pytest`、`bash scripts/run_cases.sh` 和离线示例；视频重录用 `bash demo/record.sh`。命令与预期见本文件末尾和 `README.md`。
 

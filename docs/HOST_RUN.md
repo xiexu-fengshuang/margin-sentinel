@@ -77,6 +77,8 @@ pdftotext -layout docs/host-run/IP5306_datasheet.pdf docs/host-run/IP5306_datash
 
 请求中的 `prompt` 字段内嵌了摘录全文，宿主无需另行读取文件即可完成提取。
 
+> 该请求与响应是 2026-12-05 的**历史存档**，使用旧版 prompt / schema：没有 `source_section` 与 `limit_class`。当前版本仍能解析这种旧响应（向后兼容），且本次响应中 `current_rating_a` 本来就是 `null`，因此电流门禁不改变本次结果。若旧响应带有电流值，现在也只会保留为元数据并标注 `extraction_current_not_used`，不会写入 `current_limit_a` 或参与判定。
+
 ## 5. 宿主响应（本次真实产出）
 
 宿主（本 Agent）阅读请求中的手册文本后，按绝对最大额定值优先的规则给出：
@@ -141,6 +143,8 @@ CLI 将响应写入报告的 `llm` 段：
 ```
 
 `applied: ["voltage"]` 表明只应用了电压额定值；两个 `null` 没有生成限值。归一化阶段已有显式库属性的器件不会被 LLM 值覆盖（`_apply_extraction` 仅在字段为空时填充）。
+
+> 本存档报告生成于电流门禁之前。当前版本遵循同一路径（host 与其它 LLM 模式共用 `_apply_extraction`）：抽取电流默认不写入 `current_limit_a`、不参与判定；本次 `current_rating_a` 为 `null`，故下述 U6 电压结论与 A/B/C 计数均不受影响。`applied` / `rejected` 等新元数据字段只在重新生成报告时出现，旧报告仍可读。
 
 U6 的最终 finding 关键字段：
 

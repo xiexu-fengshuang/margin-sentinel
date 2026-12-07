@@ -124,7 +124,17 @@ margin-sentinel scan --project MyBoard.eprj3 \
         "power_w": "number|null",
         "current_rating_a": "number|null",
         "evidence": "string",
-        "confidence": "0-1"
+        "confidence": "0-1",
+        "source_section": {
+          "current_rating_a": "string; required when current_rating_a is non-null",
+          "voltage_max_v": "string (optional)",
+          "power_w": "string (optional)"
+        },
+        "limit_class": {
+          "current_rating_a": "absolute_max|operating|other",
+          "voltage_max_v": "absolute_max|operating|other (optional)",
+          "power_w": "absolute_max|operating|other (optional)"
+        }
       }
     }
   ]
@@ -145,7 +155,9 @@ Write a JSON object keyed by request id:
     "power_w": null,
     "current_rating_a": null,
     "evidence": "DC voltage 50 V",
-    "confidence": 0.9
+    "confidence": 0.9,
+    "source_section": {"voltage_max_v": "Absolute Maximum Ratings"},
+    "limit_class": {"voltage_max_v": "absolute_max"}
   },
   "finding:power:R1": "更换为额定功率不低于 2.88 W 的电阻。"
 }
@@ -157,7 +169,14 @@ Use the exact extraction prompt below, or an equivalent prompt that returns the 
 You are an electronics datasheet extraction tool.
 Return ONLY a JSON object with these keys:
   voltage_max_v (number or null), power_w (number or null),
-  current_rating_a (number or null), evidence (short quote), confidence (0-1).
+  current_rating_a (number or null), evidence (short quote), confidence (0-1),
+  source_section (object), limit_class (object).
+source_section maps each non-null value to the datasheet section that states it,
+for example {"current_rating_a": "Absolute Maximum Ratings", "voltage_max_v": "Section 6 极限参数"}.
+current_rating_a is accepted only when source_section.current_rating_a names
+"Absolute Maximum Ratings" or a synonymous absolute-maximum section; a
+recommended operating condition or a typical load current must return null.
+limit_class maps each non-null value to "absolute_max", "operating" or "other".
 Use absolute maximum ratings or rated values. If a value is not stated, use null.
 Do not guess. Part: {part}
 Datasheet text:
@@ -184,7 +203,9 @@ margin-sentinel scan --project MyBoard.eprj3 \
   --rewrite-suggestions
 ```
 
-Extraction values only fill missing fields. Existing netlist/config values win. Every applied value records `source: "llm extraction"`; every report records `llm.mode` and `llm.extractions[].source`, `values`, `evidence`, `confidence` and `applied`.
+Extraction values only fill missing fields. Existing netlist/config values win. Every applied value records `source: "llm extraction"`; every report records `llm.mode` and `llm.extractions[].source`, `values`, `source_section`, `limit_class`, `evidence`, `confidence`, `applied` and `rejected`.
+
+Extracted `current_rating_a` is metadata only: it is never written to `current_limit_a` and never participates in current checks. It is kept in the report with `rejected.current_rating_a` = `extraction_current_not_used` when its source section is valid, or `missing_source_section` / `section_not_absolute_maximum` / `limit_class_not_absolute_maximum` / `invalid_value` when it is discarded. Manual `part_ratings` current ratings still apply normally. Old responses without `source_section` / `limit_class` remain readable.
 
 The CLI validates JSON keys, value types and null handling, but it cannot verify that the evidence actually supports the number. Keep the quoted datasheet text in `evidence`; return `null` rather than a guess. `confidence` is recorded but does not affect severity.
 

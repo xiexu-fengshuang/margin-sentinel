@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -27,12 +28,72 @@ def _find_datasheet(fixtures_root: Path, comp: Component) -> Path | None:
     return None
 
 
-def _apply_extraction(comp: Component, values: dict[str, Any]) -> list[str]:
-    """Apply model-extracted ratings atomically after validating every value."""
+_ABSOLUTE_MAX_SECTION = re.compile(
+    r"(?i)(?:"
+    r"abs(?:olute)?\.?\s*max(?:imum)?(?:\s+ratings?)?"
+    r"|maximum\s+absolute\s+ratings?"
+    r"|maximum\s+ratings?"
+    r"|绝对最大额定值|最大额定值|极限参数"
+    r")"
+)
+
+
+def _section_text(source_section: dict[str, str] | None, field: str) -> str:
+    if not isinstance(source_section, dict):
+        return ""
+    value = source_section.get(field)
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _current_rating_rejection(
+    source_section: dict[str, str] | None,
+    limit_class: dict[str, str] | None,
+) -> str:
+    section = _section_text(source_section, "current_rating_a")
+    if not section:
+        return "missing_source_section"
+    if not _ABSOLUTE_MAX_SECTION.search(section):
+        return "section_not_absolute_maximum"
+    declared = _section_text(limit_class, "current_rating_a").lower()
+    declared = re.sub(r"[^a-z0-9]+", "_", declared).strip("_")
+    if declared and declared not in {"absolute_max", "abs_max"}:
+        return "limit_class_not_absolute_maximum"
+    return ""
+
+
+def _apply_extraction(
+    comp: Component,
+    values: dict[str, Any],
+    source_section: dict[str, str] | None = None,
+    limit_class: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Apply extracted voltage/power limits; keep current as metadata only.
+
+    Voltage and power are validated before either is applied. Extraction-sourced
+    current ratings are never written to ``current_limit_a``: datasheets commonly
+    list a typical operating current rather than an absolute maximum rating. The
+    value is retained in ``values`` only when its source section is an
+    absolute-maximum section.
+    """
     part = comp.supplier_part or comp.part or comp.designator
     voltage = parse_positive_rating(values.get("voltage_max_v"), "voltage_max_v", part)
     power = parse_positive_rating(values.get("power_w"), "power_w", part)
-    current = parse_positive_rating(values.get("current_rating_a"), "current_rating_a", part)
+
+    sanitized = dict(values)
+    rejected: dict[str, str] = {}
+    if values.get("current_rating_a") is not None:
+        try:
+            parse_positive_rating(values.get("current_rating_a"), "current_rating_a", part)
+        except RatingInputError:
+            rejected["current_rating_a"] = "invalid_value"
+            sanitized["current_rating_a"] = None
+        else:
+            reason = _current_rating_rejection(source_section, limit_class)
+            if reason:
+                rejected["current_rating_a"] = reason
+                sanitized["current_rating_a"] = None
+            else:
+                rejected["current_rating_a"] = "extraction_current_not_used"
 
     applied: list[str] = []
     if comp.voltage_limit_v is None and voltage is not None:
@@ -43,11 +104,7 @@ def _apply_extraction(comp: Component, values: dict[str, Any]) -> list[str]:
         comp.power_limit_w = power
         comp.power_limit_source = "llm extraction"
         applied.append("power")
-    if comp.current_limit_a is None and current is not None:
-        comp.current_limit_a = current
-        comp.current_limit_source = "llm extraction"
-        applied.append("current")
-    return applied
+    return {"applied": applied, "rejected": rejected, "values": sanitized}
 
 
 def _load_rules(config_path: Path | None, rail_overrides: dict[str, float] | None) -> tuple[dict, Path]:
@@ -97,7 +154,12 @@ def _extract_datasheet_ratings(
         if result is None:
             continue
         try:
-            applied = _apply_extraction(comp, result.values)
+            outcome = _apply_extraction(
+                comp,
+                result.values,
+                source_section=result.source_section,
+                limit_class=result.limit_class,
+            )
         except RatingInputError as exc:
             message = scrub_secrets(str(exc))
             warnings.append(f"datasheet {path.name}: {message}")
@@ -111,15 +173,24 @@ def _extract_datasheet_ratings(
                 }
             )
             continue
+        rejected_current = outcome["rejected"].get("current_rating_a")
+        if rejected_current:
+            warnings.append(
+                f"datasheet {path.name}: current_rating_a not used by the rule engine "
+                f"({rejected_current})"
+            )
         llm_meta["extractions"].append(
             {
                 "part": part,
                 "datasheet": path.name,
                 "source": result.source,
-                "values": result.values,
+                "values": outcome["values"],
+                "source_section": result.source_section,
+                "limit_class": result.limit_class,
                 "evidence": result.evidence,
                 "confidence": result.confidence,
-                "applied": applied,
+                "applied": outcome["applied"],
+                "rejected": outcome["rejected"],
             }
         )
     return llm_meta

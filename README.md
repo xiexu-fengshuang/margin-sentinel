@@ -210,7 +210,7 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
 | --- | --- | --- | --- |
 | 耐压 | 两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）：引脚间最大电压差；连接器/开关等触点类、IC/模块/MOSFET（即使只连两脚）及已连接 3 脚及以上：最高引脚对地电压（按已连接引脚数，封装空置焊盘不计；连接器/开关按触点对地最高电位）；再除以最大额定电压 | 有耐压属性的器件 | 缺少耐压属性、存在未映射/未连接网络、已知引脚少于 2 个、同网/电位差为 0、多电源域超过单一限值或处于通过边界与 50% 下界之间 |
 | 功率 | `P = U² / R` 与额定功率之比 | 可解析且 R > 0 的电阻 | 缺少功率/阻值、R ≤ 0、施加电压未知 |
-| 电流 | `I = U / R`，或配置 `current_estimates` 估计；与额定电流之比 | **仅当器件存在额定电流时**才检查 | 有额定电流但电压/阻值未知且无电流估计、R ≤ 0 |
+| 电流 | `I = U / R`，或配置 `current_estimates` 估计；与额定电流之比 | **仅当器件属性或 `part_ratings` 提供额定电流时**才检查；LLM 抽取的 `current_rating_a` 不写入该字段 | 有额定电流但电压/阻值未知且无电流估计、R ≤ 0 |
 
 限值分两类：`absolute`（绝对最大值，按 80% 临界 / 100% 违规降额）和 `operating`（推荐工作上限，只在 >100% 时判违规，不套用 80% 降额）。连接器、开关、IC 的 `Voltage - Supply` 等按 `operating` 处理。
 
@@ -335,7 +335,7 @@ B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射�
 | `anthropic` | Anthropic Messages API | 是，`ANTHROPIC_API_KEY` |
 | `google` | Google Gemini `generateContent` | 是，`GEMINI_API_KEY` |
 
-LLM 只做两件事：从手册文本抽取绝对最大额定值；改写整改建议。抽取结果只补齐缺失字段，不覆盖网表/配置中已有的值，且 `llm.extractions[].source` 会记录来源。报告 JSON 的 `llm` 字段和 Markdown 头部都会记录实际使用的 `vendor` / `model` / `endpoint`，便于复现。
+LLM 只做两件事：从手册文本抽取额定值；改写整改建议。抽取结果只补齐缺失的电压/功率字段，不覆盖网表/配置中已有的值。**抽取来源的 `current_rating_a` 默认不参与判定**：即使模型返回数值，也只保留在 `llm.extractions[].values` 元数据中，并在 `rejected` 标注 `extraction_current_not_used`；只有 `source_section.current_rating_a` 指向「绝对最大额定值 / Absolute Maximum Ratings」及同义章节时才保留该数值，缺失或不匹配会置 `null` 并标注 `missing_source_section` / `section_not_absolute_maximum`，`limit_class` 声明为 `operating` 时标注 `limit_class_not_absolute_maximum`。额定电流仍以器件属性或配置 `part_ratings` 为准。抽取契约还要求 `source_section` / `limit_class` 字段；旧响应缺少这两个字段仍可解析（按缺失来源处理，电流值不采用）。`llm.extractions[].source` 记录来源，报告 JSON 的 `llm` 字段和 Markdown 头部记录实际使用的 `vendor` / `model` / `endpoint`，便于复现。
 
 ### host 模式工作流
 
@@ -350,6 +350,8 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 # {
 #   "datasheet:C14663": {"voltage_max_v": 50, "power_w": null,
 #                        "current_rating_a": null,
+#                        "source_section": {"voltage_max_v": "Absolute Maximum Ratings"},
+#                        "limit_class": {"voltage_max_v": "absolute_max"},
 #                        "evidence": "DC voltage 50 V", "confidence": 0.9},
 #   "finding:power:R1": "更换为额定功率不低于 2.88 W 的电阻。"
 # }
@@ -393,7 +395,7 @@ python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20
 
 脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。
 
-**真实厂商运行（2026-12-05）**：`docs/vendor-runs/` 已有 6 条 `ok=true` 记录，按接入方式分两类。厂商模式 3 条：DeepSeek `deepseek-chat` 直连通过，`voltage_max_v = 6.0`，耗时 1332.4 ms，记录 [`docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转通过，耗时 6618.0 ms，记录 [`docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)；Google Gemini `gemini-3.1-pro` 经同一中转通过，耗时 18901.1 ms，记录 [`docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)。OpenAI 兼容入口 3 条：`--vendor openai` 经 `https://eazydata.org/v1` 分别调用模型 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱），均 `ok=true`，耗时 22886.2 / 17574.2 / 17946.5 ms，记录 [`openai-grok-4.7-...`](docs/vendor-runs/openai-grok-4.7-20261205T114245Z.json)、[`openai-gpt-5.6-terra-...`](docs/vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json)、[`openai-glm-5-...`](docs/vendor-runs/openai-glm-5-20261205T114321Z.json)。这 3 条记录的 `vendor` 字段为 `openai`，证明 OpenAI 兼容适配器与该中转入口可用，不等同于 xAI/智谱原生协议验证。六条记录的 `current_rating_a` 均返回 2.4 A，来自推荐工作条件的典型负载电流而非绝对最大值；`ok` 只校验电压与证据，该字段在流水线中使用时仍需人工复核。`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
+**真实厂商运行（2026-12-05）**：`docs/vendor-runs/` 已有 6 条 `ok=true` 记录，按接入方式分两类。厂商模式 3 条：DeepSeek `deepseek-chat` 直连通过，`voltage_max_v = 6.0`，耗时 1332.4 ms，记录 [`docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转通过，耗时 6618.0 ms，记录 [`docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)；Google Gemini `gemini-3.1-pro` 经同一中转通过，耗时 18901.1 ms，记录 [`docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)。OpenAI 兼容入口 3 条：`--vendor openai` 经 `https://eazydata.org/v1` 分别调用模型 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱），均 `ok=true`，耗时 22886.2 / 17574.2 / 17946.5 ms，记录 [`openai-grok-4.7-...`](docs/vendor-runs/openai-grok-4.7-20261205T114245Z.json)、[`openai-gpt-5.6-terra-...`](docs/vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json)、[`openai-glm-5-...`](docs/vendor-runs/openai-glm-5-20261205T114321Z.json)。这 3 条记录的 `vendor` 字段为 `openai`，证明 OpenAI 兼容适配器与该中转入口可用，不等同于 xAI/智谱原生协议验证。六条记录的 `current_rating_a` 均返回 2.4 A，来自推荐工作条件的典型负载电流而非绝对最大值；`ok` 只校验电压，不校验 `evidence` 或电流。这 6 条记录是 legacy schema `1.0`（`extraction` 中没有 `source_section` / `limit_class`），未重跑；当前流水线不会把抽取电流写入 `current_limit_a`，额定电流只取器件属性或 `part_ratings`。`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
 
 > **数据外发提示**：`openai` / `deepseek` / `anthropic` / `google` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到对应厂商端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture` / `host` 模式不会访问外部 API。
 
@@ -428,7 +430,7 @@ bash scripts/run_all.sh
 python3 -m pytest -q -m 'not e2e'
 ```
 
-本机实测：**207 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **203 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本机实测：**211 passed**（含 3 个自建工程的端到端审查、离线模式与厂商 mock 回归测试）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **207 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -495,13 +497,13 @@ margin-sentinel/
 10. **案例是自动生成的测试电路。** 已通过导出的网表验证连接关系，但没有做人工原理图审美/布线评审；它们用于验证审查流水线，不代表可直接投产的设计。
 11. **真实工程只覆盖 1 个公开项目。** EDA-Pager 的库属性、网络命名和电源拓扑不代表所有工程；宿主运行后仍有 52 个待确认项，主要为缺耐压属性、电位差为 0、无法推算电流，以及 1 个多电源域单一额定值可能低估应力。更多工程需要继续补充验证。
 12. **`.epro2` 依赖编辑器 API 转换。** 旧格式不能直接 `open`，必须通过 `importProjectByProjectFile` 转为 `.eprj3`；该 API 的可用性随编辑器版本变化。
-13. **宿主模式只校验结构，不校验证据。** CLI 接受宿主返回的数值，但无法证明该数值确实来自所附手册；`confidence` 不参与判定。宿主必须保留可复核的原文证据。数值必须是正数；`"6 V"` 这类带单位字符串会被解析，非数值会作为结构化错误记录在 `llm.errors` 并跳过该次抽取。
+13. **宿主/厂商抽取只校验结构与来源，不证明数值真实。** CLI 校验数值为正数，并对 `current_rating_a` 额外校验 `source_section` 必须是绝对最大额定值章节；但无法证明电压/功率确实来自所附手册，`confidence` 不参与判定。宿主必须保留可复核的原文证据。数值必须是正数；`"6 V"` 这类带单位字符串会被解析，非数值会作为结构化错误记录在 `llm.errors` 并跳过该次抽取。即使电流来源校验通过，抽取值也不会写入 `current_limit_a`。
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 203 passed + 4 skipped；本机完整环境为 207 passed。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 207 passed + 4 skipped；本机完整环境为 211 passed。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
-19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录的 `current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），说明模型对“额定值”的语义仍有偏差，使用时需人工复核；`host` 模式不算厂商 API 验证。
+19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；当前脚本新记录为 `1.1`，但抽取电流仍不参与判定，`ok` 只看电压。`host` 模式不算厂商 API 验证。
 
 ## License
 

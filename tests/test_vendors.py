@@ -52,6 +52,10 @@ class _MockHandler(BaseHTTPRequestHandler):
                         "voltage_max_v": 6.0,
                         "power_w": None,
                         "current_rating_a": None,
+                        "source_section": {
+                            "voltage_max_v": "Section 6 Absolute Maximum Ratings"
+                        },
+                        "limit_class": {"voltage_max_v": "absolute_max"},
                         "evidence": "VIN absolute maximum 6 V",
                         "confidence": 0.95,
                     }
@@ -112,6 +116,8 @@ def test_openai_adapter_sends_bearer_and_parses(mock_api, tmp_path, monkeypatch)
     assert result is not None
     assert result.values["voltage_max_v"] == 6.0
     assert result.source == "llm-openai"
+    assert result.source_section["voltage_max_v"] == "Section 6 Absolute Maximum Ratings"
+    assert result.limit_class["voltage_max_v"] == "absolute_max"
     assert adapter.endpoint == _base(mock_api) + "/chat/completions"
     call = mock_api.calls[0]  # type: ignore[attr-defined]
     assert call["path"] == "/v1/chat/completions"

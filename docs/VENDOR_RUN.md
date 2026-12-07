@@ -20,7 +20,7 @@
 ## 2. 测试样例与预期结果
 
 - 数据：`fixtures/datasheets/C181692.txt`，IP5306 手册第 6/7/8 节的真实摘录（非合成）。
-- 预期：`voltage_max_v = 6.0`（第 6 节极限参数 `VIN = -0.3 ~ 6 V` 的上限），`power_w` 为 `null`，并给出可复核的原文 `evidence`。`current_rating_a` 不参与 `ok` 判定：模型可能把推荐工作条件的典型负载电流（本次为 2.4 A）当作额定值返回，使用时必须人工复核，不能当作绝对最大值。
+- 预期：`voltage_max_v = 6.0`（第 6 节极限参数 `VIN = -0.3 ~ 6 V` 的上限），`power_w` 为 `null`，并给出可复核的原文 `evidence`。`current_rating_a` 不参与 `ok` 判定，也不进入电流规则：模型可能把推荐工作条件的典型负载电流（本次为 2.4 A）当作额定值返回。新版本要求 `source_section` 指向绝对最大额定值章节，但即使通过校验也只保留为元数据；额定电流以器件属性/`part_ratings` 为准。
 - 验证阈值：`6.0 V ± 0.01 V`；同时记录整改建议改写是否成功。
 - 脚本退出码：`0` 通过；`1` 调用成功但数值不符合预期；`2` 缺少 Key / 文件 / 参数。
 
@@ -90,10 +90,11 @@ margin-sentinel scan \
 
 - 扫描时只会为**存在手册文件**的器件发起抽取请求（`fixtures/datasheets/<料号>.{txt,md,pdf}`）；没有手册文件时不会凭空调用模型。
 - `--rewrite-suggestions` 会把每个非通过项的 finding JSON 发给厂商改写建议；含保密设计时请改用 `host` 模式，或先脱敏。
-- 报告 JSON 的 `llm` 字段会记录 `vendor`、`model`、`endpoint`、每次抽取的来源、证据、置信度和 `applied` 字段；Markdown 头部也会显示厂商/模型。
+- 报告 JSON 的 `llm` 字段会记录 `vendor`、`model`、`endpoint`、每次抽取的来源、证据、置信度、`applied` / `rejected`；`current_rating_a` 只保留在 `values` 元数据中，`rejected.current_rating_a` 说明未采用原因（`extraction_current_not_used` / `missing_source_section` / `section_not_absolute_maximum` / `limit_class_not_absolute_maximum` / `invalid_value`）。Markdown 头部也会显示厂商/模型。
 
 ## 5. 记录与合规
 
+- 2026-12-05 的 6 条记录为 legacy schema `1.0`：`extraction` 中没有 `source_section` / `limit_class`，未重跑；当前脚本写出的新记录为 schema `1.1`，增加这两个字段，但 `ok` 语义不变（只看 `voltage_max_v`），抽取电流仍不参与判定。
 - `docs/vendor-runs/` 只保存运行记录，不保存 API Key、完整厂商 PDF 或上游工程文件。目录说明和字段解释见 [`docs/vendor-runs/README.md`](vendor-runs/README.md)。
 - 每个厂商只计一次；同一作品版本、同一测试样例下实测通过即可。
 - 如果厂商返回 `null` 或数值不符，不要改写记录；保留失败证据并换模型/提示词后重跑，或改用 `host` 模式。
@@ -117,7 +118,7 @@ margin-sentinel scan \
 - 记录：[`vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)
 - 证据：`端口输入电压范围 VIN -0.3 ~ 6 V; 负载电流 I 0 2.4 A`
 - 模型说明：DeepSeek `/models` 当前列出 `deepseek-flash`、`deepseek-v4-pro`；`deepseek-chat` 作为兼容别名调用成功，记录中的 `model` 为请求值。若评审要求控制台快照名，可用 `--model deepseek-v4-pro` 对同样例追加记录。
-- 注意：`current_rating_a` 返回 2.4 A，来自推荐工作条件的典型负载电流，不是绝对最大值；`ok` 不校验该字段，流水线使用时应人工复核。
+- 注意：`current_rating_a` 返回 2.4 A，来自推荐工作条件的典型负载电流，不是绝对最大值；`ok` 不校验该字段，抽取值现在只作元数据保留、不参与判定。
 
 ### 6.2 Anthropic 与 Gemini 中转实跑记录（2026-12-05）
 
@@ -127,7 +128,7 @@ margin-sentinel scan \
 - Anthropic 结果：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 6618.0 ms，`error=null`；记录 [`vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)
 - Gemini 命令：`python3 scripts/verify_vendor.py --vendor google --llm-base-url https://eazydata.org/v1beta --model gemini-3.1-pro --api-key-env RELAY_API_KEY`（Key 仅通过环境变量传入）
 - Gemini 结果：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 18901.1 ms，`error=null`；记录 [`vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)
-- 证据：两条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用。
+- 证据：两条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用；这些值现在只作元数据保留、不参与判定。
 - 说明：中转经 Cloudflare 前置时会拦截 `Python-urllib/*` 默认 UA；仓库 HTTP 请求默认发送 `User-Agent: margin-sentinel/<版本>`，可用 `llm.user_agent` 覆盖。
 
 ### 6.3 OpenAI 兼容入口实跑记录（2026-12-05）
@@ -138,7 +139,7 @@ margin-sentinel scan \
 - xAI `grok-4.7`：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 22886.2 ms，`error=null`；记录 [`vendor-runs/openai-grok-4.7-20261205T114245Z.json`](vendor-runs/openai-grok-4.7-20261205T114245Z.json)
 - OpenAI `gpt-5.6-terra`：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 17574.2 ms，`error=null`；记录 [`vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json`](vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json)
 - 智谱 `glm-5`：`ok=true`，`voltage_max_v=6.0`，`power_w=null`，耗时 17946.5 ms，`error=null`；记录 [`vendor-runs/openai-glm-5-20261205T114321Z.json`](vendor-runs/openai-glm-5-20261205T114321Z.json)
-- 证据：三条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用。
+- 证据：三条记录均引用 `fixtures/datasheets/C181692.txt` 的“端口输入电压范围 VIN -0.3 ~ 6 V”；`current_rating_a=2.4 A` 是推荐工作条件的典型负载电流，不作为绝对最大值使用；这些值现在只作元数据保留、不参与判定。
 - 说明：该入口同样要求非 `Python-urllib/*` 的 User-Agent，仓库默认 `margin-sentinel/<版本>` 已满足；模型 ID 与可用性由中转决定。
 
 以上 6 条记录只证明对应端点上的鉴权、请求/响应解析和电压抽取通过；Anthropic / Gemini 两条与 3 条 OpenAI 兼容记录均经 `eazydata.org` 中转，不代表厂商直连，也不代表所有器件都已验证。

@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     ok = not error and extraction is not None and voltage_matches
 
     record = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "ok": ok,
         "vendor": adapter.vendor,
@@ -162,6 +162,8 @@ def main(argv: list[str] | None = None) -> int:
             if extraction is None
             else {
                 "values": extraction.values,
+                "source_section": extraction.source_section,
+                "limit_class": extraction.limit_class,
                 "source": extraction.source,
                 "evidence": extraction.evidence,
                 "confidence": extraction.confidence,

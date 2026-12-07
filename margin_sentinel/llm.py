@@ -35,7 +35,14 @@ DEFAULT_USER_AGENT = f"margin-sentinel/{__version__}"
 EXTRACTION_PROMPT = """You are an electronics datasheet extraction tool.
 Return ONLY a JSON object with these keys:
   voltage_max_v (number or null), power_w (number or null),
-  current_rating_a (number or null), evidence (short quote), confidence (0-1).
+  current_rating_a (number or null), evidence (short quote), confidence (0-1),
+  source_section (object), limit_class (object).
+source_section maps each non-null value to the datasheet section that states it,
+for example {{"current_rating_a": "Absolute Maximum Ratings", "voltage_max_v": "Section 6 极限参数"}}.
+current_rating_a is accepted only when source_section.current_rating_a names
+"Absolute Maximum Ratings" or a synonymous absolute-maximum section; a
+recommended operating condition or a typical load current must return null.
+limit_class maps each non-null value to "absolute_max", "operating" or "other".
 Use absolute maximum ratings or rated values. If a value is not stated, use null.
 Do not guess. Part: {part}
 Datasheet text:
@@ -80,6 +87,37 @@ class LLMResult:
     evidence: str = ""
     confidence: float | None = None
     raw: dict[str, Any] = field(default_factory=dict)
+    source_section: dict[str, str] = field(default_factory=dict)
+    limit_class: dict[str, str] = field(default_factory=dict)
+
+
+RATING_FIELDS = ("voltage_max_v", "power_w", "current_rating_a")
+
+
+def _field_map(value: Any) -> dict[str, str]:
+    """Normalize per-rating provenance to ``{rating_field: text}``.
+
+    A bare string is treated as the section for ``current_rating_a`` so older
+    or terse responses remain usable. Unknown keys are ignored.
+    """
+    if isinstance(value, str):
+        text = value.strip()
+        return {"current_rating_a": text} if text else {}
+    if not isinstance(value, dict):
+        return {}
+    mapping: dict[str, str] = {}
+    for key in RATING_FIELDS:
+        item = value.get(key)
+        if isinstance(item, str) and item.strip():
+            mapping[key] = item.strip()
+    return mapping
+
+
+def _extraction_provenance(payload: dict[str, Any]) -> dict[str, dict[str, str]]:
+    return {
+        "source_section": _field_map(payload.get("source_section")),
+        "limit_class": _field_map(payload.get("limit_class")),
+    }
 
 
 def _resolve_vendor_config(
@@ -235,6 +273,7 @@ class FixtureAdapter(LLMAdapter):
             evidence=data.get("evidence", ""),
             confidence=data.get("confidence"),
             raw=data,
+            **_extraction_provenance(data),
         )
 
     def rewrite_suggestion(self, finding: dict[str, Any]) -> LLMResult | None:
@@ -277,6 +316,16 @@ class HostAdapter(LLMAdapter):
                 "voltage_max_v": "number|null",
                 "power_w": "number|null",
                 "current_rating_a": "number|null",
+                "source_section": {
+                    "current_rating_a": "string; required when current_rating_a is non-null",
+                    "voltage_max_v": "string (optional)",
+                    "power_w": "string (optional)",
+                },
+                "limit_class": {
+                    "current_rating_a": "absolute_max|operating|other",
+                    "voltage_max_v": "absolute_max|operating|other (optional)",
+                    "power_w": "absolute_max|operating|other (optional)",
+                },
                 "evidence": "string",
                 "confidence": "0-1",
             },
@@ -299,6 +348,7 @@ class HostAdapter(LLMAdapter):
             evidence=payload.get("evidence", ""),
             confidence=payload.get("confidence"),
             raw=payload,
+            **_extraction_provenance(payload),
         )
 
     def rewrite_suggestion(self, finding: dict[str, Any]) -> LLMResult | None:
@@ -384,6 +434,7 @@ class ChatAdapter(LLMAdapter):
             evidence=str(payload.get("evidence", "")),
             confidence=payload.get("confidence"),
             raw=payload,
+            **_extraction_provenance(payload),
         )
 
     def rewrite_suggestion(self, finding: dict[str, Any]) -> LLMResult | None:

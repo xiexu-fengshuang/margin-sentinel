@@ -15,6 +15,7 @@ from margin_sentinel.llm import (
 )
 from margin_sentinel.normalize import Component
 from margin_sentinel.pipeline import _apply_extraction
+from margin_sentinel.rules import evaluate
 
 
 def _fixture_root(tmp_path):
@@ -96,6 +97,8 @@ def test_host_adapter_writes_requests_and_applies_host_responses(tmp_path):
     assert request["part"] == "PARTX"
     assert "PARTX" in request["prompt"]
     assert "voltage_max_v" in request["response_schema"]
+    assert "source_section" in request["response_schema"]
+    assert "limit_class" in request["response_schema"]
 
 
 def test_host_adapter_without_response_returns_none_but_still_records_request(tmp_path):
@@ -119,17 +122,153 @@ def test_openai_adapter_requires_configured_api_key(tmp_path, monkeypatch):
         adapter.extract_ratings("C14663", "text", "id")
 
 
-def test_apply_extraction_only_fills_missing_values():
+def test_apply_extraction_fills_voltage_power_but_never_current():
     comp = Component(component_id="c1", designator="C1", power_limit_w=0.1)
-    applied = _apply_extraction(
+    outcome = _apply_extraction(
         comp,
         {"voltage_max_v": 50, "power_w": 0.25, "current_rating_a": 0.5},
+        source_section={"current_rating_a": "Absolute Maximum Ratings"},
+        limit_class={"current_rating_a": "absolute_max"},
     )
-    assert applied == ["voltage", "current"]
+    assert outcome["applied"] == ["voltage"]
     assert comp.voltage_limit_v == 50
     assert comp.voltage_limit_source == "llm extraction"
     assert comp.power_limit_w == 0.1
     assert "property" not in comp.power_limit_source
+    assert comp.current_limit_a is None
+    assert comp.current_limit_source == ""
+    assert outcome["rejected"]["current_rating_a"] == "extraction_current_not_used"
+
+
+def test_extraction_current_requires_absolute_maximum_section():
+    comp = Component(component_id="c1", designator="C1")
+
+    outcome = _apply_extraction(comp, {"current_rating_a": 2.4})
+    assert comp.current_limit_a is None
+    assert outcome["values"]["current_rating_a"] is None
+    assert outcome["rejected"]["current_rating_a"] == "missing_source_section"
+
+    outcome = _apply_extraction(
+        comp,
+        {"current_rating_a": 2.4},
+        source_section={"current_rating_a": "7 推荐工作条件"},
+    )
+    assert outcome["values"]["current_rating_a"] is None
+    assert outcome["rejected"]["current_rating_a"] == "section_not_absolute_maximum"
+
+    outcome = _apply_extraction(
+        comp,
+        {"current_rating_a": 2.4},
+        source_section={"current_rating_a": "Absolute Maximum Ratings"},
+        limit_class={"current_rating_a": "operating"},
+    )
+    assert outcome["values"]["current_rating_a"] is None
+    assert outcome["rejected"]["current_rating_a"] == "limit_class_not_absolute_maximum"
+
+
+def test_legacy_extraction_without_provenance_still_parses(tmp_path):
+    root = _fixture_root(tmp_path)
+    responses = tmp_path / "responses.json"
+    responses.write_text(
+        json.dumps(
+            {
+                "datasheet:P1": {
+                    "voltage_max_v": 40,
+                    "power_w": 0.25,
+                    "current_rating_a": 2.4,
+                    "evidence": "Absolute maximum 40 V",
+                    "confidence": 0.8,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    adapter = HostAdapter({}, root, responses, None)
+    result = adapter.extract_ratings("P1", "Absolute maximum 40 V", "datasheet:P1")
+    assert result is not None
+    assert result.values["voltage_max_v"] == 40
+    assert result.source_section == {}
+    assert result.limit_class == {}
+
+    comp = Component(component_id="p1", designator="P1")
+    outcome = _apply_extraction(
+        comp,
+        result.values,
+        source_section=result.source_section,
+        limit_class=result.limit_class,
+    )
+    assert outcome["applied"] == ["voltage", "power"]
+    assert comp.current_limit_a is None
+    assert outcome["values"]["current_rating_a"] is None
+    assert outcome["rejected"]["current_rating_a"] == "missing_source_section"
+
+
+def test_manual_current_rating_is_not_overridden():
+    comp = Component(
+        component_id="c1",
+        designator="C1",
+        current_limit_a=2.0,
+        current_limit_source="config part_ratings[C1]",
+    )
+    outcome = _apply_extraction(
+        comp,
+        {"current_rating_a": 0.5},
+        source_section={"current_rating_a": "Absolute Maximum Ratings"},
+        limit_class={"current_rating_a": "absolute_max"},
+    )
+    assert comp.current_limit_a == 2.0
+    assert comp.current_limit_source == "config part_ratings[C1]"
+    assert "current" not in outcome["applied"]
+    assert outcome["rejected"]["current_rating_a"] == "extraction_current_not_used"
+
+
+def test_current_rating_from_host_response_is_not_used_in_evaluation(tmp_path):
+    root = _fixture_root(tmp_path)
+    responses = tmp_path / "responses.json"
+    responses.write_text(
+        json.dumps(
+            {
+                "datasheet:R1": {
+                    "voltage_max_v": 6.0,
+                    "current_rating_a": 2.4,
+                    "source_section": {"current_rating_a": "Absolute Maximum Ratings"},
+                    "limit_class": {"current_rating_a": "absolute_max"},
+                    "evidence": "Absolute maximum 6 V",
+                    "confidence": 0.9,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    adapter = HostAdapter({}, root, responses, None)
+    result = adapter.extract_ratings("R1", "Absolute maximum 6 V", "datasheet:R1")
+    assert result is not None
+    assert result.source_section["current_rating_a"] == "Absolute Maximum Ratings"
+
+    comp = Component(
+        component_id="r1",
+        designator="R1",
+        resistance_ohm=10.0,
+        voltage_limit_v=50.0,
+        voltage_limit_source="property",
+    )
+    outcome = _apply_extraction(
+        comp,
+        result.values,
+        source_section=result.source_section,
+        limit_class=result.limit_class,
+    )
+    assert comp.current_limit_a is None
+    assert outcome["rejected"]["current_rating_a"] == "extraction_current_not_used"
+
+    findings = evaluate(
+        {"r1": comp},
+        {
+            "checks": {"voltage": True, "power": True, "current": True},
+            "severity": {"critical_at": 0.8, "violation_at": 1.0},
+        },
+    )
+    assert not [finding for finding in findings if finding["rule"] == "current"]
 
 
 def test_read_datasheet_text_supports_plain_text(tmp_path):
@@ -138,7 +277,10 @@ def test_read_datasheet_text_supports_plain_text(tmp_path):
     assert "40 V" in read_datasheet_text(path)
 
 
-def test_extraction_prompt_declares_null_instead_of_guessing():
+def test_extraction_prompt_declares_provenance_and_no_guessing():
     prompt = EXTRACTION_PROMPT.format(part="X", text="Y")
     assert "voltage_max_v" in prompt
+    assert "source_section" in prompt
+    assert "limit_class" in prompt
+    assert "Absolute Maximum Ratings" in prompt
     assert "Do not guess" in prompt

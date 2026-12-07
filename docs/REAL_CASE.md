@@ -140,6 +140,10 @@ python3 scripts/diff_reports.py \
 
 脚本按 finding `id` 匹配，缺少 `id` 时回退到 `(rule, designator, parameter)`；`generated_at`、绝对路径等运行元数据不参与比较。`pass→unknown` 单独记为 `unknown_added`，不会被当成 `improved`，也不触发 `--fail-on-new`；`config`/`project` 不一致时会打印警告但继续对比。
 
+### 5.2 抽取电流门禁复跑
+
+电流门禁上线后用同一工程、同一配置复跑 host 运行（C）到 `/tmp/eda-rerun`：95 条 finding 与存档报告完全一致，汇总仍为 `0 violation / 1 critical / 42 pass / 52 unknown`，`scripts/diff_reports.py --fail-on-new` 返回 `new=0 worsened=0`；A/B 使用 `--llm none`，不经过抽取路径，计数保持 95 项及 `0/0/11/84`、`0/0/42/53`。电流规则仍为 `0 violation / 0 critical / 0 pass / 13 unknown`。原因是本工程只有 IP5306 有手册文本，其 `current_rating_a` 原本就为 `null`；其余器件的电流额定值来自库属性或 `part_ratings`，不属于 extraction 来源。因此电流退出判定不改变本工程任何计数，既有报告无需重新生成，文档无需改写数值。
+
 ## 6. 实际发现的问题
 
 ### 6.1 IP5306 输入耐压裕量不足（临界）
@@ -187,6 +191,7 @@ python3 scripts/diff_reports.py \
 | 无 BOM 的 UTF-16LE BOM 被 gb18030 静默解成 NUL | 漏解析 | 只按 BOM 判断宽字符 | 按 NUL 字节分布选择 utf-16-le/be | `test_read_bom_decodes_bomless_utf16le_by_nul_bytes` |
 | `warn` 同时表示“有临界”和“数据不全” | 语义混淆 | 三值 verdict | 增加 `incomplete`，四值 `fail/warn/incomplete/pass` | `test_verdict_distinguishes_incomplete_from_warn` |
 | 公开报告含 64 器件表与 50 网络全引脚 | 转载风险 | 报告默认输出完整 components/nets | `--redact` 省略器件表、网络引脚、未映射清单和配置 rail 映射 | 三份真实报告重新生成并脱敏 |
+| 6 次厂商验证中模型把典型工作电流当成额定电流 | 误报风险 | 抽取 `current_rating_a` 直接写入 `current_limit_a`，且无来源章节校验 | 抽取电流默认不写入限值、不参与判定；要求 `source_section` 指向绝对最大额定值章节，否则置 null 并记录 rejected 原因；人工 `part_ratings` 不受影响 | 新增缺章节/章节不匹配/旧 schema/人工配置优先/电流不参与判定测试；EDA-Pager 复跑计数不变 |
 
 这些修复都由真实工程数据触发，并有对应单元测试覆盖（见 `tests/test_normalize.py`、`tests/test_rules.py`、`tests/test_report.py`）。
 
