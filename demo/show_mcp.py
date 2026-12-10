@@ -48,6 +48,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="demo/out/mcp")
     args = parser.parse_args(argv)
 
+    # The answers contain Chinese; a Windows console code page would mangle or
+    # reject them when stdout is redirected (CI, pipes).
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     proc = subprocess.Popen(
         [sys.executable, "-m", "margin_sentinel.mcp_server"],

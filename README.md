@@ -12,6 +12,23 @@
 
 赛事信息：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)（报名与提交 2026-12-03 至 2027-02-12，评审公示 2027-03-01 至 03-08）。本仓库的提交材料映射见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md)，逐项对照见 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。
 
+## 30 秒上手
+
+```bash
+python3 -m pip install -e '.[dev]'
+margin-sentinel scan --netlist examples/offline/demo.enet \
+  --bom examples/offline/demo_bom.csv --out reports --report-name offline-demo
+# → fail：违规 2 · 临界 1 · 通过 3 · 待确认 2（共 8 项）
+```
+
+| 项目 | 现状 |
+| --- | --- |
+| 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
+| 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
+| 模型接入 | 19 个厂商适配器（4 种线路协议）；真实 API 运行记录 6 条，见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) |
+| 验证 | 本地实测 388 项非 e2e 测试、3 个真实 `.eprj3` 端到端案例、1 个公开工程（EDA-Pager） |
+| 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
+
 ## 已实测环境
 
 | 项目 | 实测值 |

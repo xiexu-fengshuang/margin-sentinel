@@ -30,3 +30,6 @@ jobs:
         # cross-platform replacement for an inline Python block: checks the
         # summary against examples/offline/case.json and exits 1 on mismatch
         run: python scripts/run_offline.py --out reports-offline
+      - name: MCP server end-to-end (offline netlist)
+        # spawns the stdio server and runs initialize -> tools/list -> tools/call
+        run: python demo/show_mcp.py
