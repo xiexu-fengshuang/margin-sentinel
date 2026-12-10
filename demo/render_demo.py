@@ -11,7 +11,7 @@ path for machines without an EDA command line, where the live export cannot be
 shown and the archived real-project reports are displayed instead.
 
 Usage:
-    python demo/render_demo.py [--out demo/margin-sentinel-demo-v0.5.0.mp4]
+    python demo/render_demo.py [--out demo/margin-sentinel-demo-v0.6.0.mp4]
 """
 
 from __future__ import annotations
@@ -434,12 +434,12 @@ def build_script() -> Playback:
         [
             ("裕量哨兵 MarginSentinel", 56, (255, 255, 255)),
             ("原理图电气安全裕量审查 Agent", 30, (201, 209, 217)),
-            ("v0.5.0 · 真实命令演示 · 可复核的规则与报告", 20, (139, 148, 158)),
+            ("v0.6.0 · 真实命令演示 · 可复核的规则与报告", 20, (139, 148, 158)),
         ],
         10.0,
     )
 
-    p.scene("裕量哨兵 MarginSentinel v0.5.0", "原理图电气安全裕量审查 Agent", "裕量哨兵 MarginSentinel：原理图电气安全裕量审查 Agent")
+    p.scene("裕量哨兵 MarginSentinel v0.6.0", "原理图电气安全裕量审查 Agent", "裕量哨兵 MarginSentinel：原理图电气安全裕量审查 Agent")
     p.text("目标用户", CYAN, bold=True)
     p.text("  JLCEDA Pro 硬件工程师 / 方案评审人 / 嵌入式团队")
     p.text("使用场景", CYAN, bold=True)
@@ -448,14 +448,14 @@ def build_script() -> Playback:
     p.text("已实现", CYAN, bold=True)
     p.text("  headless 导出 · 离线审查 · rail 映射 · 多电源域守卫 · 料号额定值缓存")
     p.text("  电源轨草稿推断 · 串联拓扑电流估算 · 报告对比门禁 · 电容分种类降额")
-    p.text("  误报率统计 · 7 种 LLM 模式 · 脱敏 · CI")
+    p.text("  误报率统计 · 19 个厂商适配器 · MCP 服务器 · 脱敏 · CI")
     p.text("限制", CYAN, bold=True)
     p.text("  不替代器件手册、热设计、EMC、安规与工程签核")
     p.text("  缺额定值 / 未映射网络判 unknown，不静默通过")
     p.text("录制：命令在本机真实执行，终端画面由真实输出逐行回放渲染（非屏幕抓取）", DIM)
     p.text("", gap=4.0)
 
-    p.scene("[1/7] 环境自检", "版本号与 doctor 的结构化错误", "第一步：版本号为 0.5.0；本机没有 EDA 命令行，doctor 返回结构化错误")
+    p.scene("[1/8] 环境自检", "版本号与 doctor 的结构化错误", "第一步：版本号为 0.6.0；本机没有 EDA 命令行，doctor 返回结构化错误")
     p.command(f"{cli} --version", 2.0)
     p.text("本机的嘉立创 EDA 专业版不带命令行，doctor 给出结构化错误，不会崩溃。", DIM)
     p.text("Linux + lceda-pro 下 doctor 返回 connected=true，见 docs/ACCEPTANCE.md A20。", DIM)
@@ -463,14 +463,22 @@ def build_script() -> Playback:
     # and the structured error it prints is the point of this scene.
     p.command(f"{cli} doctor", 5.0, expect_exit=2)
 
-    p.scene("[2/7] 测试", "跨平台一键测试", "321 项测试通过；4 项需要 EDA 的端到端测试自动跳过，不会伪造通过")
+    p.scene("[2/8] 测试", "跨平台一键测试", "388 项测试通过；4 项需要 EDA 的端到端测试自动跳过，不会伪造通过")
     p.command(f"{PY} scripts/run_tests.py", 7.0, lines=-6)
 
-    p.scene("[3/7] 离线审查示例", "无需 lceda-pro：.enet 网表 + BOM", "离线模式：2 项违规、1 项临界、3 项通过、2 项待确认；数字直接取自 JSON")
+    p.scene("[3/8] 离线审查示例", "无需 lceda-pro：.enet 网表 + BOM", "离线模式：2 项违规、1 项临界、3 项通过、2 项待确认；数字直接取自 JSON")
     p.command(f"{cli} scan {offline} --out {baseline} --report-name baseline", 1.0, lines=11)
     p.command(f"{PY} demo/show_report.py {baseline}/baseline.json --unknown 2", 7.0)
 
-    p.scene("[4/7] 报告对比门禁", "电源轨电压调高后重新审查，只报新增或恶化", "把 40 V 电源轨调到 52 V 后重新审查：C1 由临界恶化为违规，门禁退出码 1")
+    p.scene(
+        "[4/8] Agent 接入",
+        "MCP stdio 服务器：宿主直接调工具，结论与 CLI 一致",
+        "MCP：握手、4 个工具、一次真实离线审查，结论与 CLI 完全一致（fail · 8 项）",
+    )
+    p.command(f"{PY} demo/show_mcp.py", 8.0)
+    p.text("不支持 MCP 的宿主可改用 SKILL.md，按其中的命令调用同一个 CLI。", DIM)
+
+    p.scene("[5/8] 报告对比门禁", "电源轨电压调高后重新审查，只报新增或恶化", "把 40 V 电源轨调到 52 V 后重新审查：C1 由临界恶化为违规，门禁退出码 1")
     p.command(
         f"{cli} scan {offline} --out {current} --report-name current --rail VIN_40V=52",
         0.8,
@@ -484,7 +492,7 @@ def build_script() -> Playback:
         expect_exit=1,
     )
 
-    p.scene("[5/7] 电源轨电压草稿推断", "只读脚本：给出候选电源轨，由工程师确认后写入配置", "从网表推断电源轨：VCC_5V、VIN_40V、VIN_48V，置信度 0.9")
+    p.scene("[6/8] 电源轨电压草稿推断", "只读脚本：给出候选电源轨，由工程师确认后写入配置", "从网表推断电源轨：VCC_5V、VIN_40V、VIN_48V，置信度 0.9")
     # The full report is ~42 lines and would scroll past. Show that the script
     # ran, then print the snippet it wrote — that is what lists all three rails.
     p.command(
@@ -499,7 +507,7 @@ def build_script() -> Playback:
     )
 
     p.scene(
-        "[6/7] 真实公开工程 EDA-Pager",
+        "[7/8] 真实公开工程 EDA-Pager",
         "报告由 Linux + lceda-pro（JLCEDA Pro 4.1.126）生成并存入仓库；本机不能重新导出网表",
         "真实公开工程 EDA-Pager：95 项结论，42 通过、1 临界、52 待确认；IP5306 5 V / 6 V = 83.3% 判临界",
     )
@@ -513,7 +521,7 @@ def build_script() -> Playback:
         lines=12,
     )
 
-    p.scene("[7/7] 输出与仓库", "JSON + Markdown 报告；公开仓库可复现", "输出 JSON + Markdown 报告；公开仓库可复现；版本 0.5.0")
+    p.scene("[8/8] 输出与仓库", "JSON + Markdown 报告；公开仓库可复现", "输出 JSON + Markdown 报告；公开仓库可复现；版本 0.6.0")
     p.command("git ls-files reports real-cases/eda-pager/reports", 1.5)
     p.command("git log --oneline -3", 1.5)
     p.command("git remote get-url origin", 1.0)
@@ -555,7 +563,7 @@ def _check_commands(playback: Playback) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render the MarginSentinel demo video.")
-    parser.add_argument("--out", type=Path, default=ROOT / "demo" / "margin-sentinel-demo-v0.5.0.mp4")
+    parser.add_argument("--out", type=Path, default=ROOT / "demo" / "margin-sentinel-demo-v0.6.0.mp4")
     parser.add_argument("--check", action="store_true", help="run the commands and print the timing, no video")
     args = parser.parse_args(argv)
 

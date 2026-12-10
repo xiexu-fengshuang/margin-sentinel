@@ -1,9 +1,9 @@
 # 演示视频（demo）
 
-本目录保存 2–3 分钟的终端演示视频、封面和可复现的渲染脚本。
+本目录保存 3 分钟左右的终端演示视频、封面和可复现的渲染脚本。
 
-- 视频：`margin-sentinel-demo.mp4`（1280x720，25 fps，H.264，无配音，173.8 s）
-- 封面：`cover.png`（取自视频第 3 秒）
+- 视频：`margin-sentinel-demo.mp4`（1280x720，25 fps，H.264，无音轨，184.4 s / 4609 帧，3,997,635 字节）
+- 封面：`cover.png`（与视频 0–10 s 的标题卡一致；可用 `ffmpeg -ss 00:00:03` 截取，或用 `render_demo.render_card` 以同样的三行文字重绘）
 - 分镜与旁白文字稿：`SCRIPT.md`
 
 当前视频由 `render_demo.py` 生成：命令在渲染机上真实执行、捕获输出后逐帧回放渲染，字幕烧入画面。它不依赖 `lceda-pro`、Xvfb 或 `xterm`，Windows/Linux 都能复现。
@@ -66,7 +66,7 @@ python3 demo/render_demo.py             # 渲染完整视频
 
 | 参数 | 说明 |
 | --- | --- |
-| `--out PATH` | 输出路径，默认 `demo/margin-sentinel-demo-v0.5.0.mp4` |
+| `--out PATH` | 输出路径，默认 `demo/margin-sentinel-demo-v0.6.0.mp4` |
 | `--check` | 只执行命令并打印预计时长，不渲染 |
 
 ## 复现（历史抓屏路径）
