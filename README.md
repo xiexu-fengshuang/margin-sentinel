@@ -122,7 +122,7 @@ py -3.12 scripts/run_tests.py
 | `--project` | 要审查的 `.eprj3` 工程目录；与 `--netlist` 二选一 |
 | `--netlist` / `--bom` | 离线模式：已导出的 JLCEDA JSON 网表（`.enet`）和可选 BOM；不需要 lceda-pro |
 | `--config` | 规则配置；省略时使用 `configs/default.json` |
-| `--llm` | `none`（默认）/ `fixture` / `host` / `openai` / `deepseek` / `anthropic` / `google` |
+| `--llm` | `none`（默认）/ `fixture` / `host`，或 `margin-sentinel vendors` 列出的任一厂商（19 个适配器） |
 | `--llm-model` | 覆盖厂商默认模型；提交厂商验证记录时必须传精确名称/版本 |
 | `--llm-base-url` | 覆盖厂商 API 根地址（OpenAI 兼容网关、自建代理） |
 | `--llm-api-key-env` | 覆盖读取 API Key 的环境变量名 |
@@ -133,7 +133,28 @@ py -3.12 scripts/run_tests.py
 | `--redact` | 省略完整器件表、网络引脚、未映射网络清单和配置中的 rail 映射，只保留结论/统计/findings（用于禁止转载的工程） |
 | `--no-topology` | 关闭串联拓扑电流估算（等价于配置 `topology.enabled: false`），配置 `current_estimates` 仍然生效 |
 | `--fail-on violation\|critical\|unknown\|incomplete` | CI 退出码策略，默认 `never`；`unknown` 与 `incomplete` 等价，均表示存在待确认项 |
-| `--eda-user` / `--display` | 启动 lceda-pro 的 OS 用户与 X display，默认 `user` / `:1` |
+| `--eda-user` / `--display` | 启动编辑器的 OS 用户与 X display，默认 `user` / `:1` |
+| `--eda-binary` | 编辑器命令行可执行文件；默认按 `$MARGIN_EDA_BINARY` → `lceda-pro` → `easyeda-pro` 顺序解析 |
+
+## Agent 接入（Skill / MCP）
+
+本作品按 AI Agent 赛道提交，提供两种宿主接入方式，结论完全一致：
+
+| 方式 | 入口 | 说明 |
+| --- | --- | --- |
+| Agent Skill | [`SKILL.md`](SKILL.md) | 宿主读取 `SKILL.md` 后自行拼 `margin-sentinel` 命令；含 host 模式提示词与错误处理表 |
+| MCP 服务器 | [`docs/MCP.md`](docs/MCP.md) | 零依赖 stdio 服务器，暴露 `margin_sentinel_scan_netlist` / `margin_sentinel_scan_project` / `margin_sentinel_doctor` / `margin_sentinel_list_vendors` 四个工具 |
+
+```bash
+# MCP：打印工具定义 / 作为 stdio 服务器运行
+python -m margin_sentinel.mcp_server --list-tools
+python -m margin_sentinel.mcp_server        # 或安装后使用 margin-sentinel-mcp
+
+# 列出已实现适配器的厂商、协议、默认模型与密钥环境变量
+margin-sentinel vendors
+```
+
+MCP 服务器只用标准库，工具执行失败以 `isError` 结果返回（模型可读原因后重试），只有结构性错误才是 JSON-RPC 错误；`unknown`（待人工确认）在两种接入方式下都不会被当作通过。
 
 ## 离线审查（无需 lceda-pro）
 
@@ -537,10 +558,11 @@ B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射�
 | `none` | 只输出规则模板建议 | 否 |
 | `fixture` | 读取 `fixtures/` 下的离线样本，来源标记 `llm-fixture` | 否 |
 | `host` | 不调用模型；CLI 写请求 JSON，宿主 Agent 填响应 JSON | 否 |
-| `openai` | OpenAI Chat Completions，或任意兼容 `/chat/completions` 的网关 | 是，`MARGIN_LLM_API_KEY` |
-| `deepseek` | DeepSeek（OpenAI 兼容 API） | 是，`DEEPSEEK_API_KEY` |
-| `anthropic` | Anthropic Messages API | 是，`ANTHROPIC_API_KEY` |
-| `google` | Google Gemini `generateContent` | 是，`GEMINI_API_KEY` |
+| 厂商模式（19 个） | 调用对应厂商 API；协议为 OpenAI 兼容 / Anthropic Messages / Gemini `generateContent` / Cohere v2 chat | 是（`ollama` 本地模式除外） |
+
+厂商适配器由 `margin_sentinel/llm.py` 的注册表驱动：15 家模型厂商（OpenAI、DeepSeek、Anthropic、Google、xAI、阿里云百炼、Moonshot、智谱、MiniMax、百川、阶跃星辰、腾讯混元、讯飞星火、Mistral、Cohere）、3 家推理服务商（Groq、Together AI、硅基流动，托管开源权重模型，不计为模型厂商）和 1 个本地运行时（Ollama，免密钥）。完整清单、默认模型与密钥环境变量用 `margin-sentinel vendors` 查看，表格见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。新增一个使用既有协议的厂商只需加一条注册表记录，不需要新代码。
+
+**已实测与未实测必须分开看**：19 个适配器全部通过本地 mock HTTP 测试；真实 API 运行目前只有 6 条记录（见下文与 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md)），其余厂商需要提供密钥后用 `scripts/verify_matrix.py` 补跑。
 
 LLM 只做两件事：从手册文本抽取额定值；改写整改建议。抽取结果只补齐缺失的电压/功率字段，不覆盖网表/配置/料号缓存中已有的值。**抽取来源的 `current_rating_a` 默认不参与判定**：即使模型返回数值，也只保留在 `llm.extractions[].values` 元数据中，并在 `rejected` 标注 `extraction_current_not_used`；只有 `source_section.current_rating_a` 指向「绝对最大额定值 / Absolute Maximum Ratings」及同义章节时才保留该数值，缺失或不匹配会置 `null` 并标注 `missing_source_section` / `section_not_absolute_maximum`，`limit_class` 声明为 `operating` 时标注 `limit_class_not_absolute_maximum`。额定电流仍以器件属性、配置 `part_ratings` 或本地料号缓存为准。抽取契约还要求 `source_section` / `limit_class` 字段；旧响应缺少这两个字段仍可解析（按缺失来源处理，电流值不采用）。`llm.extractions[].source` 记录来源，报告 JSON 的 `llm` 字段和 Markdown 头部记录实际使用的 `vendor` / `model` / `endpoint`，便于复现。
 
@@ -600,9 +622,22 @@ export ANTHROPIC_API_KEY='...'
 python3 scripts/verify_vendor.py --vendor anthropic --model claude-sonnet-4-5-20250929
 ```
 
-脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。
+脚本对 `fixtures/datasheets/C181692.txt`（IP5306 真实手册摘录）做一次抽取，校验 `voltage_max_v = 6.0`，并把厂商、精确模型、端点、协议、传输方式（`direct` / `relay` / `local`）、模型厂商、命令、手册哈希、耗时、原文证据和结果写入 `docs/vendor-runs/`。命令、样例与记录格式见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。
+
+要一次补齐多家厂商，用同一份样例跑矩阵：
+
+```bash
+python3 scripts/verify_matrix.py --dry-run          # 只列计划与缺失的密钥，不发请求
+python3 scripts/verify_matrix.py                    # 跑所有已提供密钥的厂商，并重写 SUMMARY.md
+python3 scripts/verify_matrix.py --only qwen,zhipu  # 只跑指定厂商
+python3 scripts/verify_matrix.py --summarize-only   # 不发请求，只按现有记录重写汇总表
+```
+
+矩阵定义在 [`scripts/vendor_matrix.json`](scripts/vendor_matrix.json)（只写厂商、模型、端点与环境变量名，不含密钥）。汇总表 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) 会区分直连、中转与本地，并列出尚未实测的厂商；中转记录若未显式标注 `--model-vendor`，表中显示"未标注"，不会按模型名猜厂商。
 
 **真实厂商运行（2026-12-05）**：`docs/vendor-runs/` 已有 6 条 `ok=true` 记录，按接入方式分两类。厂商模式 3 条：DeepSeek `deepseek-chat` 直连通过，`voltage_max_v = 6.0`，耗时 1332.4 ms，记录 [`docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json`](docs/vendor-runs/deepseek-deepseek-chat-20261205T083042Z.json)；Anthropic `claude-sonnet-4.5` 经 `eazydata.org` 中转通过，耗时 6618.0 ms，记录 [`docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json`](docs/vendor-runs/anthropic-claude-sonnet-4.5-20261205T113319Z.json)；Google Gemini `gemini-3.1-pro` 经同一中转通过，耗时 18901.1 ms，记录 [`docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json`](docs/vendor-runs/google-gemini-3.1-pro-20261205T113338Z.json)。OpenAI 兼容入口 3 条：`--vendor openai` 经 `https://eazydata.org/v1` 分别调用模型 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱），均 `ok=true`，耗时 22886.2 / 17574.2 / 17946.5 ms，记录 [`openai-grok-4.7-...`](docs/vendor-runs/openai-grok-4.7-20261205T114245Z.json)、[`openai-gpt-5.6-terra-...`](docs/vendor-runs/openai-gpt-5.6-terra-20261205T114303Z.json)、[`openai-glm-5-...`](docs/vendor-runs/openai-glm-5-20261205T114321Z.json)。这 3 条记录的 `vendor` 字段为 `openai`，证明 OpenAI 兼容适配器与该中转入口可用，不等同于 xAI/智谱原生协议验证。六条记录的 `current_rating_a` 均返回 2.4 A，来自推荐工作条件的典型负载电流而非绝对最大值；`ok` 只校验电压，不校验 `evidence` 或电流。这 6 条记录是 legacy schema `1.0`（`extraction` 中没有 `source_section` / `limit_class`），未重跑；当前流水线不会把抽取电流写入 `current_limit_a`，额定电流只取器件属性或 `part_ratings`。`host` 模式已完成真实手册闭环，但按赛事口径不计厂商。
+
+这 6 条旧记录没有 `transport` / `model_vendor` 字段：[`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) 按记录里的 `endpoint` 主机推断传输方式（DeepSeek 为直连，其余 5 条为中转），模型厂商由 [`docs/vendor-runs/annotations.json`](docs/vendor-runs/annotations.json) 的人工标注补充；脚本新写出的记录为 schema `1.2`，直接带 `protocol` / `transport` / `model_vendor`。其余 15 个注册厂商目前只有 mock HTTP 测试，没有真实 API 运行记录。
 
 > **数据外发提示**：`openai` / `deepseek` / `anthropic` / `google` 模式会把 finding 的完整 JSON（含位号、器件型号/料号、引脚网络名、电压/限值/计算依据）发送到对应厂商端点。含保密设计时请改用 `host` 模式（CLI 不访问网络，由宿主在本地处理），或先脱敏再调用。`fixture` / `host` 模式不会访问外部 API。
 
@@ -661,7 +696,8 @@ Windows 版嘉立创 EDA 专业版（已核对 3.2.175）不带命令行，不�
 | 真实、连续的 Commit / PR 记录 | `git log`；提交时保留开发过程，不做一次性导入 |
 | 至少 3 个可运行测试案例、安装步骤、命令、预期结果 | `cases/normal`、`cases/marginal`、`cases/violation`，命令与预期见上文；另有 `examples/offline` 离线案例 |
 | 真实输入、操作过程、可核验输出、异常处理、功能与限制 | `demo/SCRIPT.md` 分镜、[`demo/README.md`](demo/README.md) 录制说明、本文件「已知限制」 |
-| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`docs/vendor-runs/`（6 条 `ok=true` 记录：厂商模式 DeepSeek 直连、Anthropic `claude-sonnet-4.5`、Gemini `gemini-3.1-pro`；另 3 条经 `eazydata.org` OpenAI 兼容入口，`vendor` 为 `openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`） |
+| 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`scripts/verify_matrix.py`、`docs/vendor-runs/`（6 条 `ok=true` 记录：DeepSeek 直连；Anthropic `claude-sonnet-4.5`、Gemini `gemini-3.1-pro` 与 3 条经 `eazydata.org` OpenAI 兼容入口的 `grok-4.7` / `gpt-5.6-terra` / `glm-5` 为中转；汇总见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md)） |
+| Agent 接入（Skill / Workflow / MCP） | [`SKILL.md`](SKILL.md)、[`docs/MCP.md`](docs/MCP.md)、`margin_sentinel/mcp_server.py`、`margin-sentinel vendors` |
 | 统一话题 | 本 README 顶部与视频文案模板 |
 
 完整提交清单和逐项状态见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md) 与 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。赛事页面：<https://oshwhub.com/activities/ai-hardware-tool-ecosystem>。
@@ -682,9 +718,9 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-CI 实测（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）：**321 passed, 4 deselected**（含离线模式、料号缓存、电源轨推断、串联拓扑电流估算与厂商 mock 回归测试；3 个自建工程的端到端审查需 `lceda-pro` 与 Xvfb，未计入 CI 数字）。在缺少 `lceda-pro` 或 Xvfb 的环境中是 **321 passed, 4 skipped**；端到端测试会自动 skip，不会伪造通过。CI 只跑非 e2e 测试（见 `.github/workflows/ci.yml`）。
+本地实测（Windows 11 x64，Python 3.12.10，未安装 `lceda-pro`）：`python -m pytest -m "not e2e"` 为 **388 passed, 4 deselected**（v0.5.0 为 321），`python scripts/run_tests.py` 为 **388 passed, 4 skipped**；`python scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。新增测试覆盖厂商注册表（19 个适配器、4 种协议、Cohere v2 解析、免密钥本地模式、`verify_vendor` 的 transport / model_vendor、`verify_matrix` 的汇总与 dry-run）与 MCP 服务器（握手、协议版本协商、协议错误、四个工具、stdio 端到端）。CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套非 e2e 测试与离线示例；本次提交推送后的 CI 结果以 GitHub Actions 为准，这里不预先宣称 CI 数字。
 
-Windows 11 x64（Python 3.12.10，未安装 `lceda-pro`）实测：`py -3.12 scripts/run_tests.py` 为 **321 passed, 4 skipped**；`py -3.12 scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例。
+其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。3 个自建工程的端到端审查需要 `lceda-pro` 与 Xvfb，未计入上述数字；没有 EDA 环境时端到端测试自动 skip，不会伪造通过。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例（见 `.github/workflows/ci.yml`）。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -700,16 +736,17 @@ margin-sentinel/
 │   ├── eda-pager.json           # 真实工程 rail 映射（含 $1Nx）
 │   └── strict-derating.json     # 示例：按电容种类设置更严格的耐压阈值
 ├── margin_sentinel/
-│   ├── cli.py                   # margin-sentinel scan / doctor
+│   ├── cli.py                   # margin-sentinel scan / doctor / vendors
 │   ├── config.py                # 配置加载与校验
-│   ├── eda.py                   # lceda-pro CLI 封装、工程复制
+│   ├── eda.py                   # lceda-pro / easyeda-pro CLI 封装、工程复制
 │   ├── js/export.js             # 编辑器内导出脚本（网表 + BOM）
 │   ├── netlist.py               # .enet / UTF-16 BOM 解析
 │   ├── normalize.py             # 属性别名、单位解析
 │   ├── part_cache.py            # 离线料号额定值缓存加载与校验
 │   ├── rules.py                 # 耐压 / 功率 / 电流规则
 │   ├── topology.py              # 唯一串联回路的电流估算（LED / 分压）
-│   ├── llm.py                   # 厂商适配器（none/fixture/host/openai/deepseek/anthropic/google）
+│   ├── llm.py                   # 厂商注册表与适配器（4 种协议、19 个厂商）
+│   ├── mcp_server.py            # MCP stdio 服务器（4 个工具，零依赖）
 │   ├── pipeline.py              # 端到端与离线流水线
 │   └── report.py                # JSON + Markdown 报告
 ├── cases/
@@ -725,17 +762,21 @@ margin-sentinel/
 │   ├── REAL_CASE.md             # 真实工程来源、规模、结论与修复记录
 │   ├── FALSE_POSITIVE.md        # 误报率统计口径、标注步骤与新增工程流程
 │   ├── HOST_RUN.md              # 宿主 LLM 模式真实运行存档
-│   ├── VENDOR_RUN.md            # 厂商验证命令与记录格式
+│   ├── VENDOR_RUN.md            # 厂商验证命令、注册表与记录格式
+│   ├── MCP.md                   # MCP 服务器：启动、宿主配置、工具与错误语义
 │   ├── SUBMISSION.md            # 赛事提交清单
 │   ├── EVENT_COMPLIANCE.md      # 赛事要求逐项对照
-│   └── ACCEPTANCE.md            # 验收对照
+│   ├── ACCEPTANCE.md            # 验收对照
+│   └── vendor-runs/             # 真实厂商运行记录、annotations.json 与自动生成的 SUMMARY.md
 ├── reports/                     # 三个案例的参考输出
 ├── scripts/
 │   ├── build_case.js            # 通过编辑器 API 创建案例
 │   ├── build_cases.py           # 批量创建三个工程
 │   ├── import_project.js        # .epro2/.eprj2 官方导入为 .eprj3
 │   ├── fetch_real_case.sh       # 下载并转换真实公开工程
-│   ├── verify_vendor.py         # 厂商 API 一键验证与记录
+│   ├── verify_vendor.py         # 单个厂商 API 验证与记录
+│   ├── verify_matrix.py         # 按矩阵批量验证并生成 docs/vendor-runs/SUMMARY.md
+│   ├── vendor_matrix.json       # 验证矩阵（厂商、模型、端点、环境变量名；不含密钥）
 │   ├── diff_reports.py          # 报告对比（新增/恶化门禁）
 │   ├── infer_rails.py           # 从 .enet 推断电源轨电压草稿（只读）
 │   ├── run_cases.sh             # 重新生成参考报告（需要 lceda-pro，仅 Linux）
@@ -743,7 +784,7 @@ margin-sentinel/
 │   ├── run_tests.py             # 一键测试（Linux 自动确保 Xvfb；Windows 跳过 e2e）
 │   ├── false_positive_report.py # 生成标注表并按工程师标注统计误报率（跨平台）
 │   └── add_real_case.py         # 一条命令完成真实工程的扫描、导出、脱敏归档与标注表（需 lceda-pro）
-└── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock
+└── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock + MCP 协议
 ```
 
 ## 已知限制
@@ -764,9 +805,10 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 321 passed + 4 skipped；CI（`ubuntu-latest` / `windows-latest`）为 321 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 388 passed + 4 skipped；只跑非 e2e 时为 388 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。CI 的数字以 GitHub Actions 为准。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
-19. **真实厂商记录为 6 条，按接入方式分两类。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（`ok=true`，1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（均 `ok=true`，6618.0 / 18901.1 ms）。OpenAI 兼容入口 3 条：`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（均 `ok=true`，22886.2 / 17574.2 / 17946.5 ms），记录的 `vendor` 字段为 `openai`，只验证 OpenAI 兼容适配器与该中转入口，不代表上述厂商原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；当前脚本新记录为 `1.1`，但抽取电流仍不参与判定，`ok` 只看电压。`host` 模式不算厂商 API 验证。
+19. **真实厂商记录只有 6 条，适配器有 19 个。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
+20. **演示视频的整片解码核验待补。** v0.6.0 视频已在渲染机重录（`demo/render_demo.py`，八段，含 MCP 场景），并用 Python 解析 MP4 原子核验了结构：`moov` 在 `mdat` 之前、1280×720、`avc1`、单视频轨、容器时长 185.36 s（4609 帧 / 184.4 s）、3,997,635 字节。渲染机没有 `ffmpeg`，因此**没有做整片解码检查**；上传前请在有 ffmpeg 的机器上执行 `ffmpeg -v error -i demo/margin-sentinel-demo.mp4 -f null -` 确认无输出。
 
 ## License
 

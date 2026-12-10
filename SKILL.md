@@ -234,7 +234,7 @@ The repository's datasheet fixture starts with `SYNTHETIC FIXTURE — NOT A MANU
 
 ## Vendor API modes
 
-`openai`, `deepseek`, `anthropic` and `google` call the vendor API directly. Keys are read from environment variables and never written to reports, commands or repository files. Known key echo formats are scrubbed (`key=`/`key:`, JSON `key`/`token` fields, `Authorization`, `x-api-key`, `sk-`, `AIza`) before entering an error message; a model reply that is not a JSON object is recorded under `llm.errors` and skipped instead of aborting the whole scan. This covers known paths, not arbitrary secret formats from custom gateways — review raw provider errors before publishing:
+`openai`, `deepseek`, `anthropic`, `google` and 15 more vendors call the vendor API directly; `margin-sentinel vendors` prints the full registry as JSON. Keys are read from environment variables and never written to reports, commands or repository files. Known key echo formats are scrubbed (`key=`/`key:`, JSON `key`/`token` fields, `Authorization`, `x-api-key`, `sk-`, `AIza`) before entering an error message; a model reply that is not a JSON object is recorded under `llm.errors` and skipped instead of aborting the whole scan. This covers known paths, not arbitrary secret formats from custom gateways — review raw provider errors before publishing:
 
 | `--llm` | API | Default model | Key env |
 | --- | --- | --- | --- |
@@ -242,6 +242,11 @@ The repository's datasheet fixture starts with `SYNTHETIC FIXTURE — NOT A MANU
 | `deepseek` | DeepSeek (OpenAI-compatible) | `deepseek-chat` | `DEEPSEEK_API_KEY` |
 | `anthropic` | Messages API | `claude-sonnet-4-5` | `ANTHROPIC_API_KEY` |
 | `google` | Gemini `generateContent` | `gemini-2.5-flash` | `GEMINI_API_KEY` |
+| `xai` / `qwen` / `moonshot` / `zhipu` / `minimax` / `baichuan` / `stepfun` / `hunyuan` / `spark` / `mistral` / `groq` / `together` / `siliconflow` | OpenAI-compatible vendor endpoints | see `margin-sentinel vendors` | vendor-specific |
+| `cohere` | Cohere v2 chat | `command-a-03-2025` | `COHERE_API_KEY` |
+| `ollama` | Local runtime (OpenAI-compatible, no key) | `qwen2.5:7b` | none |
+
+An adapter existing in the registry does **not** mean the vendor was verified: only records under `docs/vendor-runs/` count as real runs, and [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) separates direct calls from relays.
 
 ```bash
 export ANTHROPIC_API_KEY='...'
@@ -253,7 +258,18 @@ margin-sentinel scan --project MyBoard.eprj3 \
 
 Use `--llm-model` to pin the exact model name/version, `--llm-base-url` for a gateway or proxy, and `--llm-api-key-env` to read the key from a different variable. Configure defaults under `llm.model` / `llm.base_url` / `llm.api_key_env` / `llm.max_tokens`, or vendor-prefixed keys such as `anthropic_model`. Never print the key or put it in a command line or repository file.
 
-For a reproducible vendor check, run `scripts/verify_vendor.py` against the real IP5306 excerpt; it writes a record under `docs/vendor-runs/` with vendor, exact model, endpoint, command, datasheet hash, latency, evidence and pass/fail. See `docs/VENDOR_RUN.md`. Do not present a mock/fixture/host run as a real vendor API run.
+For a reproducible vendor check, run `scripts/verify_vendor.py` against the real IP5306 excerpt (or `scripts/verify_matrix.py` for many vendors at once); it writes a record under `docs/vendor-runs/` with vendor, exact model, endpoint, protocol, transport, datasheet hash, latency, evidence and pass/fail. See `docs/VENDOR_RUN.md`. Do not present a mock/fixture/host run as a real vendor API run.
+
+## MCP server
+
+Hosts that speak MCP can call the review directly instead of shelling out:
+
+```bash
+python -m margin_sentinel.mcp_server --list-tools   # tool definitions as JSON
+python -m margin_sentinel.mcp_server                # stdio server (installed: margin-sentinel-mcp)
+```
+
+Tools: `margin_sentinel_scan_netlist`, `margin_sentinel_scan_project`, `margin_sentinel_doctor`, `margin_sentinel_list_vendors`. The scan tools accept the same options as the CLI (`config`, `out_dir`, `report_name`, `llm`, `llm_model`, `rails`, `redact`, `no_topology`, `include_findings`, `include_markdown`) and return the same verdict, summary and findings. Tool failures come back as `isError` results with a readable `error`, so retry with corrected arguments; only malformed calls are JSON-RPC errors. `margin_sentinel_doctor` returns `ok: false` (not an error) when the editor CLI is missing. Host configuration and error semantics: [`docs/MCP.md`](docs/MCP.md).
 
 ## Error handling
 
@@ -269,7 +285,7 @@ For a reproducible vendor check, run `scripts/verify_vendor.py` against the real
 | `no netlist could be exported` | all pages skipped | inspect `warnings`, verify the project in the editor |
 | `exactly one of --project or --netlist is required` | both or neither passed | pass one input mode; `--bom` only works with `--netlist` |
 | `config not found` / `invalid JSON` / `must be ...` | bad or missing rule config | fix the path/JSON; all thresholds and rails must be finite positive numbers |
-| `MARGIN_LLM_API_KEY` / `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` not set | vendor mode without key | export the matching key, or switch to `none`/`fixture`/`host`; do not block the rule report |
+| `MARGIN_LLM_API_KEY` / `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` (or any vendor key from `margin-sentinel vendors`) not set | vendor mode without key | export the matching key, or switch to `none`/`fixture`/`host`; do not block the rule report |
 | LLM HTTP error / invalid JSON | endpoint or model failure | keep rule-template suggestions, report the failure as a warning |
 | PDF text extraction failed | no `pdftotext`, or scanned PDF | install `poppler-utils` or supply text; no OCR is performed |
 
@@ -280,7 +296,7 @@ If the environment cannot run `lceda-pro`, report the blocker. Do not produce a 
 Always return:
 
 - the project path (or netlist path) you reviewed;
-- the command and mode used (`none` / `fixture` / `host` / `openai` / `deepseek` / `anthropic` / `google`) and, for vendor modes, the exact model;
+- the command and mode used (`none` / `fixture` / `host` / a vendor mode from `margin-sentinel vendors`) and, for vendor modes, the exact model;
 - JSON and Markdown paths;
 - summary counts and verdict;
 - violations/criticals with evidence and `basis`;

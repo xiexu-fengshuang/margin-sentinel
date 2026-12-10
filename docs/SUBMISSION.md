@@ -1,6 +1,6 @@
 # 提交清单（SUBMISSION）
 
-> 截至 2026-12-05。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
+> 截至 2026-12-10。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
 
 赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。报名与作品提交：2026-12-03 至 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
 
@@ -21,11 +21,13 @@
 | 电源轨电压草稿推断 | 完成 | `scripts/infer_rails.py` 从 `.enet` 网络名/输出属性/电源符号生成带证据和置信度的草稿；冲突不取值、引脚不明确不猜；只读，需人工确认后写入配置；`tests/test_infer_rails.py` |
 | 串联拓扑电流估算 | 完成 | `margin_sentinel/topology.py`：唯一 LED + 限流电阻串联、两端电压已知的电阻分压才估算；来源记 `topology:led_series` / `topology:divider`，带 `estimated` 与 `assumptions`；配置 `current_estimates` 优先；多路径/开路/电压缺失不猜；`tests/test_topology.py` |
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
-| 真实厂商运行记录 | 完成 | 6 条 `ok=true`（2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）；见 `docs/vendor-runs/` |
+| 真实厂商运行记录 | 完成 | 6 条 `ok=true`（2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）；见 `docs/vendor-runs/` 与自动生成的 `docs/vendor-runs/SUMMARY.md` |
+| 厂商注册表与批量验证 | 完成（适配器）/ 待补跑（真实运行） | `margin_sentinel/llm.py` 注册表（19 个适配器、4 种协议）、`margin-sentinel vendors`、`scripts/verify_matrix.py`、`scripts/vendor_matrix.json`、`docs/vendor-runs/annotations.json`；15 家模型厂商中仅 DeepSeek / Anthropic / Google 有真实运行记录，其余需密钥后补跑 |
+| MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，4 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`（18 项） |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | CI `321 passed, 4 deselected`；无 EDA 环境 `321 passed, 4 skipped` |
+| 单元 + 端到端 + 离线测试 | 完成 | 本地实测 `388 passed, 4 deselected`（非 e2e）/ `388 passed, 4 skipped`（无 EDA 环境全量）；CI 数字以 GitHub Actions 为准 |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；最近一次已确认运行 `47788866120` success，含离线示例步骤；本次提交由同一工作流复跑 |
-| 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.5.0` |
+| 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.6.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
 | 分镜 / 旁白 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
 | 报告脱敏 | 完成 | 三份真实报告使用 `--redact`；不包含上游 64 器件 / 50 网络明细 |
@@ -36,6 +38,7 @@
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
 | 真实厂商 API 运行 | 已完成（6 条） | 2026-12-05 对 IP5306 手册摘录均 `ok=true`、`voltage_max_v=6.0`。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5`（6618.0 ms）与 Google Gemini `gemini-3.1-pro`（18901.1 ms）经 `eazydata.org` 中转。OpenAI 兼容入口 3 条：`grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）经 `eazydata.org/v1`，`vendor=openai`，耗时 22886.2 / 17574.2 / 17946.5 ms。记录见 `docs/vendor-runs/` |
+| 其余厂商的真实 API 记录 | 待办（提高兼容性加分最直接的一项） | 19 个适配器中还有 15 家没有真实运行记录；提供对应密钥后运行 `python3 scripts/verify_matrix.py`（先 `--dry-run` 看缺哪些密钥），补跑后提交新记录并刷新 `docs/vendor-runs/SUMMARY.md`、README 与 `docs/EVENT_COMPLIANCE.md`。中转调用别家模型时用 `--model-vendor` 标注模型厂商 |
 | 视频上传到指定平台 | 待办 | 视频文件已在 `demo/`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
@@ -58,6 +61,7 @@
 - “自动完成硬件设计签核”“保证设计安全”“零漏报”；
 - “已支持所有 EDA / 所有器件”；
 - “四家厂商均已实测通过”“全部为厂商直连”“xAI / 智谱等厂商原生协议已实测通过”（6 条记录中 5 条经 `eazydata.org` 中转，3 条 OpenAI 兼容记录的 `vendor` 为 `openai`）；
+- “19 家厂商均已实测通过”——目前只有 6 条真实运行记录，其余适配器仅通过本地 mock HTTP 测试；
 
 ## 4. 演示视频发布文案
 
@@ -93,13 +97,15 @@
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
-python3 -m pytest -m "not e2e"    # 期望 321 passed, 4 deselected
+python3 -m pytest -m "not e2e"    # 期望 388 passed, 4 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \
   --bom examples/offline/demo_bom.csv \
   --out reports --report-name offline-demo   # 期望 fail, total=8
-margin-sentinel --version         # 0.5.0
+margin-sentinel --version         # 0.6.0
+python3 -m margin_sentinel.mcp_server --list-tools   # 4 个工具
+python3 scripts/verify_matrix.py --summarize-only    # 刷新 docs/vendor-runs/SUMMARY.md
 ffprobe -v error -show_entries format=duration,size \
   -of default=noprint_wrappers=1 demo/margin-sentinel-demo.mp4
 ```
