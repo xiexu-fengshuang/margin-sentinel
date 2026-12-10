@@ -22,9 +22,9 @@
 
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
-| 2.1 | 演示视频须在评审期间可正常查看 | 需用户本人完成 | 本地 `demo/margin-sentinel-demo.mp4` 已核验：MP4/avc1、1280×720、25 fps、153.64 s、2,326,808 字节，`moov` 在 `mdat` 之前且整片可解码（`ffmpeg -v error -i … -f null -` 无输出）；上传平台、账号与可见性由提交方设置 |
+| 2.1 | 演示视频须在评审期间可正常查看 | 需用户本人完成 | 本地 `demo/margin-sentinel-demo.mp4` 已核验：MP4/avc1、1280×720、25 fps、173.8 s、3,861,029 字节，`moov` 在 `mdat` 之前且整片可解码（`ffmpeg -v error -i … -f null -` 无输出）；结尾卡已烧入参赛话题；上传平台、账号与可见性由提交方设置 |
 | 2.2 | 说明目标用户、使用场景及需要解决的问题 | 已满足（仓库材料），视频上传文案需用户粘贴 | `demo/SCRIPT.md`「目标用户、场景与问题」；`README.md` 首段；`docs/SUBMISSION.md` 第 4 节简介模板 |
-| 2.3 | 展示真实输入、操作过程和可核验结果，并演示条件变化或异常时如何处理 | 已满足 | 视频真实执行 `doctor`、`scripts/run_cases.sh`、真实工程 `scan --redact`、host 模式；`violation` 案例的 `$1N5` 未映射进入 `unknown` 而非通过；缺额定值、非 JSON 降级、缺 Key 降级由测试与 `SKILL.md` 覆盖；详见 `demo/SCRIPT.md`「异常与条件变化」 |
+| 2.3 | 展示真实输入、操作过程和可核验结果，并演示条件变化或异常时如何处理 | 已满足 | 视频七段全部真实执行并捕获输出：`--version` 与 `doctor`（无 EDA 时返回结构化错误 `ok: false`，属异常路径）、`run_tests.py`（321 passed）、离线 `scan`（2 违规 / 1 临界 / 3 通过 / 2 待确认）、**条件变化**（`--rail VIN_40V=52` 使 C1 由 80% 临界变为 104% 违规，`diff_reports --fail-on-new` 退出码 1）、`infer_rails` 电源轨草稿、已归档真实工程报告与误报率 provenance（无独立复核署名时不输出百分比）。真实工程的现场 `scan --redact` 与 host 模式不在本视频内，由 `docs/REAL_CASE.md`、`docs/HOST_RUN.md` 与测试覆盖；详见 `demo/SCRIPT.md` |
 | 2.4 | 对照立项目标说明已实现功能、现有限制及复现方法 | 已满足 | `README.md` 功能说明与 19 条限制；`docs/ACCEPTANCE.md`；`demo/SCRIPT.md`「完成情况、限制与复现」；`docs/REAL_CASE.md` |
 | 2.5 | 视频标题/简介完整保留统一话题 | 需用户本人完成 | 上传时复制 `docs/SUBMISSION.md` 第 4 节或 `demo/README.md` 模板，标题/简介至少一处含精确原文 `#嘉立创EDA AI生态热身赛` |
 

@@ -47,6 +47,9 @@ MARGIN = 14
 
 PY = "py -3.12" if os.name == "nt" else "python3"
 REPO_URL = "github.com/xiexu-fengshuang/margin-sentinel"
+# The contest requires this exact string in the video's title or description;
+# it is burned into the closing card as well so the recording carries it too.
+CONTEST_TAG = "#嘉立创EDA AI生态热身赛"
 
 MONO_FILES = [r"C:\Windows\Fonts\consola.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"]
 MONO_BOLD_FILES = [r"C:\Windows\Fonts\consolab.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"]
@@ -189,18 +192,33 @@ class Playback:
     def text(self, text: str, color=FG, bold: bool = False, gap: float = 0.0) -> None:
         self.queue.append(Action("text", {"text": text, "color": color, "bold": bold, "gap": gap}))
 
-    def command(self, command: str, hold: float = 1.5, lines: int | None = None) -> None:
-        """Run ``command`` for real, then replay exactly what was run and printed."""
+    def command(
+        self, command: str, hold: float = 1.5, lines: int | None = None, expect_exit: int = 0
+    ) -> None:
+        """Run ``command`` for real, then replay exactly what was run and printed.
+
+        ``expect_exit`` names the exit code the step is meant to produce; the
+        two differ for gate checks such as ``diff_reports --fail-on-new``,
+        where a non-zero code is the demonstrated result rather than a fault.
+        """
         code, output = run_cmd(command)
         rows = output.replace("\r\n", "\n").rstrip("\n").split("\n") if output.strip() else []
         if lines is not None:
             rows = rows[:lines] if lines >= 0 else rows[lines:]
         self.queue.append(Action("type", {"text": command}))
         self.queue.append(Action("output", {"lines": rows}))
-        self.queue.append(Action("exit", {"code": code, "hold": hold}))
+        self.queue.append(
+            Action("exit", {"code": code, "hold": hold, "expected": expect_exit})
+        )
 
-    def card(self, kind: str, lines: list[tuple[str, int, tuple[int, int, int]]], seconds: float) -> None:
-        self.queue.append(Action(kind, {"lines": lines}, left=seconds))
+    def card(
+        self,
+        kind: str,
+        lines: list[tuple[str, int, tuple[int, int, int]]],
+        seconds: float,
+        gaps: list[float] | None = None,
+    ) -> None:
+        self.queue.append(Action(kind, {"lines": lines, "gaps": gaps or []}, left=seconds))
 
     def total_seconds(self) -> float:
         """Estimate the length of the script for the progress display."""
@@ -371,13 +389,24 @@ def render_terminal(term: Terminal, subtitle: str, cursor_on: bool) -> Image.Ima
     return img
 
 
-def render_card(lines: list[tuple[str, int, tuple[int, int, int]]]) -> Image.Image:
+def render_card(
+    lines: list[tuple[str, int, tuple[int, int, int]]],
+    gaps: list[float] | None = None,
+) -> Image.Image:
+    """Draw a title or end card centred vertically.
+
+    ``gaps`` optionally adds extra leading before each line, so a small tag
+    line can stand apart from the line above it instead of crowding it.
+    """
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
+    pads = list(gaps or [])
     sizes = [size for _, size, _ in lines]
     heights = [int(size * 1.45) for size in sizes]
-    y = (H - sum(heights)) / 2
-    for (text, size, color), h in zip(lines, heights):
+    extra = [pads[i] if i < len(pads) else 0.0 for i in range(len(lines))]
+    y = (H - sum(heights) - sum(extra)) / 2
+    for (text, size, color), h, pad in zip(lines, heights, extra):
+        y += pad
         font = _font(CJK_BOLD_FILES if size >= 30 else CJK_FILES, size)
         draw.text((W / 2, y + h / 2), text, font=font, fill=color, anchor="mm")
         y += h
@@ -388,7 +417,11 @@ def build_script() -> Playback:
     p = Playback()
     # The same string is shown in the video and executed.
     cli = "margin-sentinel" if shutil.which("margin-sentinel") else f"{PY} -m margin_sentinel.cli"
-    offline = "examples/offline/demo.enet examples/offline/demo_bom.csv"
+    # --netlist takes one path; the BOM is a separate flag. Concatenating the
+    # two make the CLI read one long filename and fail with exit code 2.
+    netlist = "examples/offline/demo.enet"
+    bom = "examples/offline/demo_bom.csv"
+    offline = f"--netlist {netlist} --bom {bom}"
     baseline = "demo/out/baseline"
     current = "demo/out/current"
     labels = "real-cases/eda-pager/labels/eda-pager.csv"
@@ -426,18 +459,20 @@ def build_script() -> Playback:
     p.command(f"{cli} --version", 2.0)
     p.text("本机的嘉立创 EDA 专业版不带命令行，doctor 给出结构化错误，不会崩溃。", DIM)
     p.text("Linux + lceda-pro 下 doctor 返回 connected=true，见 docs/ACCEPTANCE.md A20。", DIM)
-    p.command(f"{cli} doctor", 5.0)
+    # No lceda-pro on the render machine: doctor is *supposed* to exit 2 here,
+    # and the structured error it prints is the point of this scene.
+    p.command(f"{cli} doctor", 5.0, expect_exit=2)
 
     p.scene("[2/7] 测试", "跨平台一键测试", "321 项测试通过；4 项需要 EDA 的端到端测试自动跳过，不会伪造通过")
     p.command(f"{PY} scripts/run_tests.py", 7.0, lines=-6)
 
     p.scene("[3/7] 离线审查示例", "无需 lceda-pro：.enet 网表 + BOM", "离线模式：2 项违规、1 项临界、3 项通过、2 项待确认；数字直接取自 JSON")
-    p.command(f"{cli} scan --netlist {offline} --out {baseline} --report-name baseline", 1.0, lines=11)
+    p.command(f"{cli} scan {offline} --out {baseline} --report-name baseline", 1.0, lines=11)
     p.command(f"{PY} demo/show_report.py {baseline}/baseline.json --unknown 2", 7.0)
 
     p.scene("[4/7] 报告对比门禁", "电源轨电压调高后重新审查，只报新增或恶化", "把 40 V 电源轨调到 52 V 后重新审查：C1 由临界恶化为违规，门禁退出码 1")
     p.command(
-        f"{cli} scan --netlist {offline} --out {current} --report-name current --rail VIN_40V=52",
+        f"{cli} scan {offline} --out {current} --report-name current --rail VIN_40V=52",
         0.8,
         lines=4,
     )
@@ -446,10 +481,22 @@ def build_script() -> Playback:
         f"{PY} scripts/diff_reports.py {baseline}/baseline.json {current}/current.json --fail-on-new",
         5.0,
         lines=4,
+        expect_exit=1,
     )
 
     p.scene("[5/7] 电源轨电压草稿推断", "只读脚本：给出候选电源轨，由工程师确认后写入配置", "从网表推断电源轨：VCC_5V、VIN_40V、VIN_48V，置信度 0.9")
-    p.command(f"{PY} scripts/infer_rails.py --netlist examples/offline/demo.enet", 5.0, lines=16)
+    # The full report is ~42 lines and would scroll past. Show that the script
+    # ran, then print the snippet it wrote — that is what lists all three rails.
+    p.command(
+        f"{PY} scripts/infer_rails.py --netlist {netlist} --config-snippet demo/out/rails-snippet.json",
+        0.6,
+        lines=1,
+    )
+    p.command(
+        f'{PY} -c "import pathlib;print(pathlib.Path(\'demo/out/rails-snippet.json\').read_text(encoding=\'utf-8\'))"',
+        8.0,
+        lines=9,
+    )
 
     p.scene(
         "[6/7] 真实公开工程 EDA-Pager",
@@ -477,10 +524,33 @@ def build_script() -> Playback:
         [
             ("用真实数据，做可复核的裕量审查", 38, (255, 255, 255)),
             (f"GitHub: {REPO_URL}", 26, (126, 231, 135)),
+            (CONTEST_TAG, 26, (255, 196, 87)),
         ],
-        10.0,
+        12.0,
+        gaps=[0.0, 0.0, 46.0],
     )
     return p
+
+
+def _check_commands(playback: Playback) -> list[str]:
+    """Fail loudly when a scripted command did not produce its expected exit code.
+
+    ``command()`` already ran each command for real and captured its exit code.
+    A mismatch means the video would show a failure while its subtitle claims a
+    result, which is what happened when ``--bom`` was missing: the scan exited 2
+    and the report the next step needed never existed.
+    """
+    failures: list[str] = []
+    for action in playback.queue:
+        if action.kind != "exit":
+            continue
+        code = action.data.get("code")
+        if code is None:
+            continue  # a plain pause, not a command result
+        expected = action.data.get("expected", 0)
+        if code != expected:
+            failures.append(f"exit {code} (expected {expected})")
+    return failures
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -492,6 +562,13 @@ def main(argv: list[str] | None = None) -> int:
     playback = build_script()
     total = playback.total_seconds()
     print(f"script length: about {total:.0f} s, {len(playback.queue)} actions")
+
+    failures = _check_commands(playback)
+    if failures:
+        print(f"{len(failures)} scripted command(s) failed: {', '.join(failures)}", file=sys.stderr)
+        print("the video would show a failure while its subtitle claims a result", file=sys.stderr)
+        return 2
+
     if args.check:
         return 0
 
@@ -506,7 +583,8 @@ def main(argv: list[str] | None = None) -> int:
         [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "slow", "-crf", "18",
+            "-tune", "stillimage", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart",
             # The output name ends in ".part", so the container cannot be
             # inferred from the extension; name it explicitly.
@@ -523,7 +601,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         while playback.step(step):
             if playback.mode in ("title", "end"):
-                img = render_card(playback.queue[0].data["lines"])
+                img = render_card(
+                    playback.queue[0].data["lines"],
+                    playback.queue[0].data.get("gaps"),
+                )
             elif playback.queue:
                 img = render_terminal(playback.term, playback.subtitle, cursor_on=(frames // 12) % 2 == 0)
             else:

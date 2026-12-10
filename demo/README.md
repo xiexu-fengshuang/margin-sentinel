@@ -2,7 +2,7 @@
 
 本目录保存 2–3 分钟的终端演示视频、封面和可复现的渲染脚本。
 
-- 视频：`margin-sentinel-demo.mp4`（1280x720，25 fps，H.264，无配音，153.64 s）
+- 视频：`margin-sentinel-demo.mp4`（1280x720，25 fps，H.264，无配音，173.8 s）
 - 封面：`cover.png`（取自视频第 3 秒）
 - 分镜与旁白文字稿：`SCRIPT.md`
 

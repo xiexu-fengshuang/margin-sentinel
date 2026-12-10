@@ -1,9 +1,9 @@
 # 演示视频分镜、旁白与录制说明
 
 - 文件：`demo/margin-sentinel-demo.mp4`
-- 规格：1280×720，25 fps，H.264，无音轨；`ffmpeg` 实测 153.64 秒（2:34），2,326,808 字节
-- 录制方式：`demo/render_demo.py` —— 命令在渲染机（Windows 11，无 `lceda-pro`）上真实执行并捕获输出，再按录制现场的外观逐帧回放渲染；字幕直接烧入画面
-- 发布话题：标题或简介须完整保留 `#嘉立创EDA AI生态热身赛`；模板见 [`docs/SUBMISSION.md`](../docs/SUBMISSION.md) 第 4 节
+- 规格：1280×720，25 fps，H.264，无音轨；`ffmpeg` 实测 173.8 秒（2:54），3,861,029 字节，码率约 176 kbps
+- 录制方式：`demo/render_demo.py` —— 命令在渲染机（Windows 11，无 `lceda-pro`）上真实执行并捕获输出，再按录制现场的外观逐帧回放渲染；字幕与参赛话题直接烧入画面
+- 发布话题：结尾卡已烧入 `#嘉立创EDA AI生态热身赛`；平台标题/简介仍须原样保留该话题；模板见 [`docs/SUBMISSION.md`](../docs/SUBMISSION.md) 第 4 节
 - 版本说明：本文件对应 v0.5.0 视频，测试数 321（CI `321 passed, 4 deselected`），真实工程为 42 通过 / 1 临界 / 52 待确认，与仓库当前报告一致。
 - 与 v0.2 视频的关系：早期 `Xvfb` + `xterm` 抓屏版本（119 项测试、43 通过 / 51 待确认）已被本视频取代，录制脚本 `demo/record.sh` 与 `demo/make_subtitles.py` 保留为历史路径，`demo/subtitles.srt` 只对应那条旧视频。本视频不含 host 模式演示（该能力由 `docs/HOST_RUN.md` 与测试覆盖）。
 
@@ -38,14 +38,14 @@
 | --- | --- | --- | --- |
 | 0:00–0:10 | 标题卡 | 产品名与一句话定位 | 裕量哨兵 MarginSentinel / 原理图电气安全裕量审查 Agent |
 | 0:10–0:15 | 项目概览 | 目标用户、使用场景、已实现能力、限制 | 目标用户、使用场景，以及工具不替代签核的边界 |
-| 0:15–0:26 | [1/7] 环境自检 | `margin-sentinel --version` 显示 0.5.0；`doctor` 在无 EDA 的机器上返回结构化错误 `ok: false` | 第一步：版本号为 0.5.0；本机没有 EDA 命令行，doctor 返回结构化错误 |
+| 0:15–0:26 | [1/7] 环境自检 | `margin-sentinel --version` 显示 0.5.0；`doctor` 返回结构化错误 `ok: false`、退出码 2（本机无 `lceda-pro`，这是预期行为） | 第一步：版本号为 0.5.0；本机没有 EDA 命令行，doctor 返回结构化错误 |
 | 0:26–0:36 | [2/7] 测试 | `scripts/run_tests.py` 实跑 | 321 项测试通过；4 项需要 EDA 的端到端测试自动跳过，不会伪造通过 |
-| 0:36–0:55 | [3/7] 离线审查 | `scan --netlist … --bom …` 与 `show_report.py`，展示离线示例的四类计数 | 离线模式：2 项违规、1 项临界、3 项通过、2 项待确认；数字直接取自 JSON |
-| 0:55–1:20 | [4/7] 报告对比门禁 | 把 `VIN_40V` 从 40 V 调到 52 V 后重扫，`diff_reports.py` 只报恶化项，`--fail-on-new` 退出码 1 | 把 40 V 电源轨调到 52 V 后重新审查：C1 由临界恶化为违规，门禁退出码 1 |
-| 1:20–1:31 | [5/7] 电源轨推断 | `scripts/infer_rails.py` 打印候选电源轨与置信度 | 从网表推断电源轨：VCC_5V、VIN_40V、VIN_48V，置信度 0.9 |
-| 1:31–2:05 | [6/7] 真实工程 + 误报率 | 展示已归档的 EDA-Pager 报告（42 通过 / 1 临界 / 52 待确认），再运行误报率统计，输出「未经独立复核，不输出百分比」 | 真实公开工程 EDA-Pager：95 项结论，42 通过、1 临界、52 待确认；IP5306 5 V / 6 V = 83.3% 判临界 |
-| 2:05–2:24 | [7/7] 输出与仓库 | `git ls-files` 列出报告，`git log`、`git remote` | 输出 JSON + Markdown 报告；公开仓库可复现；版本 0.5.0 |
-| 2:24–2:34 | 结尾卡 | 结论语与 GitHub 地址 | 用真实数据，做可复核的裕量审查；GitHub: github.com/xiexu-fengshuang/margin-sentinel |
+| 0:36–0:59 | [3/7] 离线审查 | `scan --netlist … --bom …` 成功，展示四条 severity 计数；`show_report.py` 读同一份 JSON | 离线模式：2 项违规、1 项临界、3 项通过、2 项待确认；数字直接取自 JSON |
+| 0:59–1:29 | [4/7] 报告对比门禁 | 把 `VIN_40V` 从 40 V 调到 52 V 后重扫，`diff_reports.py` 报告 `C1 critical -> violation`；`--fail-on-new` 退出码 1 | 把 40 V 电源轨调到 52 V 后重新审查：C1 由临界恶化为违规，门禁退出码 1 |
+| 1:29–1:50 | [5/7] 电源轨推断 | `infer_rails.py --config-snippet` 写出草稿，再打印该文件：三条 rail 与电压同屏可见 | 从网表推断电源轨：VCC_5V、VIN_40V、VIN_48V，置信度 0.9 |
+| 1:50–2:25 | [6/7] 真实工程 + 误报率 | 展示已归档的 EDA-Pager 报告（42 通过 / 1 临界 / 52 待确认），再运行误报率统计，输出「未经独立复核，不输出百分比」 | 真实公开工程 EDA-Pager：95 项结论，42 通过、1 临界、52 待确认；IP5306 5 V / 6 V = 83.3% 判临界 |
+| 2:25–2:44 | [7/7] 输出与仓库 | `git ls-files` 列出报告，`git log`、`git remote` | 输出 JSON + Markdown 报告；公开仓库可复现；版本 0.5.0 |
+| 2:44–2:54 | 结尾卡 | 结论语、GitHub 地址、参赛话题 | 用真实数据，做可复核的裕量审查；GitHub: github.com/xiexu-fengshuang/margin-sentinel |
 
 ## 实际执行的命令
 
@@ -58,18 +58,21 @@ margin-sentinel doctor
 py -3.12 scripts/run_tests.py
 
 margin-sentinel scan --netlist examples/offline/demo.enet \
-  examples/offline/demo_bom.csv --out demo/out/baseline --report-name baseline
+  --bom examples/offline/demo_bom.csv \
+  --out demo/out/baseline --report-name baseline
 py -3.12 demo/show_report.py demo/out/baseline/baseline.json --unknown 2
 
 margin-sentinel scan --netlist examples/offline/demo.enet \
-  examples/offline/demo_bom.csv --out demo/out/current \
-  --report-name current --rail VIN_40V=52
+  --bom examples/offline/demo_bom.csv \
+  --out demo/out/current --report-name current --rail VIN_40V=52
 py -3.12 scripts/diff_reports.py demo/out/baseline/baseline.json \
   demo/out/current/current.json
 py -3.12 scripts/diff_reports.py demo/out/baseline/baseline.json \
   demo/out/current/current.json --fail-on-new
 
-py -3.12 scripts/infer_rails.py --netlist examples/offline/demo.enet
+py -3.12 scripts/infer_rails.py --netlist examples/offline/demo.enet \
+  --config-snippet demo/out/rails-snippet.json
+py -3.12 -c "import pathlib;print(pathlib.Path('demo/out/rails-snippet.json').read_text(encoding='utf-8'))"
 
 py -3.12 demo/show_report.py real-cases/eda-pager/reports/eda-pager-mapped.json
 py -3.12 scripts/false_positive_report.py summarize \
