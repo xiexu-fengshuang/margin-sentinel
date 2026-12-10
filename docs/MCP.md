@@ -1,0 +1,94 @@
+# MCP 服务器（margin-sentinel-mcp）
+
+`margin_sentinel/mcp_server.py` 是一个零依赖的 MCP stdio 服务器，把裕量哨兵的审查能力直接暴露给支持 MCP 的 Agent 宿主（Qoder、Claude Code、Codex 等）。它与 [`SKILL.md`](../SKILL.md) 是两种互补的接入方式：
+
+| 接入方式 | 适用场景 | 宿主需要做什么 |
+| --- | --- | --- |
+| Agent Skill | 宿主支持 `SKILL.md`，由模型自己拼 CLI 命令 | 读 `SKILL.md`，按其中的命令调用 `margin-sentinel` |
+| MCP 服务器 | 宿主支持 MCP 工具调用 | 在 MCP 配置里登记命令，之后按工具名调用 |
+
+两者共用同一套规则引擎与报告格式，结论完全一致；MCP 只是省掉「拼命令 + 解析 stdout」这一步。
+
+## 启动
+
+```bash
+python -m margin_sentinel.mcp_server --list-tools   # 打印工具定义（JSON）后退出
+python -m margin_sentinel.mcp_server                # 作为 stdio 服务器运行，直到 stdin 关闭
+# 安装后也可直接用控制台脚本
+margin-sentinel-mcp
+```
+
+服务器只用标准库，传输为换行分隔的 JSON-RPC 2.0（MCP stdio transport），支持协议版本 `2025-06-18` / `2025-03-26` / `2024-11-05`；客户端请求其他版本时回落到 `2025-06-18`。除协议消息外不向 stdout 写任何内容（工具执行期间 stdout 被重定向到 stderr）。
+
+## 宿主配置
+
+各宿主的配置位置不同，按其文档填写 `command` / `args` 即可；下面是通用形状（把路径换成你自己的仓库或虚拟环境）：
+
+```json
+{
+  "mcpServers": {
+    "margin-sentinel": {
+      "command": "python",
+      "args": ["-m", "margin_sentinel.mcp_server"],
+      "cwd": "/absolute/path/to/margin-sentinel"
+    }
+  }
+}
+```
+
+Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.12", "-m", "margin_sentinel.mcp_server"]`。
+
+## 工具
+
+| 工具 | 作用 | 必需参数 |
+| --- | --- | --- |
+| `margin_sentinel_scan_netlist` | 审查导出的 `.enet` 网表（可选 BOM），离线可用 | `netlist` |
+| `margin_sentinel_scan_project` | 通过 `lceda-pro` headless 审查 `.eprj3` 文件夹工程 | `project` |
+| `margin_sentinel_doctor` | 检查编辑器命令行是否可用，返回结构化结果 | 无 |
+| `margin_sentinel_list_vendors` | 列出已实现适配器的厂商、协议、默认模型与密钥环境变量 | 无 |
+
+两个 scan 工具共用的可选参数：`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
+
+返回值是 `content[0].text` 里的一段 JSON：
+
+```json
+{
+  "ok": true,
+  "verdict": "fail",
+  "summary": {"total": 8, "by_severity": {"violation": 2, "critical": 1, "unknown": 2, "pass": 3}},
+  "json": "/abs/path/reports/offline-demo.json",
+  "markdown_path": "/abs/path/reports/offline-demo.md",
+  "llm": {"mode": "none", "vendor": "none", "protocol": "none"},
+  "warnings": [],
+  "diagnostics": {},
+  "findings": []
+}
+```
+
+## 错误语义
+
+- 工具执行失败（网表不存在、配置非法、编辑器缺失、参数类型不对、出现未知参数）→ 返回 `isError: true`，`content[0].text` 里是 `{"ok": false, "tool": ..., "error": ...}`。模型可以读到原因后改参数重试。
+- 结构性错误（未知工具名、`arguments` 不是对象、未知方法、非法 JSON）→ JSON-RPC 错误（`-32602` / `-32601` / `-32700`），服务器继续运行。
+- `margin_sentinel_doctor` 在没有编辑器时**不是**错误：它返回 `ok: false` 与 `binary`、`error` 字段，供模型决定改走离线网表。
+
+## 结论口径（与 CLI 相同）
+
+- `unknown`（待人工确认）不是通过；`incomplete` 表示数据不全，不代表设计安全。
+- 报告是规则计算结果，不替代器件手册、热设计、EMC、安规与工程签核。
+- `llm` 为厂商模式时，finding 的完整 JSON 会发往对应厂商端点；含保密设计时请用默认的 `none`、`host` 模式，或先 `--redact`。
+- 服务器与宿主同权限运行，只读写你传入的路径；不联网（除非显式选择厂商 LLM 模式）。
+
+## 自检
+
+```bash
+# 端到端：握手 + tools/list + 一次离线审查
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"margin_sentinel_scan_netlist","arguments":{"netlist":"examples/offline/demo.enet","bom":"examples/offline/demo_bom.csv","out_dir":"reports-mcp","report_name":"mcp-offline","include_findings":false}}}' \
+  | python -m margin_sentinel.mcp_server
+
+python -m pytest tests/test_mcp_server.py -q   # 18 项：握手、协议错误、四个工具、stdio 端到端
+```
+
+服务器输出为 UTF-8；在仍使用 GBK 代码页的 Windows 传统控制台里可能看到乱码，可先执行 `chcp 65001`，或改用 `python -X utf8 -m margin_sentinel.mcp_server`。把输出接到其他程序时，请让对方也按 UTF-8 读取（GBK 解码会把 UTF-8 中文解码出多余的 `\`）。
