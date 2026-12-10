@@ -49,7 +49,17 @@ def test_cli_doctor_reports_missing_editor_as_structured_error(monkeypatch, caps
     assert code == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
+    assert payload["binary"] == "lceda-pro"
     assert "lceda-pro not found" in payload["error"]
+
+
+def test_cli_doctor_reports_the_binary_it_tried(monkeypatch, capsys):
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    code = main(["doctor", "--eda-binary", "easyeda-pro"])
+    assert code == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["binary"] == "easyeda-pro"
+    assert "easyeda-pro not found" in payload["error"]
 
 
 def test_cli_print_markdown_survives_non_utf8_stdout(tmp_path, monkeypatch):

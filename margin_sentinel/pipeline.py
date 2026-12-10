@@ -154,6 +154,8 @@ def _extract_datasheet_ratings(
     llm_meta: dict[str, Any] = {
         "mode": adapter.mode,
         "vendor": adapter.vendor,
+        "vendor_label": adapter.vendor_label,
+        "protocol": adapter.protocol,
         "model": adapter.model,
         "endpoint": adapter.endpoint,
         "extractions": [],
@@ -296,6 +298,7 @@ def scan_project(
     llm_requests_out: Path | None = None,
     eda_user: str | None = "user",
     display: str = ":1",
+    eda_binary: str | None = None,
     work_root: Path | None = None,
     keep_work: bool = False,
     report_name: str | None = None,
@@ -316,7 +319,7 @@ def scan_project(
 
     cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
 
-    eda = EdaClient(user=eda_user, display=display)
+    eda = EdaClient(binary=eda_binary, user=eda_user, display=display)
     eda_version = eda.version()
 
     work_project, exports = prepare_workdir(

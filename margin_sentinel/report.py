@@ -213,7 +213,11 @@ def render_markdown(report: dict[str, Any]) -> str:
     llm = report.get("llm") or {}
     llm_line = f"- LLM 模式：{llm.get('mode')}"
     if llm.get("mode") != "none" and (llm.get("vendor") or llm.get("model")):
-        llm_line += f"（{llm.get('vendor') or 'n/a'} / {llm.get('model') or 'n/a'}）"
+        llm_line += f"（{llm.get('vendor') or 'n/a'} / {llm.get('model') or 'n/a'}"
+        protocol = llm.get("protocol")
+        if protocol in ("openai_compat", "anthropic", "google", "cohere"):
+            llm_line += f" / 协议 {protocol}"
+        llm_line += "）"
     lines = [
         f"# 裕量哨兵审查报告：{project['name']}",
         "",

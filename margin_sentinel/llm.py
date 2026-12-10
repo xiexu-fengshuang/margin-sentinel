@@ -6,13 +6,15 @@ none       No model call. Only rule-template suggestions are produced.
 fixture    Offline fixtures (clearly labelled as fixtures, not model output).
 host       The CLI never calls a model; the host agent (Qoder / Claude Code /
            Codex ...) writes responses to a JSON file which is then applied.
-openai     Any OpenAI-compatible /chat/completions endpoint.
-deepseek   DeepSeek's OpenAI-compatible endpoint (same request shape).
-anthropic  Anthropic Messages API (/v1/messages).
-google     Google Gemini generateContent API.
+<vendor>   Any entry of :data:`VENDOR_REGISTRY`, e.g. ``openai``, ``deepseek``,
+           ``anthropic``, ``google``, ``qwen``, ``cohere``, ``ollama``.
+
+Four wire protocols are implemented: OpenAI-compatible chat completions,
+Anthropic Messages, Google ``generateContent`` and Cohere v2 chat. Adding a
+vendor that speaks an existing protocol is a registry entry, not new code.
 
 No mode pretends that fixture data came from a real model. Every API mode
-records the vendor and model in the report so a run can be reproduced.
+records the vendor, protocol and model in the report so a run can be reproduced.
 """
 
 from __future__ import annotations
@@ -56,28 +58,236 @@ and do not invent new measurements. Return plain text only.
 Finding JSON: {finding}
 """
 
-VENDOR_DEFAULTS: dict[str, dict[str, str]] = {
-    "openai": {
-        "base_url": "https://api.openai.com/v1",
-        "model": "gpt-4o-mini",
-        "api_key_env": "MARGIN_LLM_API_KEY",
-    },
-    "deepseek": {
-        "base_url": "https://api.deepseek.com/v1",
-        "model": "deepseek-chat",
-        "api_key_env": "DEEPSEEK_API_KEY",
-    },
-    "anthropic": {
-        "base_url": "https://api.anthropic.com/v1",
-        "model": "claude-sonnet-4-5",
-        "api_key_env": "ANTHROPIC_API_KEY",
-    },
-    "google": {
-        "base_url": "https://generativelanguage.googleapis.com/v1beta",
-        "model": "gemini-2.5-flash",
-        "api_key_env": "GEMINI_API_KEY",
-    },
+PROTOCOL_OPENAI_COMPAT = "openai_compat"
+PROTOCOL_ANTHROPIC = "anthropic"
+PROTOCOL_GOOGLE = "google"
+PROTOCOL_COHERE = "cohere"
+PROTOCOLS = (PROTOCOL_OPENAI_COMPAT, PROTOCOL_ANTHROPIC, PROTOCOL_GOOGLE, PROTOCOL_COHERE)
+
+
+@dataclass(frozen=True)
+class VendorSpec:
+    """One adapter target: a vendor endpoint plus the protocol it speaks.
+
+    ``kind`` separates model vendors from inference providers that only host
+    open-weight models, and from local runtimes, so a compatibility claim can
+    say what was actually verified instead of counting endpoints.
+    """
+
+    name: str
+    label: str
+    protocol: str
+    base_url: str
+    model: str
+    api_key_env: str
+    kind: str = "model_vendor"
+    requires_key: bool = True
+    notes: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "label": self.label,
+            "protocol": self.protocol,
+            "base_url": self.base_url,
+            "default_model": self.model,
+            "api_key_env": self.api_key_env,
+            "kind": self.kind,
+            "requires_key": self.requires_key,
+            "notes": self.notes,
+        }
+
+
+VENDOR_REGISTRY: dict[str, VendorSpec] = {
+    spec.name: spec
+    for spec in (
+        VendorSpec(
+            "openai",
+            "OpenAI",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.openai.com/v1",
+            "gpt-4o-mini",
+            "MARGIN_LLM_API_KEY",
+            notes="也适用于任何 OpenAI 兼容网关；用 --llm-base-url 指向自建端点",
+        ),
+        VendorSpec(
+            "deepseek",
+            "DeepSeek 深度求索",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.deepseek.com/v1",
+            "deepseek-chat",
+            "DEEPSEEK_API_KEY",
+        ),
+        VendorSpec(
+            "anthropic",
+            "Anthropic Claude",
+            PROTOCOL_ANTHROPIC,
+            "https://api.anthropic.com/v1",
+            "claude-sonnet-4-5",
+            "ANTHROPIC_API_KEY",
+            notes="x-api-key + anthropic-version: 2023-06-01",
+        ),
+        VendorSpec(
+            "google",
+            "Google Gemini",
+            PROTOCOL_GOOGLE,
+            "https://generativelanguage.googleapis.com/v1beta",
+            "gemini-2.5-flash",
+            "GEMINI_API_KEY",
+            notes="Key 只放在请求 URL，报告与记录中不出现",
+        ),
+        VendorSpec(
+            "xai",
+            "xAI Grok",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.x.ai/v1",
+            "grok-4",
+            "XAI_API_KEY",
+        ),
+        VendorSpec(
+            "qwen",
+            "阿里云百炼 通义千问",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            "qwen-plus",
+            "DASHSCOPE_API_KEY",
+            notes="DashScope 兼容模式；国际站请改用 dashscope-intl.aliyuncs.com",
+        ),
+        VendorSpec(
+            "moonshot",
+            "Moonshot 月之暗面 Kimi",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.moonshot.cn/v1",
+            "moonshot-v1-8k",
+            "MOONSHOT_API_KEY",
+        ),
+        VendorSpec(
+            "zhipu",
+            "智谱 GLM",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://open.bigmodel.cn/api/paas/v4",
+            "glm-4-plus",
+            "ZHIPU_API_KEY",
+        ),
+        VendorSpec(
+            "minimax",
+            "MiniMax",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.minimaxi.com/v1",
+            "MiniMax-Text-01",
+            "MINIMAX_API_KEY",
+            notes="国内站端点；国际站请改用 api.minimax.io",
+        ),
+        VendorSpec(
+            "baichuan",
+            "百川智能",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.baichuan-ai.com/v1",
+            "Baichuan4-Air",
+            "BAICHUAN_API_KEY",
+        ),
+        VendorSpec(
+            "stepfun",
+            "阶跃星辰",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.stepfun.com/v1",
+            "step-2-mini",
+            "STEPFUN_API_KEY",
+        ),
+        VendorSpec(
+            "hunyuan",
+            "腾讯混元",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.hunyuan.cloud.tencent.com/v1",
+            "hunyuan-turbos-latest",
+            "HUNYUAN_API_KEY",
+        ),
+        VendorSpec(
+            "spark",
+            "讯飞星火",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://spark-api-open.xf-yun.com/v1",
+            "generalv3.5",
+            "SPARK_API_KEY",
+            notes="星火 OpenAI 兼容入口，Key 为控制台 APIPassword",
+        ),
+        VendorSpec(
+            "mistral",
+            "Mistral AI",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.mistral.ai/v1",
+            "mistral-small-latest",
+            "MISTRAL_API_KEY",
+        ),
+        VendorSpec(
+            "cohere",
+            "Cohere",
+            PROTOCOL_COHERE,
+            "https://api.cohere.com/v2",
+            "command-a-03-2025",
+            "COHERE_API_KEY",
+            notes="Cohere v2 chat 原生协议，响应结构与 OpenAI 兼容端点不同",
+        ),
+        VendorSpec(
+            "groq",
+            "Groq",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.groq.com/openai/v1",
+            "llama-3.3-70b-versatile",
+            "GROQ_API_KEY",
+            kind="provider",
+            notes="推理服务商，托管开源权重模型；不计为模型厂商",
+        ),
+        VendorSpec(
+            "together",
+            "Together AI",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.together.xyz/v1",
+            "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            "TOGETHER_API_KEY",
+            kind="provider",
+            notes="推理服务商，托管开源权重模型；不计为模型厂商",
+        ),
+        VendorSpec(
+            "siliconflow",
+            "硅基流动",
+            PROTOCOL_OPENAI_COMPAT,
+            "https://api.siliconflow.cn/v1",
+            "Qwen/Qwen2.5-72B-Instruct",
+            "SILICONFLOW_API_KEY",
+            kind="provider",
+            notes="推理服务商，托管开源权重模型；不计为模型厂商",
+        ),
+        VendorSpec(
+            "ollama",
+            "Ollama 本地",
+            PROTOCOL_OPENAI_COMPAT,
+            "http://127.0.0.1:11434/v1",
+            "qwen2.5:7b",
+            "OLLAMA_API_KEY",
+            kind="local",
+            requires_key=False,
+            notes="本地运行时，无需密钥；需先 ollama pull 对应模型",
+        ),
+    )
 }
+
+LOCAL_MODES = ("none", "fixture", "host")
+
+
+def vendor_names() -> list[str]:
+    return list(VENDOR_REGISTRY)
+
+
+def llm_modes() -> list[str]:
+    """Every value accepted by ``--llm``."""
+    return [*LOCAL_MODES, *vendor_names()]
+
+
+def list_vendors() -> list[dict[str, Any]]:
+    """Registry as JSON-safe dicts (used by ``margin-sentinel vendors`` and MCP)."""
+    return [spec.as_dict() for spec in VENDOR_REGISTRY.values()]
+
 
 
 @dataclass
@@ -129,7 +339,7 @@ def _resolve_vendor_config(
     timeout_s: float | None = None,
     max_tokens: int | None = None,
 ) -> dict[str, Any]:
-    defaults = VENDOR_DEFAULTS[vendor]
+    spec = VENDOR_REGISTRY[vendor]
     prefix = f"{vendor}_"
     legacy = vendor == "openai"
     timeout = float(timeout_s if timeout_s is not None else cfg.get("timeout_s", 60))
@@ -143,22 +353,23 @@ def _resolve_vendor_config(
             base_url
             or cfg.get(prefix + "base_url")
             or (cfg.get("base_url") if legacy else None)
-            or defaults["base_url"]
+            or spec.base_url
         ).rstrip("/"),
         "model": (
             model
             or cfg.get(prefix + "model")
             or (cfg.get("model") if legacy else None)
-            or defaults["model"]
+            or spec.model
         ),
         "api_key_env": (
             api_key_env
             or cfg.get(prefix + "api_key_env")
             or (cfg.get("api_key_env") if legacy else None)
-            or defaults["api_key_env"]
+            or spec.api_key_env
         ),
         "timeout_s": timeout,
         "max_tokens": tokens,
+        "requires_key": spec.requires_key,
     }
 
 
@@ -231,6 +442,8 @@ class LLMAdapter:
     vendor = "none"
     model = ""
     endpoint = ""
+    protocol = "none"
+    vendor_label = ""
 
     def __init__(self, cfg: dict[str, Any], root: Path):
         self.cfg = cfg
@@ -257,6 +470,7 @@ class FixtureAdapter(LLMAdapter):
     mode = "fixture"
     vendor = "fixture"
     model = "offline-fixture"
+    protocol = "fixture"
 
     def extract_ratings(self, part: str, text: str, request_id: str) -> LLMResult | None:
         path = self.root / "fixtures" / "extractions" / f"{part}.json"
@@ -296,6 +510,7 @@ class HostAdapter(LLMAdapter):
     mode = "host"
     vendor = "host"
     model = "host-agent"
+    protocol = "host"
 
     def __init__(self, cfg: dict[str, Any], root: Path, responses_path: Path | None, requests_out: Path | None):
         super().__init__(cfg, root)
@@ -385,6 +600,7 @@ class ChatAdapter(LLMAdapter):
         timeout_s: float,
         max_tokens: int,
         user_agent: str | None = None,
+        requires_key: bool = True,
     ):
         super().__init__(cfg, root)
         self.base_url = base_url
@@ -392,6 +608,7 @@ class ChatAdapter(LLMAdapter):
         self.api_key_env = api_key_env
         self.timeout_s = timeout_s
         self.max_tokens = max_tokens
+        self.requires_key = requires_key
         configured_agent = user_agent or cfg.get("user_agent") or DEFAULT_USER_AGENT
         self.user_agent = str(configured_agent).strip() or DEFAULT_USER_AGENT
 
@@ -402,6 +619,8 @@ class ChatAdapter(LLMAdapter):
     def _api_key(self) -> str:
         api_key = os.environ.get(self.api_key_env)
         if not api_key:
+            if not self.requires_key:
+                return ""
             raise RuntimeError(f"environment variable {self.api_key_env} is not set")
         return api_key
 
@@ -443,7 +662,9 @@ class ChatAdapter(LLMAdapter):
 
 
 class OpenAICompatAdapter(ChatAdapter):
-    """OpenAI-compatible chat completions (OpenAI, DeepSeek, local gateways)."""
+    """OpenAI-compatible chat completions (OpenAI, DeepSeek, Qwen, local gateways)."""
+
+    protocol = PROTOCOL_OPENAI_COMPAT
 
     def __init__(
         self,
@@ -463,6 +684,7 @@ class OpenAICompatAdapter(ChatAdapter):
         super().__init__(cfg, root, **settings)
         self.vendor = vendor
         self.mode = vendor
+        self.vendor_label = VENDOR_REGISTRY[vendor].label
 
     @property
     def endpoint(self) -> str:
@@ -476,10 +698,12 @@ class OpenAICompatAdapter(ChatAdapter):
         }
         if self.max_tokens:
             body["max_tokens"] = self.max_tokens
+        key = self._api_key()
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
         data = _post_json(
             self.endpoint,
             body,
-            {"Authorization": f"Bearer {self._api_key()}"},
+            headers,
             self.timeout_s,
             user_agent=self.user_agent,
         )
@@ -494,6 +718,8 @@ class OpenAICompatAdapter(ChatAdapter):
 class AnthropicAdapter(ChatAdapter):
     mode = "anthropic"
     vendor = "anthropic"
+    protocol = PROTOCOL_ANTHROPIC
+    vendor_label = VENDOR_REGISTRY["anthropic"].label
 
     def __init__(
         self,
@@ -546,6 +772,8 @@ class AnthropicAdapter(ChatAdapter):
 class GoogleAdapter(ChatAdapter):
     mode = "google"
     vendor = "google"
+    protocol = PROTOCOL_GOOGLE
+    vendor_label = VENDOR_REGISTRY["google"].label
 
     def __init__(
         self,
@@ -590,6 +818,71 @@ class GoogleAdapter(ChatAdapter):
         return "".join(texts)
 
 
+class CohereAdapter(ChatAdapter):
+    """Cohere v2 chat. The response envelope differs from OpenAI-compatible APIs."""
+
+    mode = "cohere"
+    vendor = "cohere"
+    protocol = PROTOCOL_COHERE
+    vendor_label = VENDOR_REGISTRY["cohere"].label
+
+    def __init__(
+        self,
+        cfg: dict[str, Any],
+        root: Path,
+        model: str | None = None,
+        base_url: str | None = None,
+        api_key_env: str | None = None,
+        timeout_s: float | None = None,
+        max_tokens: int | None = None,
+    ):
+        settings = _resolve_vendor_config(
+            "cohere", cfg, model=model, base_url=base_url, api_key_env=api_key_env,
+            timeout_s=timeout_s, max_tokens=max_tokens,
+        )
+        super().__init__(cfg, root, **settings)
+
+    @property
+    def endpoint(self) -> str:
+        return self.base_url + "/chat"
+
+    def _chat(self, prompt: str) -> str:
+        body = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+            "max_tokens": self.max_tokens,
+        }
+        key = self._api_key()
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        data = _post_json(
+            self.endpoint,
+            body,
+            headers,
+            self.timeout_s,
+            user_agent=self.user_agent,
+        )
+        message = data.get("message") if isinstance(data, dict) else None
+        blocks = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(blocks, list):
+            # v1-style {"text": "..."} replies are accepted so an older
+            # gateway in front of Cohere still works.
+            legacy_text = data.get("text") if isinstance(data, dict) else None
+            if isinstance(legacy_text, str) and legacy_text.strip():
+                return legacy_text
+            raise RuntimeError(scrub_secrets(f"unexpected Cohere response: {str(data)[:400]}"))
+        texts = [
+            str(block.get("text", ""))
+            for block in blocks
+            if isinstance(block, dict) and block.get("type", "text") == "text"
+        ]
+        if not texts:
+            raise RuntimeError(
+                scrub_secrets(f"Cohere response contained no text block: {str(data)[:400]}")
+            )
+        return "".join(texts)
+
+
 def build_adapter(
     mode: str,
     cfg: dict[str, Any],
@@ -615,15 +908,20 @@ def build_adapter(
         return FixtureAdapter(merged, root)
     if mode == "host":
         return HostAdapter(merged, root, responses_path, requests_out)
-    if mode in ("openai", "deepseek"):
-        return OpenAICompatAdapter(merged, root, vendor=mode, **overrides)
-    if mode == "anthropic":
-        return AnthropicAdapter(merged, root, **overrides)
-    if mode == "google":
-        return GoogleAdapter(merged, root, **overrides)
     if mode == "none":
         return NoneAdapter(merged, root)
-    raise ValueError(f"unknown LLM mode: {mode}")
+    spec = VENDOR_REGISTRY.get(mode)
+    if spec is None:
+        raise ValueError(f"unknown LLM mode: {mode}")
+    if spec.protocol == PROTOCOL_OPENAI_COMPAT:
+        return OpenAICompatAdapter(merged, root, vendor=mode, **overrides)
+    if spec.protocol == PROTOCOL_ANTHROPIC:
+        return AnthropicAdapter(merged, root, **overrides)
+    if spec.protocol == PROTOCOL_GOOGLE:
+        return GoogleAdapter(merged, root, **overrides)
+    if spec.protocol == PROTOCOL_COHERE:
+        return CohereAdapter(merged, root, **overrides)
+    raise ValueError(f"vendor {mode} declares unsupported protocol {spec.protocol}")
 
 
 def read_datasheet_text(path: Path) -> str:

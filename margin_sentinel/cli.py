@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .eda import EdaClient, EdaError
+from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
 
 
@@ -67,6 +68,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
             llm_requests_out=Path(args.llm_requests_out) if args.llm_requests_out else None,
             eda_user=args.eda_user,
             display=args.display,
+            eda_binary=args.eda_binary,
             work_root=Path(args.work_root) if args.work_root else None,
             keep_work=args.keep_work,
             **common,
@@ -97,14 +99,40 @@ def _cmd_scan(args: argparse.Namespace) -> int:
 
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
-    client = EdaClient(user=args.eda_user, display=args.display)
+    client = EdaClient(binary=args.eda_binary, user=args.eda_user, display=args.display)
     try:
         version = client.version()
         doctor = client.doctor()
     except EdaError as exc:
-        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"ok": False, "binary": client.binary, "error": str(exc)},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
         return 2
-    print(json.dumps({"ok": True, "version": version, "doctor": doctor}, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {"ok": True, "binary": client.binary, "version": version, "doctor": doctor},
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_vendors(args: argparse.Namespace) -> int:
+    vendors = list_vendors()
+    if args.protocol:
+        vendors = [vendor for vendor in vendors if vendor["protocol"] == args.protocol]
+    payload = {
+        "ok": True,
+        "modes": llm_modes(),
+        "count": len(vendors),
+        "vendors": vendors,
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -129,12 +157,12 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument(
         "--llm",
         default="none",
-        choices=["none", "fixture", "openai", "deepseek", "anthropic", "google", "host"],
-        help="LLM adapter mode (default: none)",
+        choices=llm_modes(),
+        help="LLM adapter mode (default: none); run `margin-sentinel vendors` for the full list",
     )
     scan.add_argument("--llm-responses", help="host mode: response bundle written by the host agent")
     scan.add_argument("--llm-requests-out", help="host mode: write extraction requests to this JSON file")
-    scan.add_argument("--llm-model", help="override the model name for openai/deepseek/anthropic/google")
+    scan.add_argument("--llm-model", help="override the model name for the selected vendor mode")
     scan.add_argument("--llm-base-url", help="override the API base URL (e.g. a local gateway)")
     scan.add_argument("--llm-api-key-env", help="environment variable that holds the API key")
     scan.add_argument(
@@ -158,8 +186,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="skip series-circuit current estimation (topology:led_series and topology:divider)",
     )
-    scan.add_argument("--eda-user", default="user", help="OS user that runs lceda-pro (default: user)")
+    scan.add_argument("--eda-user", default="user", help="OS user that runs the editor CLI (default: user)")
     scan.add_argument("--display", default=":1", help="X display for the headless editor (default: :1)")
+    scan.add_argument(
+        "--eda-binary",
+        help="editor CLI executable (default: $MARGIN_EDA_BINARY, else lceda-pro, else easyeda-pro)",
+    )
     scan.add_argument("--work-root", help="directory for temporary project copies")
     scan.add_argument("--keep-work", action="store_true", help="keep the temporary project copy and exports")
     scan.add_argument("--print-markdown", action="store_true", help="print the Markdown report to stdout")
@@ -178,7 +210,16 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = sub.add_parser("doctor", help="check the lceda-pro CLI environment")
     doctor.add_argument("--eda-user", default="user")
     doctor.add_argument("--display", default=":1")
+    doctor.add_argument("--eda-binary", help="editor CLI executable (default: lceda-pro, else easyeda-pro)")
     doctor.set_defaults(func=_cmd_doctor)
+
+    vendors = sub.add_parser("vendors", help="list the supported LLM vendors and protocols as JSON")
+    vendors.add_argument(
+        "--protocol",
+        choices=["openai_compat", "anthropic", "google", "cohere"],
+        help="only show vendors using this wire protocol",
+    )
+    vendors.set_defaults(func=_cmd_vendors)
 
     return parser
 

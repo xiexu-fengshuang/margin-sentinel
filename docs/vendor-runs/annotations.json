@@ -1,0 +1,21 @@
+{
+  "_说明": [
+    "只为缺少 model_vendor 字段的旧记录补充模型厂商，必须与 docs/VENDOR_RUN.md 的实跑说明一致。",
+    "transport 不在这里标注：汇总表按记录里的 endpoint 主机与厂商默认端点比对得出，人工标注无法把中转写成直连。",
+    "新增记录请改用 scripts/verify_vendor.py --model-vendor，不要再扩充本文件。"
+  ],
+  "records": {
+    "openai-grok-4.7-20261205T114245Z.json": {
+      "model_vendor": "xAI Grok",
+      "note": "经 eazydata.org/v1 OpenAI 兼容入口调用，模型 ID 由中转决定；见 docs/VENDOR_RUN.md 6.3"
+    },
+    "openai-gpt-5.6-terra-20261205T114303Z.json": {
+      "model_vendor": "OpenAI",
+      "note": "经 eazydata.org/v1 OpenAI 兼容入口调用，模型 ID 由中转决定；见 docs/VENDOR_RUN.md 6.3"
+    },
+    "openai-glm-5-20261205T114321Z.json": {
+      "model_vendor": "智谱 GLM",
+      "note": "经 eazydata.org/v1 OpenAI 兼容入口调用，模型 ID 由中转决定；见 docs/VENDOR_RUN.md 6.3"
+    }
+  }
+}

@@ -20,6 +20,7 @@ import json
 import os
 import sys
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,7 +28,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from margin_sentinel.config import load_config  # noqa: E402
-from margin_sentinel.llm import build_adapter, read_datasheet_text, scrub_secrets  # noqa: E402
+from margin_sentinel.llm import (  # noqa: E402
+    VENDOR_REGISTRY,
+    build_adapter,
+    read_datasheet_text,
+    scrub_secrets,
+    vendor_names,
+)
 from margin_sentinel.normalize import parse_voltage  # noqa: E402
 
 SAMPLE_FINDING = {
@@ -61,10 +68,33 @@ def _relative(path: Path) -> str:
         return str(path.resolve())
 
 
+def _host(url: str) -> str:
+    return urllib.parse.urlsplit(url).netloc.lower()
+
+
+def _transport(spec_base_url: str, actual_base_url: str, kind: str) -> str:
+    """Classify how the request reached the model.
+
+    ``direct`` means the vendor's own endpoint; anything else is a relay or a
+    self-hosted gateway, which a record must not present as a native-protocol
+    verification of that vendor.
+    """
+    if kind == "local":
+        return "local"
+    return "direct" if _host(spec_base_url) == _host(actual_base_url) else "relay"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify one LLM vendor and write a run record")
-    parser.add_argument("--vendor", required=True, choices=["openai", "deepseek", "anthropic", "google"])
+    parser.add_argument("--vendor", required=True, choices=vendor_names())
     parser.add_argument("--model", help="exact model name/version; defaults to the adapter default")
+    parser.add_argument(
+        "--model-vendor",
+        help=(
+            "company that trained the model, when it differs from the adapter vendor "
+            "(for example a relay serving another vendor's model); only used as record metadata"
+        ),
+    )
     parser.add_argument("--datasheet", default="fixtures/datasheets/C181692.txt")
     parser.add_argument("--part", default="C181692")
     parser.add_argument("--expected-voltage", type=float, default=6.0)
@@ -93,7 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     key_env = getattr(adapter, "api_key_env", "")
-    if not key_env or not os.environ.get(key_env):
+    requires_key = getattr(adapter, "requires_key", True)
+    if requires_key and (not key_env or not os.environ.get(key_env)):
         print(
             json.dumps(
                 {
@@ -136,14 +167,27 @@ def main(argv: list[str] | None = None) -> int:
     voltage_matches = voltage is not None and abs(voltage - args.expected_voltage) <= args.tolerance
     ok = not error and extraction is not None and voltage_matches
 
+    spec = VENDOR_REGISTRY[adapter.vendor]
+    transport = _transport(spec.base_url, adapter.base_url, spec.kind)
+    model_vendor = args.model_vendor or (spec.label if transport in ("direct", "local") else None)
+    if argv is None:
+        command_parts = [Path(sys.executable).name, *sys.argv]
+    else:
+        command_parts = [Path(sys.executable).name, _relative(Path(__file__)), *argv]
+
     record = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "ok": ok,
         "vendor": adapter.vendor,
+        "vendor_label": spec.label,
+        "protocol": adapter.protocol,
+        "transport": transport,
+        "model_vendor": model_vendor,
         "model": adapter.model,
         "endpoint": adapter.endpoint,
-        "command": " ".join([Path(sys.executable).name, *sys.argv]),
+        "default_base_url": spec.base_url,
+        "command": " ".join(command_parts),
         "datasheet": _relative(datasheet),
         "datasheet_sha256": _sha256(text),
         "part": args.part,
@@ -177,6 +221,9 @@ def main(argv: list[str] | None = None) -> int:
         ),
         "error": error or None,
         "notes": (
+            "transport=direct means the vendor's own endpoint; relay means a different "
+            "host answered, so the record proves the adapter and that gateway, not the "
+            "vendor's native protocol. model_vendor is null unless it is known. "
             "Known key echo formats are scrubbed before writing (key=/key:, JSON key/token "
             "fields, Authorization, x-api-key, sk-/AIza patterns); Gemini's key query "
             "parameter is excluded from endpoint. Custom gateway error bodies may use "
@@ -198,6 +245,9 @@ def main(argv: list[str] | None = None) -> int:
                 "ok": ok,
                 "record": _relative(out_path),
                 "vendor": adapter.vendor,
+                "protocol": adapter.protocol,
+                "transport": transport,
+                "model_vendor": model_vendor,
                 "model": adapter.model,
                 "voltage_max_v": voltage,
                 "expected_voltage_max_v": args.expected_voltage,

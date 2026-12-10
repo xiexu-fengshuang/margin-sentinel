@@ -18,6 +18,28 @@ class EdaError(RuntimeError):
     """Raised when the lceda-pro CLI fails or returns ok:false."""
 
 
+# The mainland edition installs ``lceda-pro``; the international edition ships
+# ``easyeda-pro``. Both expose the same CLI surface.
+DEFAULT_BINARIES = ("lceda-pro", "easyeda-pro")
+
+
+def resolve_binary(binary: str | None = None) -> str:
+    """Pick the editor CLI: explicit flag, then ``MARGIN_EDA_BINARY``, then PATH.
+
+    The mainland edition wins when both are installed so an existing setup keeps
+    behaving exactly as before; pass ``--eda-binary`` to override.
+    """
+    if binary:
+        return binary
+    configured = os.environ.get("MARGIN_EDA_BINARY", "").strip()
+    if configured:
+        return configured
+    for candidate in DEFAULT_BINARIES:
+        if shutil.which(candidate):
+            return candidate
+    return DEFAULT_BINARIES[0]
+
+
 @dataclass
 class ExportResult:
     project: dict[str, Any]
@@ -60,13 +82,13 @@ def _user_home(user: str | None) -> str:
 class EdaClient:
     def __init__(
         self,
-        binary: str = "lceda-pro",
+        binary: str | None = None,
         user: str | None = "user",
         display: str = ":1",
         home: str | None = None,
         timeout_s: int = 300,
     ):
-        self.binary = binary
+        self.binary = resolve_binary(binary)
         self.user = user
         self.display = display
         self.home = home or _user_home(user)
@@ -100,9 +122,9 @@ class EdaClient:
                 timeout=timeout or self.timeout_s,
             )
         except FileNotFoundError as exc:
-            raise EdaError(f"lceda-pro not found: {exc}") from exc
+            raise EdaError(f"{self.binary} not found: {exc}") from exc
         except subprocess.TimeoutExpired as exc:
-            raise EdaError(f"lceda-pro timed out after {timeout or self.timeout_s}s: {' '.join(args)}") from exc
+            raise EdaError(f"{self.binary} timed out after {timeout or self.timeout_s}s: {' '.join(args)}") from exc
 
     @staticmethod
     def _parse_json(stdout: str) -> dict[str, Any]:
