@@ -32,3 +32,11 @@ def test_malformed_netlist_is_structured_error(tmp_path, capsys, bad):
     path.write_text(json.dumps(bad))
     assert main(["scan", "--netlist", str(path), "--out", str(tmp_path)]) == 2
     assert json.loads(capsys.readouterr().err)["ok"] is False
+
+
+@pytest.mark.parametrize("rating, verdict", [(0.338, "critical"), (0.3380001, "pass"), (0.2704, "violation")])
+def test_power_boundaries_survive_binary_roundoff(rating, verdict):
+    comp = Component("R1", "R1", kind="resistor", resistance_ohm=10000,
+                     power_limit_w=rating, pins={"1": "BUS", "2": "GND"})
+    power, = evaluate({"R1": comp}, {"rails": {"BUS": 52}, "checks": {"voltage": False}})
+    assert power["severity"] == verdict

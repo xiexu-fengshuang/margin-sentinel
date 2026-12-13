@@ -156,10 +156,13 @@ def classify(
     severity = cfg.get("severity") or {}
     if limit_class == "operating":
         return "violation" if ratio > 1.0 else "pass"
-    if ratio >= float(severity.get("violation_at", 1.0)):
+    # U²/R and SI scaling can land a few ulps below an inclusive
+    # threshold (e.g. (52²/10000)/0.338). Never compare display rounding.
+    violation = float(severity.get("violation_at", 1.0))
+    if ratio >= violation or math.isclose(ratio, violation, rel_tol=1e-14):
         return "violation"
     threshold = float(severity.get("critical_at", 0.8)) if critical_at is None else critical_at
-    if ratio >= threshold:
+    if ratio >= threshold or math.isclose(ratio, threshold, rel_tol=1e-14):
         return "critical"
     return "pass"
 
@@ -502,7 +505,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                             limit_class=limit_class,
                         )
                     )
-                elif multi_domain and lower_bound <= ratio < pass_boundary:
+                elif multi_domain and severity == "pass" and lower_bound <= ratio < pass_boundary:
                     findings.append(
                         _finding(
                             "voltage",
