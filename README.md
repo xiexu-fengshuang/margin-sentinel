@@ -2,13 +2,27 @@
 
 `#嘉立创EDA AI生态热身赛`
 
-面向嘉立创 EDA 专业版（JLCEDA Pro）`.eprj3` 工程的**原理图电气安全裕量审查 Agent**。
+**原理图在 36 V 下全部通过，输入升到 52 V，哪些器件先越限？**
 
-输入一个 `.eprj3` 工程，工具通过 `lceda-pro` 命令行在 headless 模式下打开工程、激活原理图页，导出 JLCEDA JSON 网表与 BOM，归一化器件属性后按可配置规则检查耐压、功率、电流裕量，输出 JSON + Markdown 报告。没有 EDA 环境时，也可以直接审查已导出的 `.enet` 网表与 BOM（见「离线审查」）。
+裕量哨兵读取嘉立创 EDA 专业版 `.eprj3` 工程或导出的网表与 BOM，检查耐压、功率和电流。Agent 从手册提取限值，规则引擎复算每个工况。点开任意一格，就能查到位号、应力、限值来源和整改建议。
 
-无法取得额定值、网络电压或引脚连接的项目会单独列为「待人工确认」；同网两脚、电位差为 0、0Ω 电阻、单一额定值覆盖多电源域等无法可靠判定的情况也不会被当作通过。
+**[下载单文件交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [演示视频 v0.6](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
 
-> 这是规则审查工具，不是设计签核的替代品；报告中的结论必须由工程师复核。
+| 合成示例 · 原方案 | 30 V | 基准 36 V | 40 V | 52 V | 候选复验 · 52 V |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| C1 耐压 | 60% | 72% | 80% 临界 | **104% 违规** | 65% |
+| R1 功率 | 36% | 51.8% | 64% | **108.2% 违规** | 54.1% |
+| D1 反向耐压 | 50% | 60% | 66.7% | **86.7% 临界** | 65% |
+
+**从源码复验 v0.7.0**　Python 3.10+，无需 EDA、密钥或第三方运行库。在仓库根目录执行下方命令，打开 `demo/out/bus.study.html`，点选 C1 的“上限”格，再切换到“候选复验”。
+
+```shell
+python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm host --llm-responses docs/host-run/ip5306-responses.json --out demo/out
+```
+
+基准 9 项通过。原方案跨工况为 **2 项违规、1 项临界、6 项通过**，候选 9 项通过。去掉两个 `--llm` 相关参数，U1 缺少手册限值，候选变为数据不全。示例回放已存的宿主抽取结果，本次运行不访问模型服务。
+
+> 仅校核列出的工况。候选只改动指定的额定值假设，不写回设计。缺少证据的项目单列待确认，实际选型和设计签核仍需工程师复核。
 
 赛事信息：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)（报名与提交 2026-12-03 至 2027-02-12，评审公示 2027-03-01 至 03-08）。本仓库的提交材料映射见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md)，逐项对照见 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。
 
@@ -26,7 +40,7 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
 | 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
 | 模型接入 | 19 个厂商适配器（4 种线路协议）；真实 API 运行记录 6 条，见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) |
-| 验证 | 本地实测 388 项非 e2e 测试、3 个真实 `.eprj3` 端到端案例、1 个公开工程（EDA-Pager） |
+| 验证 | 本地实测 432 项非 e2e 测试、3 个真实 `.eprj3` 端到端案例、1 个公开工程（EDA-Pager） |
 | 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
 
 ## 已实测环境
@@ -735,7 +749,7 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-本地实测（Windows 11 x64，Python 3.12.10，未安装 `lceda-pro`）：`python -m pytest -m "not e2e"` 为 **388 passed, 4 deselected**（v0.5.0 为 321），`python scripts/run_tests.py` 为 **388 passed, 4 skipped**；`python scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。新增测试覆盖厂商注册表（19 个适配器、4 种协议、Cohere v2 解析、免密钥本地模式、`verify_vendor` 的 transport / model_vendor、`verify_matrix` 的汇总与 dry-run）与 MCP 服务器（握手、协议版本协商、协议错误、四个工具、stdio 端到端）。CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套非 e2e 测试与离线示例；本次提交推送后的 CI 结果以 GitHub Actions 为准，这里不预先宣称 CI 数字。
+本地实测（Windows 11 x64，Python 3.12.10，无可用 headless 环境）：`python -m pytest -m "not e2e"` 为 **432 passed, 4 deselected**（v0.5.0 为 321），`python scripts/run_tests.py` 为 **432 passed, 4 skipped**；`python scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。新增测试覆盖厂商注册表（19 个适配器、4 种协议、Cohere v2 解析、免密钥本地模式、`verify_vendor` 的 transport / model_vendor、`verify_matrix` 的汇总与 dry-run）与 MCP 服务器（握手、协议版本协商、协议错误、四个工具、stdio 端到端）。CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套非 e2e 测试与离线示例；本次提交推送后的 CI 结果以 GitHub Actions 为准，这里不预先宣称 CI 数字。
 
 其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。3 个自建工程的端到端审查需要 `lceda-pro` 与 Xvfb，未计入上述数字；没有 EDA 环境时端到端测试自动 skip，不会伪造通过。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例（见 `.github/workflows/ci.yml`）。
 
@@ -822,10 +836,11 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 388 passed + 4 skipped；只跑非 e2e 时为 388 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。CI 的数字以 GitHub Actions 为准。
+17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 432 passed + 4 skipped；只跑非 e2e 时为 432 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。CI 的数字以 GitHub Actions 为准。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录只有 6 条，适配器有 19 个。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
-20. **演示视频的整片解码核验待补。** v0.6.0 视频已在渲染机重录（`demo/render_demo.py`，八段，含 MCP 场景），并用 Python 解析 MP4 原子核验了结构：`moov` 在 `mdat` 之前、1280×720、`avc1`、单视频轨、容器时长 185.36 s（4609 帧 / 184.4 s）、3,997,635 字节。渲染机没有 `ffmpeg`，因此**没有做整片解码检查**；上传前请在有 ffmpeg 的机器上执行 `ffmpeg -v error -i demo/margin-sentinel-demo.mp4 -f null -` 确认无输出。
+20. **版本与复现范围。** 现有演示视频为 v0.6.0，已于 2026-12-13 用 FFmpeg 整片解码通过。v0.7.0 新增的工况复验见[可交互报告](demo/bus.study.html)。单独安装 wheel 时不包含仓库样例和手册，回放请在源码仓库根目录执行。
+21. **模型数值核对。** 扫描时，模型补入的耐压和功率必须在手册文本中匹配到同量纲数值，显式声明为工作条件或其他类型的值不采用。匹配行号只能帮助定位，仍需确认引脚和适用条件。多行、单位分列等情况可能匹配失败，详见[复验说明](docs/STUDY.md)。
 
 ## License
 

@@ -9,6 +9,12 @@ Use this skill when a user asks for a schematic/BOM electrical safety-margin rev
 
 The CLI is the source of truth. Do not invent measurements, ratings or conclusions. Run it, read the JSON, and report exactly what it found.
 
+## Recheck operating conditions
+
+For a user-supplied DC input range or candidate rating, create a study JSON using the actual net names and designators. See `docs/STUDY.md`. Pass `--study <path>` to scan. Confirm that each condition is supported by the design requirements. Keep hypotheses separate from measured values. Never apply demo voltages to a user's board. The study includes net details and cannot be combined with `--redact`.
+
+Report the original worst-case verdict first, then the baseline, unresolved checks and the hypothetical candidate. Read the study JSON at `study.json` in the CLI response and cite the limiting condition for each affected check. Do not infer success from a zero exit code or a candidate pass. When using model ratings, review the matched source lines against the datasheet and confirm pin applicability.
+
 ## Preconditions
 
 For a full `.eprj3` review:

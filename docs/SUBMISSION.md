@@ -1,17 +1,19 @@
 # 提交清单（SUBMISSION）
 
-> 截至 2026-12-10。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
+> 截至 2026-12-13。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
 
 赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。报名与作品提交：2026-12-03 至 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
+
+新增的 [v0.7.0 工况复验](STUDY.md)可独立复现。仓库视频记录 v0.6.0，2026-12-13 已完成整片解码核验。历史 API 记录不计为本版同批实测。
 
 ## 1. 已具备
 
 | 项目 | 状态 | 证据 |
 | --- | --- | --- |
 | 公开 GitHub 仓库 | 完成 | `gh repo view`：`visibility=PUBLIC`，topics 为 `ai-agent`、`eda`、`hardware-design`、`lceda`、`pcb` |
-| README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、19 条限制 |
+| README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、21 条限制 |
 | 统一参赛话题 | 完成 | `README.md` 标题下；`demo/README.md` 视频文案模板 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A55 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A60 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
 | 第四个离线案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
 | 真实公开工程验证 | 完成 | `docs/REAL_CASE.md`；`real-cases/eda-pager/reports/`（已脱敏） |
@@ -25,9 +27,9 @@
 | 厂商注册表与批量验证 | 完成（适配器）/ 待补跑（真实运行） | `margin_sentinel/llm.py` 注册表（19 个适配器、4 种协议）、`margin-sentinel vendors`、`scripts/verify_matrix.py`、`scripts/vendor_matrix.json`、`docs/vendor-runs/annotations.json`；15 家模型厂商中仅 DeepSeek / Anthropic / Google 有真实运行记录，其余需密钥后补跑 |
 | MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，4 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`（18 项） |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | 本地实测 `388 passed, 4 deselected`（非 e2e）/ `388 passed, 4 skipped`（无 EDA 环境全量）；CI 数字以 GitHub Actions 为准 |
+| 单元 + 端到端 + 离线测试 | 完成 | 本地实测 `432 passed, 4 deselected`（非 e2e）/ `432 passed, 4 skipped`（无 EDA 环境全量）；CI 数字以 GitHub Actions 为准 |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；最近一次已确认运行 `47788866120` success，含离线示例步骤；本次提交由同一工作流复跑 |
-| 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.6.0` |
+| 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.7.0` |
 | 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，3–5 分钟，独立 Xvfb `:21` 真实录制 |
 | 分镜 / 旁白 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
 | 报告脱敏 | 完成 | 三份真实报告使用 `--redact`；不包含上游 64 器件 / 50 网络明细 |
@@ -97,13 +99,13 @@
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
-python3 -m pytest -m "not e2e"    # 期望 388 passed, 4 deselected
+python3 -m pytest -m "not e2e"    # 期望 432 passed, 4 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \
   --bom examples/offline/demo_bom.csv \
   --out reports --report-name offline-demo   # 期望 fail, total=8
-margin-sentinel --version         # 0.6.0
+margin-sentinel --version         # 0.7.0
 python3 -m margin_sentinel.mcp_server --list-tools   # 4 个工具
 python3 scripts/verify_matrix.py --summarize-only    # 刷新 docs/vendor-runs/SUMMARY.md
 ffprobe -v error -show_entries format=duration,size \

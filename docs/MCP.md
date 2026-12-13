@@ -47,7 +47,7 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 | `margin_sentinel_doctor` | 检查编辑器命令行是否可用，返回结构化结果 | 无 |
 | `margin_sentinel_list_vendors` | 列出已实现适配器的厂商、协议、默认模型与密钥环境变量 | 无 |
 
-两个 scan 工具共用的可选参数：`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
+两个 scan 工具共用的可选参数：`study`、`llm_responses`、`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
 
 返回值是 `content[0].text` 里的一段 JSON：
 
@@ -75,7 +75,7 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 
 - `unknown`（待人工确认）不是通过；`incomplete` 表示数据不全，不代表设计安全。
 - 报告是规则计算结果，不替代器件手册、热设计、EMC、安规与工程签核。
-- `llm` 为厂商模式时，finding 的完整 JSON 会发往对应厂商端点；含保密设计时请用默认的 `none`、`host` 模式，或先 `--redact`。
+- 厂商模式会把手册内容发到配置的模型端点。MCP 扫描不启用建议改写。`redact` 只影响输出，不能阻止模型请求。含保密资料时请选择 `none` 或受控的 `host`。
 - 服务器与宿主同权限运行，只读写你传入的路径；不联网（除非显式选择厂商 LLM 模式）。
 
 ## 自检
@@ -92,3 +92,20 @@ python -m pytest tests/test_mcp_server.py -q   # 18 项：握手、协议错误�
 ```
 
 服务器输出为 UTF-8；在仍使用 GBK 代码页的 Windows 传统控制台里可能看到乱码，可先执行 `chcp 65001`，或改用 `python -X utf8 -m margin_sentinel.mcp_server`。把输出接到其他程序时，请让对方也按 UTF-8 读取（GBK 解码会把 UTF-8 中文解码出多余的 `\`）。
+
+## 多工况复验
+
+从仓库根目录启动服务器后，向 `margin_sentinel_scan_netlist` 传入以下参数。
+
+```json
+{
+  "netlist": "examples/study/bus.enet",
+  "config": "examples/study/config.json",
+  "study": "examples/study/plan.json",
+  "llm": "host",
+  "llm_responses": "docs/host-run/ip5306-responses.json",
+  "out_dir": "demo/out"
+}
+```
+
+`verdict` 为原方案跨工况的 `fail`，`baseline.verdict` 为 `pass`，`study.candidate.verdict` 为 `pass`。`findings` 按最严重工况汇总，`study.html` 和 `study.json` 指向完整报告。详见[工况与限制](STUDY.md)。
