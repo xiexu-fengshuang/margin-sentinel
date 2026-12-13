@@ -6,7 +6,7 @@
 
 裕量哨兵读取嘉立创 EDA 专业版 `.eprj3` 工程或导出的网表与 BOM，检查耐压、功率和电流。Agent 从手册提取限值，规则引擎复算每个工况。点开任意一格，就能查到位号、应力、限值来源和整改建议。
 
-**[下载单文件交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [演示视频 v0.6](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
+**[下载单文件交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [演示视频 v0.7 · 中文旁白](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
 
 | 合成示例 · 原方案 | 30 V | 基准 36 V | 40 V | 52 V | 候选复验 · 52 V |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -40,7 +40,7 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
 | 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
 | 模型接入 | 19 个厂商适配器（4 种线路协议）；真实 API 运行记录 6 条，见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) |
-| 验证 | 本地实测 432 项非 e2e 测试、3 个真实 `.eprj3` 端到端案例、1 个公开工程（EDA-Pager） |
+| 验证 | 本地实测 439 项测试（含 4 项 EDA 端到端）、3 个真实 `.eprj3` 端到端案例、1 个公开工程（EDA-Pager） |
 | 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
 
 ## 已实测环境
@@ -53,9 +53,21 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | 安装位置 | `/opt/apps/lceda-pro`，命令 `/usr/local/bin/lceda-pro` |
 | 运行用户 | 非 root 用户 `user`（uid 1000）；root 直接运行会被拒绝 |
 | Python | 3.12.16，pytest 9.2.0 |
-| Windows（仅离线模式） | Windows 11 家庭版 中文版（10.0.26300，x64），Python 3.12.10，pytest 9.2.0；未安装 `lceda-pro` |
+| Windows 实测 | Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128.eafc08c8，已通过真实工程导出和审查 |
 
-Windows 上只验证了离线审查（`scan --netlist`）和不依赖 EDA 的测试；headless `lceda-pro` 导出仍只在 Linux 上可用。
+### Windows 实时审查
+
+使用[官方客户端](https://lceda.cn/page/download)中支持 CLI 的专业版。已验证 4.1.128，旧版 3.2.175 在本机只会启动桌面窗口。在仓库根目录运行以下 PowerShell 命令，把第一行替换成你实际的 **4.x** 可执行文件路径。
+
+```powershell
+$env:MARGIN_EDA_BINARY = 'D:\EDA\lceda-pro.exe'
+python -m margin_sentinel.cli doctor --probe
+python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --out demo/out --report-name marginal
+```
+
+普通 `doctor` 查询当前状态，编辑器尚未启动时可能显示 `connected: false`。`--probe` 会建立临时无界面会话，要求连接成功且版本匹配，然后关闭会话。上述扫描会生成 `demo/out/marginal.study.html`，原工况为临界，52 V 工况违规，80 V 候选复验通过。
+
+[查看演示视频与运行证据](demo/README.md) · [下载视频同款工程报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)
 
 ## 安装
 
@@ -74,7 +86,7 @@ sudo ln -sf /opt/apps/lceda-pro/lceda-pro /usr/local/bin/lceda-pro
 
 没有使用包内 `install.sh`：它会提示重启桌面环境，在无人值守环境中不合适。手动解压 + 软链接即可。
 
-headless 运行需要 X display 和非 root 用户（Windows 上没有可用的 headless 导出路径，请使用「离线审查」）：
+Linux 的 headless 运行需要 X display 和非 root 用户。
 
 ```bash
 # Xvfb（若尚无显示服务）
@@ -108,7 +120,7 @@ py -3.12 -m pip install -e ".[dev]"
 
 ```bash
 # 环境自检
-margin-sentinel doctor
+margin-sentinel doctor --probe
 
 # 审查单个工程（默认加载 configs/default.json）
 margin-sentinel scan \
@@ -709,7 +721,7 @@ python3 scripts/add_real_case.py --project /path/to/Board.eprj3 --name board \
   --config configs/board.json
 ```
 
-Windows 版嘉立创 EDA 专业版（已核对 3.2.175）不带命令行，不能用于导出网表；导出之后的标注和统计可以在 Windows 上完成。
+Windows 4.1.128 已验证原生无界面导出。旧版 3.2.175 可改用已导出的网表与 BOM。
 
 ## 赛事提交与复现
 
@@ -749,9 +761,9 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-本地实测（Windows 11 x64，Python 3.12.10，无可用 headless 环境）：`python -m pytest -m "not e2e"` 为 **432 passed, 4 deselected**（v0.5.0 为 321），`python scripts/run_tests.py` 为 **432 passed, 4 skipped**；`python scripts/run_offline.py` 的结果与 Linux 一致（`fail, 8, 2, 1, 2, 3`）。新增测试覆盖厂商注册表（19 个适配器、4 种协议、Cohere v2 解析、免密钥本地模式、`verify_vendor` 的 transport / model_vendor、`verify_matrix` 的汇总与 dry-run）与 MCP 服务器（握手、协议版本协商、协议错误、四个工具、stdio 端到端）。CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套非 e2e 测试与离线示例；本次提交推送后的 CI 结果以 GitHub Actions 为准，这里不预先宣称 CI 数字。
+2026-12-13 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**439 passed，无跳过**。其中 4 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 435 passed, 4 deselected。
 
-其中 5 项平台回归测试覆盖：没有 `os.geteuid` 时的命令构造与工作目录复制、`doctor` 在缺少 `lceda-pro` 时输出结构化错误、以及 stdout 重定向到 GBK 等非 UTF-8 编码时仍能打印报告；30 项降额规则测试覆盖电阻连续工作电压优先于过载电压、电容种类识别、按种类收紧阈值及其边界。3 个自建工程的端到端审查需要 `lceda-pro` 与 Xvfb，未计入上述数字；没有 EDA 环境时端到端测试自动 skip，不会伪造通过。CI 在 `ubuntu-latest` 与 `windows-latest` 上各跑一遍非 e2e 测试和离线示例（见 `.github/workflows/ci.yml`）。
+GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.10 / 3.12 上测试无 EDA 路径。Windows 实机测试需显式设置 `MARGIN_EDA_BINARY`，Linux 需要命令行和显示服务。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
@@ -812,7 +824,7 @@ margin-sentinel/
 │   ├── infer_rails.py           # 从 .enet 推断电源轨电压草稿（只读）
 │   ├── run_cases.sh             # 重新生成参考报告（需要 lceda-pro，仅 Linux）
 │   ├── run_all.sh               # 一键测试（bash，自动确保 Xvfb）
-│   ├── run_tests.py             # 一键测试（Linux 自动确保 Xvfb；Windows 跳过 e2e）
+│   ├── run_tests.py             # 一键测试（Linux 自动确保 Xvfb；Windows 通过 MARGIN_EDA_BINARY 启用 e2e）
 │   ├── false_positive_report.py # 生成标注表并按工程师标注统计误报率（跨平台）
 │   └── add_real_case.py         # 一条命令完成真实工程的扫描、导出、脱敏归档与标注表（需 lceda-pro）
 └── tests/                       # 单元 + 端到端 + 离线 + 厂商 mock + MCP 协议
@@ -823,7 +835,7 @@ margin-sentinel/
 1. **导出依赖“已打开并激活”的文档。** 未激活页面的网表/BOM 为空；`export.js` 已逐页 `openDocument` 并等待一致性，但跳过页仍会在 `warnings` 中列出。报告只代表成功导出的页面。
 2. **T 型连接需要 junction。** 自动生成的导线如果只是端点相交而未放置 junction，电气连接可能不符合预期。`scripts/build_case.js` 生成的工程虽已用导出的网表验证网络名，但版图/布线仍需在 GUI 中目视复核。
 3. **自动网络名不会自动有电压。** 如 `$1N5`、`$1N17` 这类网络必须写入 `rails` 或通过 `--rail` 映射，否则相关检查为「待确认」。映射值来自人工/配置，工具不会从原理图拓扑自动推断电源轨。
-4. **headless 的硬性条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。Windows 上没有可用的 headless 导出路径，只能用离线模式审查已导出的 `.enet` 与 BOM。
+4. **Linux 下的 headless 条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。Windows 上没有可用的 headless 导出路径，只能用离线模式审查已导出的 `.enet` 与 BOM。
 5. **BOM 编码。** 编辑器落盘的 CSV 是 UTF-16LE 带 BOM、Tab 分隔；本工具也能按 NUL 字节识别无 BOM 的 UTF-16LE/BE，但 Excel/其他脚本直接按 UTF-8 读会乱码。
 6. **网表类型。** 实测 `JLCEDA`（JSON）、`Protel2`、`PADS` 可导出；`EASYEDA`、`ALLEGRO`、`JLCEDA_PRO` 返回 `null`。
 7. **规则范围有限。** 目前只有稳态耐压、电阻功率、电阻电流；没有热设计、浪涌、EMC、寿命、降额曲线、多引脚器件内部功耗等检查。电容只做耐压，不做纹波电流。MOSFET 等器件的 `Pd` 会被解析进额定值字段，但功率规则当前只对电阻计算，不构成该器件的功耗判定。
@@ -836,10 +848,10 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 无 `lceda-pro`/Xvfb 时为 432 passed + 4 skipped；只跑非 e2e 时为 432 passed, 4 deselected（e2e 由 `-m "not e2e"` 排除）。CI 的数字以 GitHub Actions 为准。
+17. **测试数量取决于环境。** 435 项不依赖编辑器，另 4 项需要可用的 EDA CLI。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录只有 6 条，适配器有 19 个。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
-20. **版本与复现范围。** 现有演示视频为 v0.6.0，已于 2026-12-13 用 FFmpeg 整片解码通过。v0.7.0 新增的工况复验见[可交互报告](demo/bus.study.html)。单独安装 wheel 时不包含仓库样例和手册，回放请在源码仓库根目录执行。
+20. **版本与复现范围。** v0.7.0 视频展示 Windows 真实工程运行、候选复验及宿主响应回放。单独安装 wheel 不含仓库案例和手册，复验请在源码仓库根目录执行。
 21. **模型数值核对。** 扫描时，模型补入的耐压和功率必须在手册文本中匹配到同量纲数值，显式声明为工作条件或其他类型的值不采用。匹配行号只能帮助定位，仍需确认引脚和适用条件。多行、单位分列等情况可能匹配失败，详见[复验说明](docs/STUDY.md)。
 
 ## License

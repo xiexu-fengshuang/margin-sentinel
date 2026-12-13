@@ -8,9 +8,9 @@ OUT="${DEMO_OUT:-$ROOT/demo/out}"
 D="${DEMO_DISPLAY:-:21}"
 SOCKET="/tmp/.X11-unix/X${D#:}"
 FONT="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
-FINAL="${DEMO_FINAL:-$ROOT/demo/margin-sentinel-demo.mp4}"
+FINAL="${DEMO_FINAL:-$OUT/legacy-recording.mp4}"
 DRIVER="${DEMO_DRIVER:-$ROOT/demo/run_demo.sh}"
-COVER="${DEMO_COVER:-$ROOT/demo/cover.png}"
+COVER="${DEMO_COVER:-$OUT/legacy-cover.png}"
 
 for tool in ffmpeg ffprobe xterm Xvfb; do
   command -v "$tool" >/dev/null || { echo "missing $tool" >&2; exit 1; }
@@ -83,7 +83,7 @@ EOF
 
 ffmpeg -hide_banner -loglevel warning -y \
   -f concat -safe 0 -i "$OUT/concat.txt" \
-  -vf "subtitles=filename='$ROOT/demo/subtitles.srt':force_style='FontName=Noto Sans CJK SC,FontSize=21,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=1,Shadow=0,MarginV=12'" \
+  -vf "subtitles=filename='$OUT/legacy-subtitles.srt':force_style='FontName=Noto Sans CJK SC,FontSize=21,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=1,Shadow=0,MarginV=12'" \
   -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -r 25 -movflags +faststart \
   "$FINAL"
 

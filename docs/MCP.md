@@ -44,7 +44,7 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 | --- | --- | --- |
 | `margin_sentinel_scan_netlist` | 审查导出的 `.enet` 网表（可选 BOM），离线可用 | `netlist` |
 | `margin_sentinel_scan_project` | 通过 `lceda-pro` headless 审查 `.eprj3` 文件夹工程 | `project` |
-| `margin_sentinel_doctor` | 检查编辑器命令行是否可用，返回结构化结果 | 无 |
+| `margin_sentinel_doctor` | 默认查询状态。传入 `{"probe":true}` 会打开临时无界面会话，核对连接及版本后关闭 | 无 |
 | `margin_sentinel_list_vendors` | 列出已实现适配器的厂商、协议、默认模型与密钥环境变量 | 无 |
 
 两个 scan 工具共用的可选参数：`study`、`llm_responses`、`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。

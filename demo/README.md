@@ -1,112 +1,52 @@
-# 演示视频（demo）
+# 裕量哨兵 · v0.7.0 演示
 
-[v0.7.0 离线交互报告](bus.study.html)请下载后本地打开。[复现命令与结果](../docs/STUDY.md)包含基准、升压、换料假设和撤除手册证据四种操作。
+[播放或下载 MP4](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-demo.mp4) · [字幕](subtitles.srt) · [分镜](SCRIPT.md) · [运行证据](evidence.json) · [影片中的工况报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)
 
-下方视频记录 v0.6.0，2026-12-13 已用 FFmpeg 整片解码通过。
+[![50 V 电容在 52 V 下会怎样？](cover.png)](margin-sentinel-demo.mp4)
 
-本目录保存 3 分钟左右的终端演示视频、封面和可复现的渲染脚本。
+**2 分 21 秒** · 1920 × 1080 · 25 fps · H.264 + AAC · 普通话合成旁白与内嵌中文字幕
 
-- 视频：`margin-sentinel-demo.mp4`（1280x720，25 fps，H.264，无音轨，184.4 s / 4609 帧，3,997,635 字节）
-- 封面：`cover.png`（与视频 0–10 s 的标题卡一致；可用 `ffmpeg -ss 00:00:03` 截取，或用 `render_demo.render_card` 以同样的三行文字重绘）
-- 分镜与旁白文字稿：`SCRIPT.md`
+本片面向投板前核对器件裕量的硬件工程师。画面由实际运行结果、EDA 导出的原理图局部和计算图表编排而成，命令行显示关键输入与输出摘录。原理图来自仓库自建的测试工程。手册环节用合成网表回放已保存的宿主响应。片中没有发起新的在线模型调用，也没有对实物通电测量。
 
-当前视频由 `render_demo.py` 生成：命令在渲染机上真实执行、捕获输出后逐帧回放渲染，字幕烧入画面。它不依赖 `lceda-pro`、Xvfb 或 `xterm`，Windows/Linux 都能复现。
+## 先复验片中的 C1
+
+下载 [marginal.study.html](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html) 到本地打开，选择 **C1 → 上限 → 候选复验**。原方案的 52 V / 50 V 为 104%，假设改为 80 V 耐压后为 65%。复验只改动额定值假设，原工程保持不变。[bus.study.html](bus.study.html) 是另一个包含手册抽取的合成示例。
+
+在仓库根目录使用 Windows PowerShell，第一行填写实际支持 CLI 的嘉立创 EDA 专业版路径。实测版本 4.1.128.eafc08c8。
+
+```powershell
+$env:MARGIN_EDA_BINARY = 'D:\EDA\lceda-pro.exe'
+python -m margin_sentinel.cli doctor --probe
+python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --out demo/out --report-name marginal --fail-on violation
+```
+
+第二条命令只在临时会话连通、版本匹配且成功关闭后返回成功。第三条命令写出报告并按预期返回 **1**，因为被拦截的是原方案。输入或执行错误返回 **2**。在 Linux 上使用相同参数，先准备 X11 环境。
+
+## 重新采集并制片
+
+```powershell
+python -m pip install -e ".[dev,demo]"
+python -m pytest -ra
+python demo/capture_review.py
+.\demo\speech.ps1
+python demo/review_film.py --preview
+python demo/review_film.py
+```
+
+- `capture_review.py` 逐一打开三个工程副本，校验网表、BOM、基准结论、异常分支、手册回放与 MCP 结果。它另用 [export_page.js](export_page.js) 读取 P1 的原生 PNG。生成的材料位于 `demo/out/review/`，公开的 [evidence.json](evidence.json) 记录本次采集。重新导出时文件元数据可能变化，以结论和位号核验为准。
+- `speech.ps1` 使用 Windows PowerShell 5.1 和本机 Microsoft Huihui Desktop 中文语音。需要本机允许执行该脚本。每段音频对应 [narration.json](narration.json) 中的一条字幕和一条读音稿。
+- `review_film.py` 使用 Windows 微软雅黑、Consolas 和 imageio-ffmpeg。按实际音频长度分配帧，生成 `demo/out/review.mp4`、`cover.png`、`subtitles.srt` 并整片解码。复跑不会覆盖已发布视频。旧的 `render_demo.py` 和 Linux 录屏脚本只用于历史版本。
 
 ## 发布文案
 
-赛事要求视频的发布话题或简介完整保留统一参赛话题。建议标题：
+**标题**
 
-```text
-裕量哨兵：嘉立创EDA .eprj3 电气安全裕量审查 Agent #嘉立创EDA AI生态热身赛
-```
+50 V 电容接上 52 V 会怎样？裕量哨兵自动审查嘉立创 EDA 原理图 #嘉立创EDA AI生态热身赛
 
-简介模板与注意事项见 [`docs/SUBMISSION.md`](../docs/SUBMISSION.md) 第 4 节。上传后请确认话题未被平台截断或改写。
+**简介**
 
-## 录制方式
+投板前，怎样发现原理图里的器件越限？本片用嘉立创 EDA 专业版打开三个测试工程，导出网表与 BOM，逐项核对耐压、功耗，再切换工况验证候选额定值。另用已保存的 AI 手册抽取记录演示证据缺失时的处理。所有示例与报告可在仓库复验。实际选型仍需工程师核实。
 
-两条路径并存，产物都是 `demo/margin-sentinel-demo.mp4`：
+https://github.com/xiexu-fengshuang/margin-sentinel
 
-| 路径 | 脚本 | 依赖 | 说明 |
-| --- | --- | --- | --- |
-| **当前** | `render_demo.py` | Python、`imageio-ffmpeg`、`Pillow` | 执行命令并捕获输出，逐帧回放渲染，字幕烧入 |
-| 历史 | `record.sh` | `ffmpeg`、`Xvfb`、`xterm`、Linux + `lceda-pro` | Xvfb `:21` 抓屏，字幕由 `make_subtitles.py` 生成后压制 |
-
-`subtitles.srt` 与 `make_subtitles.py` 只对应历史抓屏路径，当前视频的字幕已在画面里。
-
-## 依赖
-
-| 依赖 | 用途 | 哪条路径需要 |
-| --- | --- | --- |
-| Python 3.10+、已安装的 `margin-sentinel` | 运行审查命令 | 两者 |
-| `imageio-ffmpeg`、`Pillow` | 画帧与编码 | `render_demo.py` |
-| `ffmpeg` / `ffprobe` | 抓屏、拼接、压制、读取时长 | `record.sh` |
-| `Xvfb`、`xterm`、Noto Sans CJK | 虚拟显示与终端窗口 | `record.sh` |
-| `pdftotext`（poppler-utils） | 从 IP5306 手册 PDF 提取文本 | 旧 host 演示 |
-| JLCEDA Pro CLI（`lceda-pro`） | doctor、headless 打开工程 | 旧演示 |
-
-历史路径下的真实工程演示还需要：
-
-- `real-cases/eda-pager/EDA-Pager.eprj3`：按 `real-cases/README.md` / `scripts/fetch_real_case.sh` 自行下载并转换，仓库不收录上游源文件。
-- `docs/host-run/IP5306_datasheet.pdf`：公开器件手册，仓库不收录，可按 `docs/HOST_RUN.md` 获取。
-- `docs/host-run/ip5306-responses.json`：已提交的宿主抽取结果，无需 PDF 也能跑 host 模式。
-
-## 复现（当前路径）
-
-```bash
-git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
-cd margin-sentinel
-python3 -m pip install -e '.[dev,demo]'
-python3 demo/render_demo.py --check     # 只执行命令并测量时长，不渲染
-python3 demo/render_demo.py             # 渲染完整视频
-```
-
-`render_demo.py` 会：
-
-1. 执行脚本里每条命令并捕获输出（`demo/out/baseline`、`demo/out/current` 是中间产物）；
-2. 逐帧渲染终端画面、标题卡和结尾卡，字幕直接画进画面；
-3. 先写入 `margin-sentinel-demo.mp4.part`，`ffmpeg` 返回 0 后改名为最终文件。
-
-可用参数：
-
-| 参数 | 说明 |
-| --- | --- |
-| `--out PATH` | 输出路径，默认 `demo/margin-sentinel-demo-v0.6.0.mp4` |
-| `--check` | 只执行命令并打印预计时长，不渲染 |
-
-## 复现（历史抓屏路径）
-
-```bash
-bash demo/record.sh
-```
-
-该脚本会启动/复用 Xvfb `:21`、用 `xterm` 运行 `demo/run_demo.sh`、`ffmpeg` 抓屏，再生成标题卡与字幕并压制。可用环境变量覆盖：
-
-| 变量 | 默认值 |
-| --- | --- |
-| `DEMO_DISPLAY` | `:21` |
-| `DEMO_OUT` | `demo/out`（中间文件，已 gitignore） |
-| `DEMO_FINAL` | `demo/margin-sentinel-demo.mp4` |
-| `DEMO_COVER` | `demo/cover.png` |
-| `DEMO_DRIVER` | `demo/run_demo.sh` |
-
-## 检查产物
-
-```bash
-# 完整性：解码整片，能解码才说明 moov 完整
-ffmpeg -v error -i demo/margin-sentinel-demo.mp4 -f null -
-
-# 规格
-ffmpeg -hide_banner -i demo/margin-sentinel-demo.mp4 2>&1 | grep -E 'Duration|Video:'
-
-# 抽帧核对
-ffmpeg -hide_banner -loglevel error -ss 00:01:20 -i demo/margin-sentinel-demo.mp4 \
-  -frames:v 1 -update 1 /tmp/demo-frame.png
-```
-
-只检查文件大小不足以判断成品：`moov` 缺失的文件大小也可能正常，但任何播放器都打不开。
-
-## 边界
-
-- 视频只演示工具输出，不展示或分发 EDA-Pager 的上游原理图、PCB 和工程文件。
-- 视频和字幕中的数字来自当次真实报告；若代码或案例数据变化，应重新渲染，而不是手改画面或字幕。
-- 演示用于说明流程和可复核性，不构成对任何设计的签核结论。
+#嘉立创EDA AI生态热身赛

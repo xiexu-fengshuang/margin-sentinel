@@ -19,11 +19,11 @@ Report the original worst-case verdict first, then the baseline, unresolved chec
 
 For a full `.eprj3` review:
 
-- `lceda-pro` is installed and on `PATH` (tested with `4.1.126.e878aa07`).
-- A non-root OS user (default `user`) and an X display (default `:1`, e.g. Xvfb) are available.
-- Run `margin-sentinel doctor` first. If it fails, report the error and stop; do not fabricate a review.
+- Use a CLI-capable version of JLCEDA Pro on PATH or set `MARGIN_EDA_BINARY` to its executable. Tested on Windows with 4.1.128 and Linux with 4.1.126.
+- Linux needs a non-root editor user and an X display (e.g. Xvfb). Windows does not require X11.
+- Run `margin-sentinel doctor --probe` to open a temporary headless session, check connection and version, then close it. A passive `doctor` may return ok with connected=false before the editor starts. If the probe fails, use real exported files if available and clearly mark the run as offline.
 
-For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM) is needed; `lceda-pro` and Xvfb are not required. No API key is needed for `none`, `fixture` or `host` modes. On Windows this offline path is the only supported mode: `lceda-pro` is not installed there, `margin-sentinel doctor` reports a structured `ok: false` error, and the reviewer must obtain the exported `.enet`/BOM from a Linux machine.
+For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM) is needed; `lceda-pro` and Xvfb are not required. No API key is needed for `none`, `fixture` or `host` modes.
 
 ## One-shot workflow
 

@@ -1,0 +1,7 @@
+{
+  "conditions": {
+    "降压": {"VIN_40V": 36},
+    "上限": {"VIN_40V": 52}
+  },
+  "candidate": {"C1": {"voltage_max_v": 80}}
+}

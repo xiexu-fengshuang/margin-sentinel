@@ -1,6 +1,6 @@
 # 验收记录：裕量哨兵（MarginSentinel）v0.7.0
 
-2026-12-13 在 Windows、Python 3.12.10 运行全量测试，432 项通过，4 项依赖 EDA 的测试跳过。非 e2e 为 432 passed, 4 deselected。旧版实测记录及日期保留如下。新增 [A56–A60 复验说明](STUDY.md)。
+2026-12-13 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 439 项通过，无跳过。非 e2e 为 435 passed, 4 deselected。[视频运行证据](../demo/evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -85,6 +85,8 @@
 | A58 | 模型值可定位，虚构量值不得填入 | `tests/test_rating_trace.py`，手册数量单位匹配、错误单位、拒绝 999 V | 通过 |
 | A59 | 同一份离线报告可复验 | `scripts/test_study_ui.cjs`，jsdom 测试方案切换、选择、筛选、无匹配项；未人工检查浏览器布局 | 交互测试通过 |
 | A60 | 限定同版本、同样例的厂商比较 | `tests/test_vendor_registry.py`，不同版本、样例及提示词分组，跨传输方式去重 | 逻辑通过，历史 6 条未计入新版实测 |
+| A61 | Windows 无界面导出 | `doctor --probe` 实测连接成功且版本匹配，三个 .eprj3 均生成网表和 BOM，`tests/test_e2e.py` 四项通过 | 通过 |
+| A62 | 视频和实测记录一致 | [18 段分镜](../demo/SCRIPT.md)、[导出摘要](../demo/evidence.json)、[同款工况报告](../demo/marginal.study.html)，FFmpeg 完整解码 | 通过 |
 
 ## 2. 三个案例的实际结果
 

@@ -1,0 +1,123 @@
+{
+  "version": "0.7.0",
+  "eda": "4.1.128.eafc08c8",
+  "connected": true,
+  "versionMatch": true,
+  "cases": {
+    "normal": {
+      "project": "MarginNormal1205033104.eprj3",
+      "files": {
+        "enet": {
+          "name": "Board1__P1_netlist.enet",
+          "bytes": 8768,
+          "sha256": "5e92e9603ea122f427b20987cb0614c732836ccef9d29d423c1f78604dba23c7"
+        },
+        "csv": {
+          "name": "Board1__P1_bom.csv",
+          "bytes": 612,
+          "sha256": "55607d08c9b1b18b05b45e511ddaa74f09e507eecd4eb6fd5233db1c313c475e"
+        }
+      },
+      "verdict": "pass",
+      "counts": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 5,
+        "unknown": 0
+      },
+      "command": "python -m margin_sentinel.cli scan --project cases/normal/MarginNormal1205033104.eprj3"
+    },
+    "marginal": {
+      "project": "MarginMarginal1205033104.eprj3",
+      "files": {
+        "enet": {
+          "name": "Board1__P1_netlist.enet",
+          "bytes": 8794,
+          "sha256": "845687e4455751846915f65c80276c30564495980875404701c5b08508560df5"
+        },
+        "csv": {
+          "name": "Board1__P1_bom.csv",
+          "bytes": 516,
+          "sha256": "1af88b8f0349fbb4f3da9c351bc694730019112e633ebd3ca255598d375b5b93"
+        }
+      },
+      "verdict": "warn",
+      "counts": {
+        "violation": 0,
+        "critical": 1,
+        "pass": 4,
+        "unknown": 0
+      },
+      "command": "python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --fail-on violation"
+    },
+    "violation": {
+      "project": "MarginViolation1205033104.eprj3",
+      "files": {
+        "enet": {
+          "name": "Board1__P1_netlist.enet",
+          "bytes": 8933,
+          "sha256": "0e2a0932b1e28fa0a976e6072371bba65673977b157e210804ffeca7d9a83506"
+        },
+        "csv": {
+          "name": "Board1__P1_bom.csv",
+          "bytes": 634,
+          "sha256": "7eca8c6aa8060116657786dae9a707bdbae6b249b2d427b0b6cd24e2f8ea51d8"
+        }
+      },
+      "verdict": "fail",
+      "counts": {
+        "violation": 1,
+        "critical": 1,
+        "pass": 1,
+        "unknown": 2
+      },
+      "command": "python -m margin_sentinel.cli scan --project cases/violation/MarginViolation1205033104.eprj3"
+    }
+  },
+  "c1": [
+    {
+      "input": "36 V",
+      "rating": "50 V",
+      "original": 0.72,
+      "severity": "通过",
+      "candidate": 0.45,
+      "new_rating": "80 V"
+    },
+    {
+      "input": "40 V",
+      "rating": "50 V",
+      "original": 0.8,
+      "severity": "临界",
+      "candidate": 0.5,
+      "new_rating": "80 V"
+    },
+    {
+      "input": "52 V",
+      "rating": "50 V",
+      "original": 1.04,
+      "severity": "违规",
+      "candidate": 0.65,
+      "new_rating": "80 V"
+    }
+  ],
+  "page": "P1",
+  "power": {
+    "measured": "2.3 W",
+    "limit": "100 mW",
+    "ratio_text": "2304.0%"
+  },
+  "host": {
+    "line": 10,
+    "voltage": 6.0,
+    "part": "C181692",
+    "source": "C181692.txt",
+    "sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+    "with_source": "pass",
+    "without_source": "incomplete"
+  },
+  "mcp": [
+    "initialize    -> 协议 2025-06-18 · margin-sentinel 0.7.0",
+    "tools/list    -> 4 个工具：margin_sentinel_scan_netlist、margin_sentinel_scan_project、margin_sentinel_doctor、margin_sentinel_list_vendors",
+    "tools/call    -> verdict=fail · 共 8 项 · 违规 2 · 临界 1 · 通过 3 · 待确认 2"
+  ]
+}

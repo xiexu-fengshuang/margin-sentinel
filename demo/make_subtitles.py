@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build demo/subtitles.srt from the section timestamps written by run_demo.sh."""
+"""Build legacy-subtitles.srt from the section timestamps written by run_demo.sh."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MARKS = Path("/tmp/margin-demo-sections.log")
 VIDEO_START = Path("/tmp/margin-demo-video-start")
 TERMINAL = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "demo" / "out" / "terminal.mp4"
-OUT = ROOT / "demo" / "subtitles.srt"
+OUT = TERMINAL.parent / "legacy-subtitles.srt"
 
 TITLE_SECONDS = 11.0
 END_SECONDS = 12.0
