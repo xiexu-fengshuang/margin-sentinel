@@ -8,7 +8,7 @@ on:
 jobs:
   unit:
     # ubuntu runs the full unit suite; windows proves the offline --netlist path
-    # (the headless lceda-pro editor is Linux-only, so e2e always skips there).
+    # Windows live tests require an explicit MARGIN_EDA_BINARY outside CI.
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -24,7 +24,7 @@ jobs:
         run: python -m pip install -e '.[dev]'
       - name: Version command
         run: margin-sentinel --version
-      - name: Unit tests (e2e needs lceda-pro + Xvfb and is skipped)
+      - name: Unit tests (live editor is not installed in CI)
         run: python -m pytest -m "not e2e"
       - name: Offline netlist example
         # cross-platform replacement for an inline Python block: checks the

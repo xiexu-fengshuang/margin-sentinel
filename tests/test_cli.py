@@ -44,6 +44,7 @@ def test_cli_reports_structured_error_for_missing_project(capsys):
 
 def test_cli_doctor_reports_missing_editor_as_structured_error(monkeypatch, capsys):
     # Without lceda-pro on PATH (e.g. on Windows) doctor must not raise a traceback.
+    monkeypatch.delenv("MARGIN_EDA_BINARY", raising=False)
     monkeypatch.setattr(shutil, "which", lambda name: None)
     code = main(["doctor"])
     assert code == 2
@@ -54,6 +55,7 @@ def test_cli_doctor_reports_missing_editor_as_structured_error(monkeypatch, caps
 
 
 def test_cli_doctor_reports_the_binary_it_tried(monkeypatch, capsys):
+    monkeypatch.delenv("MARGIN_EDA_BINARY", raising=False)
     monkeypatch.setattr(shutil, "which", lambda name: None)
     code = main(["doctor", "--eda-binary", "easyeda-pro"])
     assert code == 2

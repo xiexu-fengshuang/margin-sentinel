@@ -221,6 +221,7 @@ def test_rails_must_be_finite_numbers(tmp_path):
 def test_doctor_tool_returns_a_structured_failure_without_the_editor(monkeypatch):
     import shutil
 
+    monkeypatch.delenv("MARGIN_EDA_BINARY", raising=False)
     monkeypatch.setattr(shutil, "which", lambda name: None)
     (response,) = _run([_call("margin_sentinel_doctor", {})])
     payload = _tool_payload(response)

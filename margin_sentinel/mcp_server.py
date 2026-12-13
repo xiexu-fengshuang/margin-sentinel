@@ -115,6 +115,7 @@ TOOLS: list[dict[str, Any]] = [
                 "eda_user": {"type": "string"},
                 "display": {"type": "string"},
                 "eda_binary": {"type": "string"},
+                "probe": {"type": "boolean", "description": "新建临时无界面会话，验证版本与连接后关闭"},
             },
             "additionalProperties": False,
         },
@@ -260,7 +261,7 @@ def _tool_doctor(args: dict[str, Any]) -> dict[str, Any]:
     )
     try:
         version = client.version()
-        doctor = client.doctor()
+        doctor = client.probe() if _optional_bool(args, "probe") else client.doctor()
     except EdaError as exc:
         return {"ok": False, "binary": client.binary, "error": str(exc)}
     return {"ok": True, "binary": client.binary, "version": version, "doctor": doctor}

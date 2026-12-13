@@ -60,8 +60,8 @@ def _chown_tree(path: Path, uid: int, gid: int) -> None:
 def _is_root() -> bool:
     """True only when the POSIX effective user id is 0.
 
-    ``os.geteuid`` does not exist on Windows; there the headless editor is not
-    supported at all, so the result is always False and no ``runuser``/``chown``
+    ``os.geteuid`` does not exist on Windows; there the headless editor is
+    independent of X11, so the result is always False and no ``runuser``/``chown``
     path is taken.
     """
     geteuid = getattr(os, "geteuid", None)
@@ -119,10 +119,12 @@ class EdaClient:
                 cmd,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout or self.timeout_s,
             )
         except FileNotFoundError as exc:
-            raise EdaError(f"{self.binary} not found: {exc}") from exc
+            raise EdaError(f"{self.binary} not found: {exc}. 请指定支持 CLI 的专业版路径 (--eda-binary 或 MARGIN_EDA_BINARY)。") from exc
         except subprocess.TimeoutExpired as exc:
             raise EdaError(f"{self.binary} timed out after {timeout or self.timeout_s}s: {' '.join(args)}") from exc
 
@@ -154,6 +156,21 @@ class EdaClient:
     def doctor(self) -> dict[str, Any]:
         return self._call(["doctor"], timeout=90)
 
+    def probe(self) -> dict[str, Any]:
+        """Start a private blank editor and check the bridge, even on cold start."""
+        session_id = self.open_editor()
+        try:
+            status = self.doctor()
+            if not isinstance(status, dict) or status.get("connected") is not True:
+                raise EdaError("editor opened but the bridge is not connected")
+            if status.get("versionMatch") is not True:
+                raise EdaError("editor and CLI versions do not match")
+        finally:
+            close_error = self.close_session(session_id)
+        if close_error:
+            raise EdaError(f"failed to close the probe session: {close_error}")
+        return status
+
     def version(self) -> str:
         if self._version is not None:
             return self._version
@@ -178,7 +195,7 @@ class EdaClient:
 
     def open_project(self, project_path: Path) -> str:
         value = self._call(
-            ["open", "--path", str(project_path), "--headless", "true"],
+            ["open", "--path", str(project_path.resolve()), "--headless", "true"],
             timeout=180,
         )
         return str(value["sessionId"])
@@ -198,7 +215,7 @@ class EdaClient:
                 "--session",
                 session_id,
                 "--code-file",
-                str(code_file),
+                str(code_file.resolve()),
                 "--args",
                 json.dumps(args, ensure_ascii=False),
                 "--timeout",
@@ -213,7 +230,7 @@ class EdaClient:
         session_id = self.open_project(project_path)
         try:
             js = Path(__file__).parent / "js" / "export.js"
-            value = self.invoke(session_id, js, {"outDir": str(out_dir)})
+            value = self.invoke(session_id, js, {"outDir": str(out_dir.resolve())})
         finally:
             close_error = self.close_session(session_id)
             if close_error:
@@ -254,7 +271,8 @@ def prepare_workdir(
             root = Path(eda_home or _user_home(eda_user)) / "margin-work"
         else:
             root = Path(tempfile.mkdtemp(prefix="margin-"))
-    root = Path(root)
+    # The EDA bridge can run in a different working directory from the caller.
+    root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
 
     run_dir = root / f"{project.stem}-{uuid.uuid4().hex[:8]}"

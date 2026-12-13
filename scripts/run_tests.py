@@ -5,9 +5,8 @@ On Linux this keeps the behaviour of ``scripts/run_all.sh``: it starts Xvfb on
 ``$DISPLAY`` (default ``:1``) when the display socket is missing, then runs
 pytest. The end-to-end tests that drive the headless ``lceda-pro`` editor need it.
 
-On Windows the headless editor is not supported, so Xvfb is skipped and pytest
-runs directly. The e2e tests skip themselves (no ``lceda-pro`` on PATH) and
-everything else, including the offline ``--netlist`` path, runs unchanged.
+On Windows set MARGIN_EDA_BINARY to a CLI-capable executable to opt into
+the live tests. No X11 server is needed.
 
 Usage:
     python scripts/run_tests.py                 # whole suite

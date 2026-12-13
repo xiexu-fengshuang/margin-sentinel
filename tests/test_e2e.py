@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from margin_sentinel.eda import resolve_binary
 from margin_sentinel.pipeline import scan_project
 
 pytestmark = pytest.mark.e2e
@@ -17,12 +18,17 @@ DISPLAY = os.environ.get("MARGIN_TEST_DISPLAY", ":1")
 
 
 def eda_ready() -> bool:
-    if shutil.which("lceda-pro") is None:
+    if shutil.which(resolve_binary()) is None:
+        return False
+    if os.name == "nt":
+        # Explicit opt-in avoids launching legacy GUI-only installations.
+        return bool(os.environ.get("MARGIN_EDA_BINARY"))
+    if os.name != "posix":
         return False
     return Path(f"/tmp/.X11-unix/X{DISPLAY.lstrip(':')}").exists()
 
 
-pytestmark = [pytestmark, pytest.mark.skipif(not eda_ready(), reason="lceda-pro or Xvfb display is unavailable")]
+pytestmark = [pytestmark, pytest.mark.skipif(not eda_ready(), reason="requires MARGIN_EDA_BINARY on Windows or EDA + X11 on Linux")]
 
 
 def load_case(key: str) -> tuple[Path, dict]:

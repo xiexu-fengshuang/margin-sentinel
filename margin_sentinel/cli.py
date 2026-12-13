@@ -110,7 +110,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     client = EdaClient(binary=args.eda_binary, user=args.eda_user, display=args.display)
     try:
         version = client.version()
-        doctor = client.doctor()
+        doctor = client.probe() if args.probe else client.doctor()
     except EdaError as exc:
         print(
             json.dumps(
@@ -217,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan.set_defaults(func=_cmd_scan)
 
     doctor = sub.add_parser("doctor", help="check the lceda-pro CLI environment")
+    doctor.add_argument("--probe", action="store_true", help="open a temporary headless session, verify the bridge and close it")
     doctor.add_argument("--eda-user", default="user")
     doctor.add_argument("--display", default=":1")
     doctor.add_argument("--eda-binary", help="editor CLI executable (default: lceda-pro, else easyeda-pro)")

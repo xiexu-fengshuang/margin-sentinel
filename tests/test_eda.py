@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 from margin_sentinel.eda import (
     EdaClient,
@@ -82,3 +83,39 @@ def test_client_uses_resolved_binary_in_commands(monkeypatch):
     monkeypatch.setattr(shutil, "which", lambda name: None)
     assert EdaClient()._command(["doctor"]) == ["lceda-pro", "doctor"]
     assert EdaClient(binary="easyeda-pro")._command(["doctor"]) == ["easyeda-pro", "doctor"]
+
+
+def test_relative_work_root_resolves_for_editor_process(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    project = tmp_path / "中文.eprj3"
+    project.mkdir()
+    copied, exports = prepare_workdir(project, work_root=Path("relative"), eda_user=None)
+    assert copied.is_absolute() and exports.is_absolute()
+    assert copied.parent == exports.parent
+
+
+def test_cli_decodes_utf8_independently_of_windows_codepage(monkeypatch):
+    def fake_run(cmd, **kwargs):
+        assert kwargs["encoding"] == "utf-8"
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok":true,"value":{"name":"电源"}}')
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert EdaClient(user=None).doctor()["name"] == "电源"
+
+
+def test_probe_closes_only_its_session_even_on_failure(monkeypatch):
+    import pytest
+    from margin_sentinel.eda import EdaError
+
+    closed = []
+    client = EdaClient()
+    monkeypatch.setattr(client, "open_editor", lambda: "temporary")
+    monkeypatch.setattr(client, "close_session", closed.append)
+    for connected, match in [(False, None), (True, False), (True, True)]:
+        status = {"connected": connected, "versionMatch": match}
+        monkeypatch.setattr(client, "doctor", lambda: status)
+        if match:
+            assert client.probe() == status
+        else:
+            with pytest.raises(EdaError):
+                client.probe()
+    assert closed == ["temporary"] * 3
