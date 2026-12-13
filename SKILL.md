@@ -170,7 +170,7 @@ Write a JSON object keyed by request id:
     "source_section": {"voltage_max_v": "Absolute Maximum Ratings"},
     "limit_class": {"voltage_max_v": "absolute_max"}
   },
-  "finding:power:R1": "更换为额定功率不低于 2.88 W 的电阻。"
+  "finding:power:R1": "更换为额定功率严格大于 2.88 W 的电阻。"
 }
 ```
 

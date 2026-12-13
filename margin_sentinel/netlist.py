@@ -16,8 +16,17 @@ def read_netlist(path: Path) -> dict[str, Any]:
     ``components`` and expose ``props`` plus ``pinInfoMap`` (pin -> net).
     """
     data = json.loads(path.read_text(encoding="utf-8-sig"))
-    if "components" not in data or not isinstance(data["components"], dict):
+    if not isinstance(data, dict) or not isinstance(data.get("components"), dict):
         raise ValueError(f"{path} is not a JLCEDA JSON netlist (missing components)")
+    for cid, item in data["components"].items():
+        if not isinstance(item, dict):
+            raise ValueError(f"invalid component {cid}: expected an object")
+        for key in ("props", "pinInfoMap"):
+            if item.get(key) is not None and not isinstance(item[key], dict):
+                raise ValueError(f"invalid component {cid}: {key} must be an object")
+        for pin, info in (item.get("pinInfoMap") or {}).items():
+            if not isinstance(info, dict) or not isinstance(info.get("net"), (str, type(None))):
+                raise ValueError(f"invalid component {cid}: invalid pin {pin}")
     return data
 
 

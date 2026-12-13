@@ -190,15 +190,17 @@ def _fmt_ratio(ratio: float) -> str:
     return f"{ratio * 100:.1f}%"
 
 
-def _suggestion(rule: str, severity: str, parameter: str, stress: float, critical_at: float) -> str:
+def _suggestion(rule: str, severity: str, parameter: str, stress: float, critical_at: float, *, operating: bool = False) -> str:
     if severity == "pass":
         return "无需整改；建议在高温或批次波动场景下复核降额。"
     needed = stress / critical_at if critical_at else stress
     unit = {"voltage": "V", "power": "W", "current": "A"}[rule]
-    need_text = f"{needed:.3g} {unit}"
-    if severity == "critical":
-        return f"裕量低于目标，建议将{parameter}提升到至少 {need_text}，或降低该网络电压/负载。"
-    return f"已超出额定值，必须更换{parameter}不低于 {need_text} 的器件，或降低网络电压/负载。"
+    need_text = f"{needed:.12g} {unit}"
+    if operating:
+        return f"超出工作范围，请核实工作电压上限至少为 {need_text}，或降低输入电压。"
+    # classify() includes equality in the critical band.
+    reason = "达到临界阈值" if severity == "critical" else "达到违规阈值"
+    return f"{reason}，建议选择{parameter}严格大于 {need_text} 的器件，或降低应力并复验。"
 
 
 def _finding(
@@ -542,6 +544,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                                 "耐压",
                                 stress.value,
                                 1.0 if limit_class == "operating" else critical_at_comp,
+                                operating=limit_class == "operating",
                             ),
                             inputs=voltage_inputs,
                             limit_class=limit_class,
@@ -728,7 +731,7 @@ def summarize(findings: list[dict[str, Any]]) -> dict[str, Any]:
             else (
                 "warn"
                 if by_severity["critical"]
-                else ("incomplete" if by_severity["unknown"] else "pass")
+                else ("incomplete" if not findings or by_severity["unknown"] else "pass")
             )
         ),
     }

@@ -93,7 +93,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         return 1
     if fail_on == "critical" and (summary["by_severity"]["violation"] or summary["by_severity"]["critical"]):
         return 1
-    if fail_on in ("unknown", "incomplete") and summary["by_severity"]["unknown"]:
+    if fail_on in ("unknown", "incomplete") and (not summary["total"] or summary["by_severity"]["unknown"]):
         return 1
     return 0
 
@@ -250,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_stdout()
     try:
         return args.func(args)
-    except (EdaError, ValueError, RuntimeError) as exc:
+    except (EdaError, ValueError, RuntimeError, OSError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 2
 

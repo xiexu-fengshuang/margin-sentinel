@@ -170,6 +170,14 @@ def load_config(path: str | Path | None) -> dict:
         raise ValueError(f"invalid JSON in config {config_path}: {exc}") from exc
     except OSError as exc:
         raise ValueError(f"cannot read config {config_path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("config must be a JSON object")
+    for name in ("checks", "rails", "part_ratings", "severity", "current_estimates"):
+        if name in data and not isinstance(data[name], dict):
+            raise ValueError(f"{name} must be an object")
+    for key, value in data.get("checks", {}).items():
+        if not isinstance(value, bool):
+            raise ValueError(f"checks.{key} must be a boolean")
     cfg = _deep_merge(DEFAULT_CONFIG, data)
     _validate(cfg)
     return cfg

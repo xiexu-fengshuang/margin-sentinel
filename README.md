@@ -507,7 +507,7 @@ JSON 关键字段：
     "estimated": false,
     "assumptions": [],
     "basis": "估算功耗 2.3 W / 额定 100 mW = 2304.0%，阈值 80%",
-    "suggestion": "已超出额定值，必须更换额定功率不低于 2.88 W 的器件……",
+    "suggestion": "达到违规阈值，建议选择额定功率严格大于 2.88 W 的器件……",
     "suggestion_source": "rule-template"
   }]
 }
@@ -599,7 +599,7 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 #                        "source_section": {"voltage_max_v": "Absolute Maximum Ratings"},
 #                        "limit_class": {"voltage_max_v": "absolute_max"},
 #                        "evidence": "DC voltage 50 V", "confidence": 0.9},
-#   "finding:power:R1": "更换为额定功率不低于 2.88 W 的电阻。"
+#   "finding:power:R1": "更换为额定功率严格大于 2.88 W 的电阻。"
 # }
 
 # 第二遍：应用宿主响应并改写建议

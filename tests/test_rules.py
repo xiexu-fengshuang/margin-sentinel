@@ -65,7 +65,7 @@ def test_voltage_margin_pass_critical_and_violation():
     violation = finding(40.0, "VIN_48V")
     assert violation["severity"] == "violation"
     assert violation["ratio"] == 1.2
-    assert "必须更换耐压不低于 60 V" in violation["suggestion"]
+    assert "耐压严格大于 60 V" in violation["suggestion"]
 
 
 def test_power_margin_uses_squared_voltage_and_fix_suggestion():
@@ -134,7 +134,7 @@ def test_unknown_stress_and_missing_rating_are_never_silently_passed():
 
 
 def test_summarize_verdicts():
-    assert summarize([])["verdict"] == "pass"
+    assert summarize([])["verdict"] == "incomplete"
 
     critical = make_comp(
         designator="C1", pins={"1": "GND", "2": "VIN_40V"}, voltage_limit_v=50.0
@@ -656,7 +656,7 @@ def test_configured_profile_tightens_the_critical_boundary():
     assert finding["inputs"]["voltage_critical_at"] == pytest.approx(0.6)
     assert "阈值 60%（二类陶瓷电容）" in finding["basis"]
     # the fix suggestion must use the tightened threshold: 7.5 V / 0.6 = 12.5 V
-    assert "至少 12.5 V" in finding["suggestion"]
+    assert "严格大于 12.5 V" in finding["suggestion"]
 
 
 def test_each_family_uses_its_own_threshold():

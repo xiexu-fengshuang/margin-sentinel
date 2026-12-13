@@ -241,6 +241,8 @@ def _finish_review(
     adapter: Any,
 ) -> dict[str, Any]:
     findings = evaluate(components, cfg)
+    if not findings:
+        warnings.append('没有可执行的检查项，请检查网表、器件属性和 checks 配置。')
 
     if rewrite_suggestions and adapter.mode != "none":
         for finding in findings:

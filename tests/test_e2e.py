@@ -151,7 +151,7 @@ def test_host_mode_writes_requests_and_applies_responses(tmp_path):
                     "evidence": "DC voltage 50 V",
                     "confidence": 0.9,
                 },
-                "finding:power:R1": "更换为额定功率不低于 2.88 W 的电阻。",
+                "finding:power:R1": "更换为额定功率严格大于 2.88 W 的电阻。",
             }
         ),
         encoding="utf-8",
@@ -182,4 +182,4 @@ def test_host_mode_writes_requests_and_applies_responses(tmp_path):
 
     r1_power = get_finding(report, "R1", "power")
     assert r1_power["suggestion_source"] == "llm-host"
-    assert r1_power["suggestion"] == "更换为额定功率不低于 2.88 W 的电阻。"
+    assert r1_power["suggestion"] == "更换为额定功率严格大于 2.88 W 的电阻。"
