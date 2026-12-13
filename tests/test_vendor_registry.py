@@ -308,6 +308,9 @@ def test_verify_vendor_marks_direct_and_relay_transport(mock_api, tmp_path, monk
     assert code == 0
     record = json.loads(next((tmp_path / "records").glob("qwen-*.json")).read_text(encoding="utf-8"))
     assert record["schema_version"] == "1.2"
+    from margin_sentinel import __version__
+    assert record["project_version"] == __version__
+    assert len(record["prompt_sha256"]) == 64
     assert record["protocol"] == "openai_compat"
     assert record["transport"] == "relay"
     assert record["model_vendor"] is None
@@ -474,3 +477,16 @@ def test_matrix_summarize_only_writes_summary(tmp_path, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert payload["records"] == 1
     assert "DeepSeek 深度求索" in summary.read_text(encoding="utf-8")
+
+
+def test_summary_separates_version_sample_prompt_and_deduplicates_transport():
+    module = _load_script("verify_matrix")
+    record = dict(ok=True, model_vendor="Acme", transport="direct", project_version="1.0",
+                  part="A", model="m1", expected={"voltage_max_v": 6, "tolerance_v": 0.01},
+                  datasheet_sha256="a" * 64, prompt_sha256="b" * 64)
+    records = [record, dict(record, transport="relay"), dict(record, project_version="2.0"),
+               dict(record, datasheet_sha256="c" * 64), dict(record, prompt_sha256="d" * 64),
+               dict(record, project_version=None), dict(record, transport="local")]
+    summary = "\n".join(module._comparison_groups(records, {}))
+    assert summary.count("组内去重 1 家") == 4
+    assert "历史成功记录共 2 条" in summary

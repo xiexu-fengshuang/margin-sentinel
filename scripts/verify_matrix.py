@@ -181,6 +181,36 @@ def _vendor_of(record: dict[str, Any], annotations: dict[str, dict[str, Any]]) -
     return "", "未标注"
 
 
+def _comparison_groups(records, annotations):
+    """Keep incompatible and untraceable runs out of the same-version comparison."""
+    groups = {}
+    excluded = 0
+    for record in records:
+        vendor, _ = _vendor_of(record, annotations)
+        transport, _ = _transport_of(record)
+        expected = record.get("expected") or {}
+        key = (
+            record.get("project_version"), record.get("datasheet_sha256"), record.get("prompt_sha256"),
+            record.get("part"), expected.get("voltage_max_v"), expected.get("tolerance_v"),
+        )
+        if (not vendor or not record.get("model") or not all(key[:4])
+                or None in key[4:] or transport not in ("direct", "relay")
+                or record.get("ok") is not True):
+            excluded += 1
+            continue
+        groups.setdefault(key, {}).setdefault(vendor.casefold().strip(), vendor)
+    lines = ["", "## 同版本、同样例的可比记录", "",
+             f"未纳入可比组的历史成功记录共 {excluded} 条。缺少版本、输入或提示词摘要、厂商归属不明、本地运行时均单列在上方明细中。"]
+    if not groups:
+        lines += ["", "暂无证据完整的可比组。"]
+    for (version, sample, prompt, part, target, tolerance), names in groups.items():
+        lines.extend(["", f"- v{_cell(version)} · {_cell(part)} · {target} ± {tolerance} V · "
+                      f"组内去重 {len(names)} 家，含有归属标注的中转记录。"
+                      + "、".join(sorted(_cell(v) for v in names.values())),
+                      f"  - 输入 SHA-256 `{sample}`", f"  - 提示词 SHA-256 `{prompt}`"])
+    return lines
+
+
 def render_summary(
     records: list[dict[str, Any]],
     sample: str,
@@ -258,7 +288,7 @@ def render_summary(
         + "。"
     )
 
-    lines += stats + [
+    lines += stats + _comparison_groups(ok_records, annotations) + [
         "",
         "## 口径",
         "",
@@ -268,7 +298,7 @@ def render_summary(
         "OpenAI 兼容入口的中转记录未标注时显示“未标注”，不做模型名猜测。",
         "- `transport=direct` 表示请求发往该厂商自己的端点；`relay` 表示由其他主机（网关/中转）应答，"
         "只证明适配器与该入口可用，不等同于厂商原生协议验证；`local` 为本机运行时。",
-        "- 同一厂商只计一次；所有记录使用同一作品版本与同一测试样例。",
+        "- 历史统计按传输方式展示，不能相加作为赛事计数。可比组按作品版本、输入、提示词、料号和目标分组，各组内按厂商名称去重。",
         "",
     ]
     return "\n".join(lines)

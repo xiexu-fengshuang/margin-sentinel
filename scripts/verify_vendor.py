@@ -27,8 +27,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from margin_sentinel import __version__  # noqa: E402
 from margin_sentinel.config import load_config  # noqa: E402
 from margin_sentinel.llm import (  # noqa: E402
+    EXTRACTION_PROMPT,
     VENDOR_REGISTRY,
     build_adapter,
     read_datasheet_text,
@@ -177,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
 
     record = {
         "schema_version": "1.2",
+        "project_version": __version__,
+        "prompt_sha256": _sha256(EXTRACTION_PROMPT.format(part=args.part, text=text[:12000])),
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "ok": ok,
         "vendor": adapter.vendor,
