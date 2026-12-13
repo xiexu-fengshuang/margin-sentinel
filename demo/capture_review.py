@@ -45,7 +45,7 @@ def main():
                     versionMatch=doctor["versionMatch"], cases={})
     for name in ("normal", "marginal", "violation"):
         project, = (ROOT / "cases" / name).glob("*.eprj3")
-        flags = ["--study", "demo/conditions.json", "--fail-on", "violation"] if name == "marginal" else []
+        flags = ["--schematic", "--study", "demo/conditions.json", "--fail-on", "violation"] if name == "marginal" else []
         with tempfile.TemporaryDirectory(dir=OUT) as scratch:
             args = [*CLI, "scan", "--project", project.relative_to(ROOT).as_posix(), "--out", "demo/out/review",
                     "--report-name", name, "--keep-work", "--work-root", Path(scratch).relative_to(ROOT).as_posix(),

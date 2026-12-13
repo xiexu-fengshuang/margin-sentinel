@@ -10,6 +10,8 @@
 
 ## 先复验片中的 C1
 
+影片仍为 v0.7.0 无声版。同一输入的交互报告已升级到 v0.8.0，新增图纸定位与[离线位号查询](../docs/STUDY.md#原理图定位)。
+
 下载 [marginal.study.html](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html) 到本地打开，选择 **C1 → 上限 → 候选复验**。原方案的 52 V / 50 V 为 104%，假设改为 80 V 耐压后为 65%。复验只改动额定值假设，原工程保持不变。[bus.study.html](bus.study.html) 是另一个包含手册抽取的合成示例。
 
 在仓库根目录使用 Windows PowerShell，第一行填写实际支持 CLI 的嘉立创 EDA 专业版路径。实测版本 4.1.128.eafc08c8。
@@ -17,7 +19,7 @@
 ```powershell
 $env:MARGIN_EDA_BINARY = 'D:\EDA\lceda-pro.exe'
 python -m margin_sentinel.cli doctor --probe
-python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --out demo/out --report-name marginal --fail-on violation
+python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --schematic --out demo/out --report-name marginal --fail-on violation
 ```
 
 第二条命令只在临时会话连通、版本匹配且成功关闭后返回成功。第三条命令写出报告并按预期返回 **1**，因为被拦截的是原方案。输入或执行错误返回 **2**。在 Linux 上使用相同参数，先准备 X11 环境。

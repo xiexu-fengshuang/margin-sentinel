@@ -137,7 +137,16 @@ def export_study(data: dict, report: dict, out: Path, name: str) -> dict:
     template = Path(__file__).with_name("study.html").read_text(encoding="utf-8")
     html_path.write_text(template.replace("/*STUDY_DATA*/", raw.replace("<", r"\u003c")), encoding="utf-8")
     json_path.write_text(raw + "\n", encoding="utf-8")
+    extra = {}
+    if "schematic" in data:
+        index = data["schematic"]
+        extra["schematic"] = {
+            "targets": len(index["targets"]),
+            "pages": len(index["pages"]),
+            "previews": sum("svg" in p for p in index["pages"].values()),
+        }
     return {
+        **extra,
         "json": str(json_path), "html": str(html_path),
         **{key: data[key]["summary"] for key in ("original", "candidate") if key in data},
     }

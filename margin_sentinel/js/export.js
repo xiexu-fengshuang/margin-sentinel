@@ -14,6 +14,7 @@ for (let i = 0; i < 20; i++) {
 }
 if (!project) throw new Error("getCurrentProjectInfo returned undefined");
 const boards = [];
+const filenames = new Set();
 
 function safeName(text) {
   return String(text || "board").replace(/[^A-Za-z0-9_.-]+/g, "_");
@@ -41,7 +42,11 @@ for (const board of project.data || []) {
       await eda.dmt_EditorControl.waitForDocumentReady(tabId);
       await eda.sch_Document.waitForAllDocsConsistent();
 
-      const base = safeName(board.name) + "__" + safeName(page.name);
+      // A board and page name may normalize to the same ASCII stem.
+      const stem = safeName(board.name) + "__" + safeName(page.name);
+      let base = stem;
+      for (let n = 2; filenames.has(base.toLowerCase()); n++) base = stem + "__" + n;
+      filenames.add(base.toLowerCase());
       const netFile = await eda.sch_ManufactureData.getNetlistFile(base + "_netlist", "JLCEDA");
       if (netFile) {
         const netPath = outDir + "/" + base + "_netlist.enet";
@@ -53,6 +58,29 @@ for (const board of project.data || []) {
         const bomPath = outDir + "/" + base + "_bom.csv";
         const saved = await eda.sys_FileSystem.saveFileToFileSystem(bomPath, bomFile, undefined);
         entry.bom = { file: bomPath, size: bomFile.size, saved: !!saved };
+      }
+      if (args.schematic) {
+        // Graphics are optional. A failed preview must not discard valid exports.
+        try {
+          entry.sheet = schematic.uuid;
+          if (!await eda.dmt_EditorControl.activateDocument(tabId)) throw new Error("cannot activate page");
+          const parts = await eda.sch_PrimitiveComponent.getAll("part", false);
+          entry.parts = parts.map(c => ({
+            uid: c.getState_UniqueId(), primitive: c.getState_PrimitiveId(),
+            ref: c.getState_Designator(), x: c.getState_X(), y: c.getState_Y()
+          }));
+          const svg = await eda.sch_ManufactureData.getSvgFile(base);
+          if (!svg || !svg.name.toLowerCase().endsWith(".svg")) {
+            throw new Error("no single-page SVG (multi-page ZIP unsupported)");
+          }
+          const file = outDir + "/" + base + ".svg";
+          if (!await eda.sys_FileSystem.saveFileToFileSystem(file, svg, undefined)) {
+            throw new Error("could not save SVG");
+          }
+          entry.svg = file;
+        } catch (err) {
+          entry.previewError = String(err.message || err);
+        }
       }
     } catch (err) {
       entry.skipped = String((err && err.message) || err);

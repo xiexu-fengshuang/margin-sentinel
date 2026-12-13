@@ -17,6 +17,7 @@ from .normalize import Component, RatingInputError, normalize_components, parse_
 from .part_cache import load_part_cache
 from .report import build_report, render_markdown, write_json, write_markdown
 from .rules import evaluate
+from .schematic import build_schematic
 from .study import export_study, load_study, run_study, validate_targets
 from .topology import apply_current_estimates
 
@@ -280,8 +281,11 @@ def _finish_review(
     redact: bool,
     adapter: Any,
     study_plan: dict | None,
+    schematic: dict | None = None,
 ) -> dict[str, Any]:
     study = run_study(study_plan, components, cfg) if study_plan else None
+    if schematic and study:
+        study["schematic"] = schematic
     apply_current_estimates(components, cfg)
     findings = evaluate(components, cfg)
     if not findings:
@@ -361,7 +365,10 @@ def scan_project(
     llm_api_key_env: str | None = None,
     disable_topology: bool = False,
     study_path: Path | None = None,
+    schematic: bool = False,
 ) -> dict[str, Any]:
+    if schematic and redact:
+        raise ValueError("--schematic contains complete page images and cannot be used with --redact")
     project = Path(project)
     display_path = display_path or str(project)
     project = project.resolve()
@@ -371,6 +378,8 @@ def scan_project(
     study_plan = load_study(study_path, redact)
     cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
 
+    if schematic and not study_plan:
+        study_plan = {"conditions": {}}
     eda = EdaClient(binary=eda_binary, user=eda_user, display=display)
     eda_version = eda.version()
 
@@ -383,7 +392,7 @@ def scan_project(
     run_dir = work_project.parent
     warnings: list[str] = []
     try:
-        export = eda.export_project(work_project, exports)
+        export = eda.export_project(work_project, exports, schematic=schematic)
         warnings.extend(export.warnings)
 
         netlists: list[dict[str, Any]] = []
@@ -445,6 +454,7 @@ def scan_project(
             redact=redact,
             adapter=adapter,
             study_plan=study_plan,
+            schematic=build_schematic(export, components, warnings) if schematic else None,
         )
     finally:
         if not keep_work:

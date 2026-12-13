@@ -4,6 +4,32 @@
 
 这是合成直流网表。AUX 上的 U1 用来展示如何核对手册，和 BUS 上的器件没有供电关系。候选额定值是假设值，实际选型还要核对封装、温升、瞬态与具体料号。工具不写回原理图或 BOM。
 
+## 原理图定位
+
+[原理图联动示例](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)来自仓库的 marginal 工程。下载 HTML 后双击打开。选中 C1 的上限格，聚焦图显示电容所在支路。点“查看整页”，选择 R1 或 R2 的圆圈即可反查当前工况下该器件的首条检查。切换器件会清空搜索与筛选。计算使用的候选值不会覆盖图纸上的原始标注。
+
+在仓库根目录可直接查询随附的 [JSON](../demo/marginal.study.json)，无需安装 EDA。
+
+```shell
+python -m margin_sentinel.cli locate --report demo/marginal.study.json --ref C1
+```
+
+应返回 `live=false`、`Board1 / P1`、X 650、Y 610。要为自己的工程生成报告，先配置支持 CLI 的 EDA，再按下例替换路径与工况文件。省略 `--study` 时只计算基准工况。
+
+```shell
+python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --schematic --out demo/out --report-name marginal
+```
+
+**要在编辑器中定位**，需另有已打开该工程的 EDA 会话。扫描用的临时副本会话已经关闭。用对应版本的 EDA CLI 执行 `session list` 核对会话，将下方 SESSION_ID 换为实际值。HTML 自身不会连接编辑器。
+
+```shell
+python -m margin_sentinel.cli locate --report demo/out/marginal.study.json --ref C1 --session SESSION_ID
+```
+
+本地工程的运行时 UUID 可能随副本路径改变。定位按工程名、原理图及图页 UUID、位号、器件唯一 ID、图元 ID 和坐标核对。它会激活图页、清除上一次选择、交叉选择并缩放，回读选中 ID 和视口后才返回 `live=true`。不保存设计，不关闭传入的会话。定位只确认位置，改值、换料或改线后要重新扫描才能确认电气结果。
+
+**图纸保密**　`--schematic` 仅适用于 `--project`，与 `--redact` 互斥。HTML 与 JSON 都可能含完整图纸、标注和网络信息。仅分享有权公开的工程。重复位号和不唯一的器件 ID 不定位。单次扫描嵌入的 SVG 原始数据合计上限为 16 MiB，超限、无有效视图或返回多页 ZIP 时会警告，并尽量保留可用坐标。
+
 ## 从仓库根目录复现
 
 Python 3.10 及以上，运行时只用标准库。以下单行命令适用于 PowerShell 和 Bash，Linux 可将 `python` 换成 `python3`。

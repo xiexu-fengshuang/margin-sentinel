@@ -473,7 +473,7 @@ def build_script() -> Playback:
     p.scene(
         "[4/8] Agent 接入",
         "MCP stdio 服务器：宿主直接调工具，结论与 CLI 一致",
-        "MCP：握手、4 个工具、一次真实离线审查，结论与 CLI 完全一致（fail · 8 项）",
+        "MCP：握手、列举工具、一次真实离线审查，结论与 CLI 完全一致（fail · 8 项）",
     )
     p.command(f"{PY} demo/show_mcp.py", 8.0)
     p.text("不支持 MCP 的宿主可改用 SKILL.md，按其中的命令调用同一个 CLI。", DIM)

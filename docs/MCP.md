@@ -44,10 +44,11 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 | --- | --- | --- |
 | `margin_sentinel_scan_netlist` | 审查导出的 `.enet` 网表（可选 BOM），离线可用 | `netlist` |
 | `margin_sentinel_scan_project` | 通过 `lceda-pro` headless 审查 `.eprj3` 文件夹工程 | `project` |
+| `margin_sentinel_locate` | 按位号查询图页与坐标，指定已有 `session` 后在 EDA 中选中并缩放 | `report`、`ref` |
 | `margin_sentinel_doctor` | 默认查询状态。传入 `{"probe":true}` 会打开临时无界面会话，核对连接及版本后关闭 | 无 |
 | `margin_sentinel_list_vendors` | 列出已实现适配器的厂商、协议、默认模型与密钥环境变量 | 无 |
 
-两个 scan 工具共用的可选参数：`study`、`llm_responses`、`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
+两个 scan 工具共用的可选参数：`study`、`llm_responses`、`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `schematic`、`eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
 
 返回值是 `content[0].text` 里的一段 JSON：
 
@@ -64,6 +65,16 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
   "findings": []
 }
 ```
+
+## 定位示例
+
+对 `margin_sentinel_scan_project` 传入 `"schematic": true`，从响应中读取 `study.json` 路径和 `study.schematic` 覆盖统计。图纸仅包含在生成的文件中。可用仓库样例直接测试离线调用。
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"margin_sentinel_locate","arguments":{"report":"demo/marginal.study.json","ref":"C1"}}}
+```
+
+在参数中增加目标工程的 `session` 会改变当前选中项和视口。仅在返回 `live=true` 时报告已选中。详见[图纸保密与定位限制](STUDY.md#原理图定位)。
 
 ## 错误语义
 
@@ -88,7 +99,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"margin_sentinel_scan_netlist","arguments":{"netlist":"examples/offline/demo.enet","bom":"examples/offline/demo_bom.csv","out_dir":"reports-mcp","report_name":"mcp-offline","include_findings":false}}}' \
   | python -m margin_sentinel.mcp_server
 
-python -m pytest tests/test_mcp_server.py -q   # 18 项：握手、协议错误、四个工具、stdio 端到端
+python -m pytest tests/test_mcp_server.py -q   # 18 项：握手、协议错误、五个工具、stdio 端到端
 ```
 
 服务器输出为 UTF-8；在仍使用 GBK 代码页的 Windows 传统控制台里可能看到乱码，可先执行 `chcp 65001`，或改用 `python -X utf8 -m margin_sentinel.mcp_server`。把输出接到其他程序时，请让对方也按 UTF-8 读取（GBK 解码会把 UTF-8 中文解码出多余的 `\`）。

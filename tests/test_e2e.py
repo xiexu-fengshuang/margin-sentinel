@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from margin_sentinel.eda import resolve_binary
+from margin_sentinel.eda import EdaClient, EdaError, prepare_workdir, resolve_binary
+from margin_sentinel.schematic import locate
 from margin_sentinel.pipeline import scan_project
 
 pytestmark = pytest.mark.e2e
@@ -189,3 +190,33 @@ def test_host_mode_writes_requests_and_applies_responses(tmp_path):
     r1_power = get_finding(report, "R1", "power")
     assert r1_power["suggestion_source"] == "llm-host"
     assert r1_power["suggestion"] == "更换为额定功率严格大于 2.88 W 的电阻。"
+
+
+def test_schematic_cross_probe_in_another_project_copy(tmp_path):
+    project, _ = load_case("marginal")
+    result = scan_project(project, None, tmp_path, schematic=True, display=DISPLAY)
+    assert result["study"]["schematic"] == {"targets": 3, "pages": 1, "previews": 1}
+    report = Path(result["study"]["json"])
+    payload = json.loads(report.read_text(encoding="utf-8"))
+    assert len(payload["original"]["runs"]) == 1
+    client = EdaClient(display=DISPLAY)
+    copied, _ = prepare_workdir(project)
+    try:
+        session = client.open_project(copied)
+        try:
+            for ref in ("C1", "R1"):
+                result = locate(report, ref, session, display=DISPLAY)
+                target = result["location"]
+                assert result["live"]
+                assert result["verification"]["selected"] == target["primitive"]
+                view = result["verification"]["viewport"]
+                assert view["left"] <= target["x"] <= view["right"]
+                assert view["bottom"] <= target["y"] <= view["top"]
+            payload["schematic"]["targets"][target["uid"]]["x"] += 1
+            report.write_text(json.dumps(payload), encoding="utf-8")
+            with pytest.raises(EdaError, match="component changed"):
+                locate(report, ref, session, display=DISPLAY)
+        finally:
+            assert client.close_session(session) is None
+    finally:
+        shutil.rmtree(copied.parent, ignore_errors=True)

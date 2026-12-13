@@ -27,6 +27,7 @@ from . import __version__
 from .eda import EdaClient, EdaError
 from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
+from .schematic import locate
 
 SERVER_NAME = "margin-sentinel"
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -93,6 +94,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
+                "schematic": {"type": "boolean", "description": "在报告中嵌入完整原理图和定位信息，与 redact 互斥"},
                 "project": {"type": "string", "description": ".eprj3 文件夹工程路径"},
                 "eda_user": {"type": "string", "description": "运行编辑器的系统用户（默认 user）"},
                 "display": {"type": "string", "description": "headless 编辑器使用的 X display（默认 :1）"},
@@ -102,6 +104,24 @@ TOOLS: list[dict[str, Any]] = [
                 **_COMMON_SCAN_PROPERTIES,
             },
             "required": ["project"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "margin_sentinel_locate",
+        "title": "定位原理图器件",
+        "description": "按位号查询 .study.json。仅指定 session 时切换该会话的图页、选择和缩放，不保存工程。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "report": {"type": "string", "description": "启用 schematic 的 .study.json 路径"},
+                "ref": {"type": "string", "description": "位号，如 C1"},
+                "session": {"type": "string", "description": "可选，已打开的编辑器会话 ID"},
+                "eda_binary": {"type": "string"},
+                "eda_user": {"type": "string"},
+                "display": {"type": "string"},
+            },
+            "required": ["report", "ref"],
             "additionalProperties": False,
         },
     },
@@ -242,6 +262,7 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
     work_root = _optional_str(args, "work_root")
     result = scan_project(
         project=project,
+        schematic=_optional_bool(args, "schematic"),
         eda_user=args.get("eda_user") or "user",
         display=args.get("display") or ":1",
         eda_binary=_optional_str(args, "eda_binary"),
@@ -251,6 +272,12 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
         **_scan_common(args),
     )
     return _scan_payload(result, args)
+
+
+def _tool_locate(args: dict[str, Any]) -> dict[str, Any]:
+    return locate(Path(_require_str(args, "report")), _require_str(args, "ref"),
+                  _optional_str(args, "session"), binary=_optional_str(args, "eda_binary"),
+                  user=_optional_str(args, "eda_user") or "user", display=_optional_str(args, "display") or ":1")
 
 
 def _tool_doctor(args: dict[str, Any]) -> dict[str, Any]:
@@ -278,6 +305,7 @@ def _tool_list_vendors(args: dict[str, Any]) -> dict[str, Any]:
 TOOL_IMPLEMENTATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "margin_sentinel_scan_netlist": _tool_scan_netlist,
     "margin_sentinel_scan_project": _tool_scan_project,
+    "margin_sentinel_locate": _tool_locate,
     "margin_sentinel_doctor": _tool_doctor,
     "margin_sentinel_list_vendors": _tool_list_vendors,
 }

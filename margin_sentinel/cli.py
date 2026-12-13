@@ -12,6 +12,7 @@ from . import __version__
 from .eda import EdaClient, EdaError
 from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
+from .schematic import locate
 
 
 def _parse_rails(items: list[str] | None) -> dict[str, float]:
@@ -36,6 +37,8 @@ def _parse_rails(items: list[str] | None) -> dict[str, float]:
 def _cmd_scan(args: argparse.Namespace) -> int:
     if bool(args.project) == bool(args.netlist):
         raise ValueError("specify exactly one of --project (live EDA) or --netlist (offline)")
+    if args.schematic and not args.project:
+        raise ValueError("--schematic requires --project")
     if args.bom and not args.netlist:
         raise ValueError("--bom is only valid together with --netlist")
 
@@ -65,6 +68,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     else:
         result = scan_project(
             project=Path(args.project),
+            schematic=args.schematic,
             llm_responses=Path(args.llm_responses) if args.llm_responses else None,
             llm_requests_out=Path(args.llm_requests_out) if args.llm_requests_out else None,
             eda_user=args.eda_user,
@@ -103,6 +107,13 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     unresolved = summary.get("unresolved_checks", summary["by_severity"]["unknown"])
     if fail_on in ("unknown", "incomplete") and (not summary["total"] or unresolved):
         return 1
+    return 0
+
+
+def _cmd_locate(args: argparse.Namespace) -> int:
+    result = locate(Path(args.report), args.ref, args.session, binary=args.eda_binary,
+                    user=args.eda_user, display=args.display)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -158,6 +169,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--netlist",
         help="offline mode: path to a JLCEDA JSON .enet netlist exported by lceda-pro (no editor needed)",
     )
+    scan.add_argument("--schematic", action="store_true", help="embed original schematic images and component coordinates in the study (project only)")
     scan.add_argument("--study", help="JSON conditions and optional candidate ratings. --fail-on gates the original across all conditions")
     scan.add_argument("--bom", help="offline mode: BOM CSV exported together with --netlist")
     scan.add_argument("--config", help="rules config JSON (default: configs/default.json)")
@@ -215,6 +227,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     scan.set_defaults(func=_cmd_scan)
+
+    lookup = sub.add_parser("locate", help="find a component in a schematic report, optionally select in an open EDA session")
+    lookup.add_argument("--report", required=True, help="path to .study.json from scan --schematic")
+    lookup.add_argument("--ref", required=True, help="exact component designator")
+    lookup.add_argument("--session", help="existing EDA session ID (omit for offline lookup)")
+    lookup.add_argument("--eda-binary")
+    lookup.add_argument("--eda-user", default="user")
+    lookup.add_argument("--display", default=":1")
+    lookup.set_defaults(func=_cmd_locate)
 
     doctor = sub.add_parser("doctor", help="check the lceda-pro CLI environment")
     doctor.add_argument("--probe", action="store_true", help="open a temporary headless session, verify the bridge and close it")

@@ -6,7 +6,7 @@
 - 评审结果公示：2027-03-01 至 03-08
 - 对照日期：2026-12-13
 
-[视频运行记录](../demo/evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。v0.7.0 的离线手册环节回放宿主响应，没有新增线上厂商实测。
+v0.8.0 新增[原理图定位与反查](STUDY.md#原理图定位)。[视频运行记录](../demo/evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。v0.7.0 的离线手册环节回放宿主响应，没有新增线上厂商实测。
 
 ## 1. 官方要求逐项映射
 
@@ -39,7 +39,7 @@
 | 是否真正接入嘉立创 EDA / `.eprj3` | `margin_sentinel/eda.py` 调用 `lceda-pro open/invoke`；`js/export.js` 调 `sch_ManufactureData` 导出网表/BOM；三个 `.eprj3` 案例与 EDA-Pager 真实工程报告 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 19 个厂商适配器（4 种线路协议）、MCP stdio 服务器、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 435 passed, 4 deselected |
+| 可复现性 | `scripts/run_all.sh`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 455 passed, 5 deselected |
 | 模型接入与兼容性 | 厂商注册表 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）、4 种线路协议；`margin-sentinel vendors` 可查；四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`，自动汇总见 `docs/vendor-runs/SUMMARY.md`；`verify_vendor.py` / `verify_matrix.py` 一键记录与批量补跑 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；LLM 抽取电流只作元数据、不参与判定，来源章节不符即拒绝；串联拓扑估算只在路径唯一、端点电压已知时给出，标 `estimated` 与 `assumptions`，配置优先；料号缓存带来源/抓取时间，非法或过期即跳过；README 21 条限制；公开工程报告脱敏；不宣称替代签核 |
 
@@ -70,11 +70,11 @@
 
 ## 5. 提交前检查清单
 
-- [x] Windows 实机 439 项全部通过，含 4 项 EDA e2e。独立执行非 e2e 为 435 passed, 4 deselected。
+- [x] Windows 实机 460 项全部通过，含 5 项 EDA e2e。独立执行非 e2e 为 455 passed, 5 deselected。
 - [ ] `bash scripts/run_cases.sh` 三个案例结论与 README 一致
-- [ ] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
-- [ ] `margin-sentinel --version` 为 `0.7.0`
-- [ ] `python3 -m margin_sentinel.mcp_server --list-tools` 输出 4 个工具；`tests/test_mcp_server.py` 通过
+- [x] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
+- [x] `margin-sentinel --version` 为 `0.8.0`
+- [x] `python3 -m margin_sentinel.mcp_server --list-tools` 输出 5 个工具；`tests/test_mcp_server.py` 通过
 - [x] 6 条真实 API 记录位于 `docs/vendor-runs/`，且均 `ok=true`：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）（2026-12-05）
 - [ ] 如需提高兼容性加分：提供密钥后运行 `python3 scripts/verify_matrix.py` 补跑其余厂商，并提交新记录与刷新后的 `docs/vendor-runs/SUMMARY.md`
 - [ ] 视频标题或简介包含完整统一话题

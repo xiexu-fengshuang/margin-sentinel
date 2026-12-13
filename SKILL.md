@@ -9,6 +9,10 @@ Use this skill when a user asks for a schematic/BOM electrical safety-margin rev
 
 The CLI is the source of truth. Do not invent measurements, ratings or conclusions. Run it, read the JSON, and report exactly what it found.
 
+## Locate a component
+
+For a requested schematic view, use `scan --project ... --schematic` with an optional study. Both study files may contain full page images. Keep them private unless the user intends to share them. Never combine with redaction or an offline netlist. Use `locate --report <study.json path> --ref C1` or `margin_sentinel_locate` to return the page and coordinates. Only pass an explicit session for a requested live selection in that project. Report live success only when `live` is true. Rescan after edits before drawing conclusions about electrical margins.
+
 ## Recheck operating conditions
 
 For a user-supplied DC input range or candidate rating, create a study JSON using the actual net names and designators. See `docs/STUDY.md`. Pass `--study <path>` to scan. Confirm that each condition is supported by the design requirements. Keep hypotheses separate from measured values. Never apply demo voltages to a user's board. The study includes net details and cannot be combined with `--redact`.

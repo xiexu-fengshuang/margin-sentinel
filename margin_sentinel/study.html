@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>裕量哨兵 · 多工况复验</title>
 <style>
 *{box-sizing:border-box}
@@ -20,6 +20,13 @@ button:hover{border-color:#078479}button:focus-visible{outline:3px solid #178eaa
 nav{border:1px solid var(--line);border-radius:10px;padding:4px;background:white;gap:3px}
 nav button{border:0;padding:8px 19px}nav [aria-pressed=true]{background:var(--ink);color:white;font-weight:bold}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.workspace{min-width:0}
+#schematic{margin-top:18px}#schematic>.row{padding:14px 20px}
+.drawing{display:block;width:100%;height:clamp(205px,25vw,345px);background:#fffcf8;border-top:1px solid var(--line)}
+.drawing.wide{height:clamp(300px,50vw,70vh)}
+.pin{stroke:#12669b;fill:#0095ff;fill-opacity:.08;stroke-width:2;cursor:pointer}
+.pin.active{stroke:var(--fg);fill:var(--fg);stroke-width:3;cursor:default}
+.pin[role]:hover,.pin:focus{fill-opacity:.25;stroke-width:4}
 section,aside,.metrics{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden}
 .metrics{display:grid;grid-template-columns:2fr repeat(4,1fr);padding:20px 0;margin-bottom:20px;align-items:center}
 .metric{padding:0 24px;border-left:1px solid var(--line)}.metric:first-child{border:0}
@@ -48,6 +55,14 @@ aside h3{font-size:13px;color:var(--muted);margin-top:16px}
 .box h3{margin:0;color:var(--accent)}
 details{margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}
 footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;color:#90500a}
+@media(min-width:1021px){
+  .mapped>.row{margin:16px 0 14px}.mapped .metrics{padding:12px 0;margin-bottom:14px}
+  .mapped section>.row,.mapped #schematic>.row{padding:10px 18px}
+  .mapped td,.mapped th{padding-top:4px;padding-bottom:4px}
+  .mapped .foot{padding:8px 18px}.mapped .scroll{max-height:46vh}
+  .mapped aside{position:sticky;top:12px}.mapped #schematic{margin-top:14px}
+  .mapped .drawing:not(.wide){height:clamp(220px,28vh,320px)}
+}
 @media(max-width:1020px){.grid{grid-template-columns:1fr}.metric{padding:0 12px}}
 @media(max-width:660px){header small{display:none}.metrics{grid-template-columns:repeat(4,1fr);gap:12px 0}.metric:first-child{grid-column:1/-1}.metric strong{font-size:23px}.metric{padding:0 8px}h1{font-size:22px}.logo{font-size:16px}nav{width:100%}nav button{flex:1;padding:7px}.filters{width:100%}input,select{width:50%}td:first-child{white-space:normal;min-width:95px;padding-left:10px}}
 @media print{body{background:white}nav,.filters{display:none}.grid{display:block}.scroll{overflow:visible;max-height:none}aside{margin-top:18px}tr{break-inside:avoid}.cell{min-width:0;padding:4px}}
@@ -60,11 +75,14 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 <div id="metrics" class="metrics" aria-live="polite"></div>
 <div id="notice"></div>
 <div class="grid">
+<div class="workspace">
 <section>
 <div class="row"><h2>工况矩阵</h2><div class="filters"><input id="query" placeholder="搜索位号或型号" aria-label="搜索位号或型号"><select id="filter" aria-label="按风险筛选"><option value="">全部检查项</option><option value="violation">有违规</option><option value="critical">有临界</option><option value="unknown">有待确认</option><option value="pass">全部通过</option></select></div></div>
 <div class="scroll"><table id="matrix"></table></div>
 <div class="foot">百分比为应力占限值的比例，越低余量越大。点击单元格查看依据与复验对比。统计按检查项取最严重等级，待确认另计。</div>
 </section>
+<section id="schematic" hidden></section>
+</div>
 <aside id="evidence" aria-live="polite"></aside>
 </div>
 <footer id="notes"></footer>
@@ -73,6 +91,7 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 <script>
 'use strict';
 const data=JSON.parse(document.getElementById('payload').textContent);
+if(data.schematic)document.querySelector('main').classList.add('mapped');
 const $=id=>document.getElementById(id);
 function el(tag, parent, text, cls){
   const n=document.createElement(tag);
@@ -95,9 +114,61 @@ for(const k of Object.keys(modes)){
 $('ver').textContent='离线审查   /   v'+data.version;
 $('meta').textContent=(data.config.name==='synthetic-dc-study'?'合成示例 / ':'')+data.project+'　·　'+data.original.runs.length+' 个工况　·　'+data.original.summary.total+' 项检查';
 $('notice').textContent=data.warnings.join(' · ');
+let wholePage=false;
+const uidOf=f=>f.id.slice(f.id.indexOf(':')+1);
+function schematic(f){
+  const root=$('schematic'),index=data.schematic;
+  root.replaceChildren();
+  root.hidden=!index||!f;
+  if(root.hidden)return;
+  const t=index.targets[uidOf(f)];
+  if(!t||t.ref!==f.designator){
+    el('div',root,f.designator+' 没有唯一匹配的图元，请按位号人工复核。','foot');return;
+  }
+  const page=index.pages[t.page],head=el('div',root,null,'row');
+  const label=el('div',head);
+  el('h2',label,'原理图定位 · '+t.ref);
+  el('small',label,page.title+'　 X '+t.x+'　 Y '+t.y);
+  if(!page.svg){el('div',root,'本页没有可用预览，可用 locate 查询坐标。','foot');return}
+  const toggle=el('button',head,wholePage?'聚焦器件':'查看整页');
+  toggle.onclick=()=>{wholePage=!wholePage;schematic(f);root.querySelector('button').focus({preventScroll:true})};
+  function graphic(type,parent,attrs){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',type);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    parent.append(node);return node;
+  }
+  const [x,y,width,height]=page.viewBox;
+  const box=wholePage?page.viewBox:[t.x-180,-t.y-95,360,190];
+  const canvas=graphic('svg',root,{viewBox:box.join(' '),'aria-label':page.title+' · '+t.ref,
+    class:wholePage?'drawing wide':'drawing'});
+  graphic('image',canvas,{x,y,width,height,preserveAspectRatio:'none',href:'data:image/svg+xml;base64,'+page.svg});
+  const seen=new Set();
+  for(const item of data[mode].envelope){
+    const uid=uidOf(item),point=index.targets[uid];
+    if(!point||point.page!==t.page||point.ref!==item.designator||seen.has(uid))continue;
+    seen.add(uid);
+    const cx=point.x,cy=-point.y;
+    // A wide viewport also displays neighbors outside the nominal viewBox.
+    const inBox=wholePage||(Math.abs(cx-t.x)<=180&&Math.abs(cy+t.y)<=95);
+    const active=point.uid===t.uid;
+    const dot=graphic('circle',canvas,{cx,cy,r:wholePage?Math.max(width,height)/58:14,
+      class:active?'pin active '+f.severity:'pin','vector-effect':'non-scaling-stroke',
+      'aria-label':point.ref,'data-ref':point.ref});
+    graphic('title',dot,{}).textContent=point.ref;
+    if(active)continue;
+    dot.setAttribute('role','button');dot.setAttribute('tabindex',inBox?'0':'-1');
+    dot.onclick=()=>{
+      selected=item.id;$('filter').value='';$('query').value='';render();
+      $('matrix').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    };
+    dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick()}};
+  }
+  el('div',root,'点选图中圆圈切换器件，保留当前工况。图纸为原工程快照，候选复验仅改变计算参数。','foot');
+}
 function detail(){
   const root=$('evidence');root.replaceChildren();
   const f=maps[mode][column].get(selected);
+  schematic(f);
   if(!f){el('p',root,'没有匹配的检查项');return}
   const bar=el('div',root,null,'row');
   el('b',bar,data[mode].runs[column].name+' · '+modes[mode]);
@@ -160,7 +231,7 @@ function render(){
         selected=f.id;column=i;
         for(const c of table.querySelectorAll('button[aria-pressed=true]'))c.setAttribute('aria-pressed',false);
         b.setAttribute('aria-pressed',true);detail();
-        if(innerWidth<=1020)$('evidence').scrollIntoView({block:'nearest'});
+        if(!$('schematic').hidden||innerWidth<=1020)($('schematic').hidden?$('evidence'):$('schematic')).scrollIntoView({block:'nearest'});
       };
     });
   });

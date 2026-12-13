@@ -91,7 +91,7 @@ def test_batch_requests_return_a_batch():
 # -- tools/list -------------------------------------------------------------
 
 
-def test_tools_list_exposes_four_tools_with_schemas():
+def test_tools_list_exposes_five_tools_with_schemas():
     (response,) = _run([_request("tools/list", 1)])
     tools = response["result"]["tools"]
     assert [tool["name"] for tool in tools] == [tool["name"] for tool in TOOLS]
@@ -99,6 +99,7 @@ def test_tools_list_exposes_four_tools_with_schemas():
         "margin_sentinel_scan_netlist",
         "margin_sentinel_scan_project",
         "margin_sentinel_doctor",
+        "margin_sentinel_locate",
         "margin_sentinel_list_vendors",
     }
     for tool in tools:
