@@ -30,8 +30,8 @@
 | 单元 + 端到端 + 离线测试 | 完成 | Windows 439 项通过，含 4 项真实 EDA 端到端。独立运行非 e2e 为 435 passed, 4 deselected |
 | GitHub Actions（非 e2e + 离线示例） | 已通过 | `.github/workflows/ci.yml`，Python 3.10 / 3.12；最近一次已确认运行 `47788866120` success，含离线示例步骤；本次提交由同一工作流复跑 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.7.0` |
-| 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，140.96 秒。实测命令与原理图导出结果编排回放，中文合成旁白及字幕 |
-| 分镜 / 旁白 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
+| 演示视频 | 完成 | `demo/margin-sentinel-demo.mp4`，140.96 秒。实测命令与原理图导出结果编排回放，无声中文字幕版 |
+| 分镜 / 字幕 / 复现说明 | 完成 | `demo/SCRIPT.md`、`demo/README.md` |
 | 报告脱敏 | 完成 | 三份真实报告使用 `--redact`；不包含上游 64 器件 / 50 网络明细 |
 | 明确“不替代签核” | 完成 | README 首段与限制 14；报告 Markdown 也有提示 |
 

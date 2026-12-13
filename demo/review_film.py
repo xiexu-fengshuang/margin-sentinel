@@ -1,4 +1,4 @@
-"""Generate the narrated competition film from capture_review.py evidence and local WAVs."""
+"""Generate the silent competition film using the published subtitle timeline."""
 from __future__ import annotations
 
 import argparse
@@ -8,7 +8,6 @@ import json
 import math
 from pathlib import Path
 import subprocess
-import wave
 
 from PIL import Image, ImageDraw, ImageFont
 import imageio_ffmpeg
@@ -23,7 +22,28 @@ BG, PANEL, BORDER = "#0b1727", "#12273b", "#274359"
 WHITE, MUTED, TEAL = "#f3f8ff", "#adc1d4", "#56e5c1"
 YELLOW, RED, BLUE = "#ffc56a", "#ff8284", "#85baff"
 DATA = json.loads((SOURCE / "evidence.json").read_text(encoding="utf-8"))
-CUES = json.loads((ROOT / "narration.json").read_text(encoding="utf-8"))
+
+
+def subtitle_timeline(path):
+    def to_frame(timestamp):
+        h, m, s = timestamp.split(":")
+        sec, ms = s.split(",")
+        milliseconds = ((int(h)*60 + int(m))*60 + int(sec))*1000 + int(ms)
+        return round(milliseconds * FPS / 1000)
+
+    cues = []
+    previous = 0
+    for block in path.read_text(encoding="utf-8-sig").strip().split("\n\n"):
+        index, timing, caption = block.split("\n", 2)
+        start, end = map(to_frame, timing.split(" --> "))
+        if start != previous or end <= start or int(index) != len(cues) + 1:
+            raise ValueError(f"Invalid scene timing at cue {index}")
+        cues.append((caption, end - start))
+        previous = end
+    return cues
+
+
+CUES = subtitle_timeline(ROOT / "subtitles.srt")
 CASES = DATA["cases"]
 ROWS = DATA["c1"]
 TITLES = [
@@ -288,33 +308,25 @@ def main():
     frames=[]
     subs=[]
     count=0
-    with wave.open(str(OUT/"voice.wav"),"wb") as mix:
-        mix.setparams((1,2,22050,0,"NONE","not compressed"))
-        for i,(caption,_) in enumerate(CUES):
-            still=draw_scene(i)
-            stills.append(still)
-            if i==0:
-                animated_frame(0,still,0).save(OUT/"cover.png")
-            if args.preview:
-                still.thumbnail((800,450))
-                still.save(OUT/f"preview{i}.png")
-            with wave.open(str(OUT/"voice"/f"{i}.wav"),"rb") as src:
-                if src.getparams()[:3]!=(1,2,22050):
-                    raise ValueError("Expected mono 22050 Hz, 16 bit")
-                pcm=src.readframes(src.getnframes())
-            length=math.ceil((len(pcm)//2)/882)+ (62 if i==17 else 27)
-            mix.writeframes(bytes(882*2*10)+pcm+bytes(2*(length-10)*882-len(pcm)))
-            subs.append(f"{i+1}\n{stamp(count)} --> {stamp(count+length)}\n{caption}\n")
-            frames.append(length)
-            count+=length
+    for i, (caption, length) in enumerate(CUES):
+        still = draw_scene(i)
+        stills.append(still)
+        if i == 0:
+            animated_frame(0, still, 0).save(OUT / "cover.png")
+        if args.preview:
+            still.thumbnail((800, 450))
+            still.save(OUT / f"preview{i}.png")
+        subs.append(f"{i+1}\n{stamp(count)} --> {stamp(count+length)}\n{caption}\n")
+        frames.append(length)
+        count += length
     (OUT/"subtitles.srt").write_text("\n".join(subs),encoding="utf-8")
     print(f"{count} frames, {count/FPS:.2f}s",flush=True)
     if args.preview:
         return
-    # Lossless stills with short dissolves. The timeline is frame-locked to the WAV track.
+    # Lossless stills with short dissolves. Durations follow the subtitle timeline.
     enc=subprocess.Popen([FF,"-v","error","-y","-f","image2pipe","-framerate",str(FPS),"-vcodec","png","-i","-",
-        "-i",str(OUT/"voice.wav"),"-c:v","libx264","-threads","5","-preset","veryfast","-crf","17",
-        "-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","96k","-ar","44100",
+        "-an","-c:v","libx264","-threads","5","-preset","veryfast","-crf","17",
+        "-pix_fmt","yuv420p","-movflags","+faststart",
         str(OUT/"review.mp4")],stdin=subprocess.PIPE)
     def encode(im):
         raw=io.BytesIO()

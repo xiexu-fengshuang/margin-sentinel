@@ -6,7 +6,7 @@
 
 裕量哨兵读取嘉立创 EDA 专业版 `.eprj3` 工程或导出的网表与 BOM，检查耐压、功率和电流。Agent 从手册提取限值，规则引擎复算每个工况。点开任意一格，就能查到位号、应力、限值来源和整改建议。
 
-**[下载单文件交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [演示视频 v0.7 · 中文旁白](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
+**[下载单文件交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [演示视频 v0.7 · 无声字幕版](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
 
 | 合成示例 · 原方案 | 30 V | 基准 36 V | 40 V | 52 V | 候选复验 · 52 V |
 | --- | ---: | ---: | ---: | ---: | ---: |
