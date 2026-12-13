@@ -233,6 +233,19 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"违规 {sev['violation']} 项，临界 {sev['critical']} 项，待确认 {sev['unknown']} 项，通过 {sev['pass']} 项（共 {summary['total']} 项）。",
         "",
     ]
+    if report.get("study"):
+        study = report["study"]
+        notes = ["## 多工况复验", ""]
+        for key, label in (("original", "原方案"), ("candidate", "假设调整额定值后")):
+            if key in study:
+                result = study[key]
+                counts = result["by_severity"]
+                notes.append(f"- {label}：**{VERDICT_LABEL[result['verdict']]}**，"
+                             f"违规 {counts['violation']} 项，临界 {counts['critical']} 项，"
+                             f"含待确认 {result['unresolved_checks']} 项。")
+        notes.extend(["", "完整工况矩阵见同名 .study.html / .study.json。下文仅为原方案基准工况。", ""])
+        start = lines.index("## 结论")
+        lines[start:start + 1] = notes + ["## 基准结论"]
     if report.get("redaction"):
         lines += [
             f"> 已脱敏：省略 {report['redaction']['components_omitted']} 个器件明细、"

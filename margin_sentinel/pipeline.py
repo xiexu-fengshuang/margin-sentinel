@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import math
 import re
 import shutil
 from pathlib import Path
@@ -15,13 +17,14 @@ from .normalize import Component, RatingInputError, normalize_components, parse_
 from .part_cache import load_part_cache
 from .report import build_report, render_markdown, write_json, write_markdown
 from .rules import evaluate
+from .study import export_study, load_study, run_study, validate_targets
 from .topology import apply_current_estimates
 
 
 def _find_datasheet(fixtures_root: Path, comp: Component) -> Path | None:
     candidates = [comp.supplier_part, comp.part]
     for name in candidates:
-        if not name:
+        if not name or "/" in name or "\\" in name or ":" in name:
             continue
         for suffix in (".txt", ".md", ".pdf"):
             path = fixtures_root / "fixtures" / "datasheets" / f"{name}{suffix}"
@@ -63,11 +66,27 @@ def _current_rating_rejection(
     return ""
 
 
+def _rating_line(text: str, value: float, field: str) -> int | None:
+    """Locate a matching quantity, without treating it as proof of pin applicability."""
+    unit = "V" if field == "voltage_max_v" else "W"
+    pattern = re.compile(r"(?<![.\w+\-−])([0-9]+(?:\.[0-9]+)?)\s*([uµmkM]?" + unit + r")(?![a-zA-Z])")
+    for line_no, line in enumerate(text.splitlines(), 1):
+        for match in pattern.finditer(line):
+            try:
+                parsed = parse_positive_rating(match.group(), field)
+            except RatingInputError:
+                continue
+            if parsed is not None and math.isclose(parsed, value, rel_tol=1e-12):
+                return line_no
+    return None
+
+
 def _apply_extraction(
     comp: Component,
     values: dict[str, Any],
     source_section: dict[str, str] | None = None,
     limit_class: dict[str, str] | None = None,
+    datasheet_text: str | None = None,
 ) -> dict[str, Any]:
     """Apply extracted voltage/power limits; keep current as metadata only.
 
@@ -97,16 +116,31 @@ def _apply_extraction(
             else:
                 rejected["current_rating_a"] = "extraction_current_not_used"
 
+    lines = {}
+    for field, value in (("voltage_max_v", voltage), ("power_w", power)):
+        if value is None:
+            continue
+        declared = _section_text(limit_class, field).lower()
+        if declared and declared not in {"absolute_max", "abs_max", "absolute", "rated"}:
+            rejected[field] = "not_absolute_or_rated"
+        elif datasheet_text is not None:
+            line = _rating_line(datasheet_text, value, field)
+            if line is None:
+                rejected[field] = "quantity_not_in_datasheet"
+            else:
+                lines[field] = line
+        if field in rejected:
+            sanitized[field] = None
     applied: list[str] = []
-    if comp.voltage_limit_v is None and voltage is not None:
+    if comp.voltage_limit_v is None and voltage is not None and "voltage_max_v" not in rejected:
         comp.voltage_limit_v = voltage
         comp.voltage_limit_source = "llm extraction"
         applied.append("voltage")
-    if comp.power_limit_w is None and power is not None:
+    if comp.power_limit_w is None and power is not None and "power_w" not in rejected:
         comp.power_limit_w = power
         comp.power_limit_source = "llm extraction"
         applied.append("power")
-    return {"applied": applied, "rejected": rejected, "values": sanitized}
+    return {"applied": applied, "rejected": rejected, "values": sanitized, "source_lines": lines}
 
 
 def _load_rules(
@@ -186,6 +220,7 @@ def _extract_datasheet_ratings(
                 result.values,
                 source_section=result.source_section,
                 limit_class=result.limit_class,
+                datasheet_text=text,
             )
         except RatingInputError as exc:
             message = scrub_secrets(str(exc))
@@ -200,6 +235,9 @@ def _extract_datasheet_ratings(
                 }
             )
             continue
+        for field in ("voltage_max_v", "power_w"):
+            if field in outcome["rejected"]:
+                warnings.append(f"datasheet {path.name}: {field} rejected ({outcome['rejected'][field]})")
         rejected_current = outcome["rejected"].get("current_rating_a")
         if rejected_current:
             warnings.append(
@@ -212,6 +250,8 @@ def _extract_datasheet_ratings(
                 "datasheet": path.name,
                 "source": result.source,
                 "values": outcome["values"],
+                "source_lines": outcome["source_lines"],
+                "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
                 "source_section": result.source_section,
                 "limit_class": result.limit_class,
                 "evidence": result.evidence,
@@ -239,7 +279,10 @@ def _finish_review(
     rewrite_suggestions: bool,
     redact: bool,
     adapter: Any,
+    study_plan: dict | None,
 ) -> dict[str, Any]:
+    study = run_study(study_plan, components, cfg) if study_plan else None
+    apply_current_estimates(components, cfg)
     findings = evaluate(components, cfg)
     if not findings:
         warnings.append('没有可执行的检查项，请检查网表、器件属性和 checks 配置。')
@@ -280,10 +323,15 @@ def _finish_review(
     out_dir.mkdir(parents=True, exist_ok=True)
     json_path = out_dir / f"{report_name}.json"
     md_path = out_dir / f"{report_name}.md"
+    study_output = None
+    if study:
+        study_output = export_study(study, report, out_dir, report_name)
+        report["study"] = {key: study_output[key] for key in ("original", "candidate") if key in study_output}
     write_json(report, json_path)
     write_markdown(report, md_path)
 
     return {
+        **({"study": study_output, "study_findings": study["original"]["envelope"]} if study else {}),
         "report": report,
         "json_path": json_path,
         "markdown_path": md_path,
@@ -312,6 +360,7 @@ def scan_project(
     llm_base_url: str | None = None,
     llm_api_key_env: str | None = None,
     disable_topology: bool = False,
+    study_path: Path | None = None,
 ) -> dict[str, Any]:
     project = Path(project)
     display_path = display_path or str(project)
@@ -319,6 +368,7 @@ def scan_project(
     if not project.is_dir() or project.suffix != ".eprj3":
         raise ValueError(f"not an .eprj3 folder project: {project}")
 
+    study_plan = load_study(study_path, redact)
     cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
 
     eda = EdaClient(binary=eda_binary, user=eda_user, display=display)
@@ -364,7 +414,7 @@ def scan_project(
             cfg.get("current_estimates") or {},
             cached_ratings,
         )
-        apply_current_estimates(components, cfg)
+        validate_targets(study_plan, components, cfg)
         nets = net_index(merged["components"])
 
         adapter = build_adapter(
@@ -394,6 +444,7 @@ def scan_project(
             rewrite_suggestions=rewrite_suggestions,
             redact=redact,
             adapter=adapter,
+            study_plan=study_plan,
         )
     finally:
         if not keep_work:
@@ -417,6 +468,7 @@ def scan_netlist(
     llm_base_url: str | None = None,
     llm_api_key_env: str | None = None,
     disable_topology: bool = False,
+    study_path: Path | None = None,
 ) -> dict[str, Any]:
     """Review an exported JLCEDA .enet netlist without launching the editor.
 
@@ -431,6 +483,7 @@ def scan_netlist(
     if bom is not None and not Path(bom).is_file():
         raise ValueError(f"BOM file not found: {bom}")
 
+    study_plan = load_study(study_path, redact)
     cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
     raw = read_netlist(netlist)
     warnings: list[str] = []
@@ -443,7 +496,7 @@ def scan_netlist(
         cfg.get("current_estimates") or {},
         cached_ratings,
     )
-    apply_current_estimates(components, cfg)
+    validate_targets(study_plan, components, cfg)
     nets = net_index(raw["components"])
 
     adapter = build_adapter(
@@ -473,4 +526,5 @@ def scan_netlist(
         rewrite_suggestions=rewrite_suggestions,
         redact=redact,
         adapter=adapter,
+        study_plan=study_plan,
     )

@@ -1,0 +1,9 @@
+{
+  "name": "synthetic-dc-study",
+  "rails": {
+    "BUS": 36,
+    "VLOGIC": 5,
+    "AUX": 4.7
+  },
+  "part_ratings_cache": null
+}

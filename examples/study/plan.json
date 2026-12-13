@@ -1,0 +1,24 @@
+{
+  "conditions": {
+    "低输入": {
+      "BUS": 30
+    },
+    "升压": {
+      "BUS": 40
+    },
+    "上限": {
+      "BUS": 52
+    }
+  },
+  "candidate": {
+    "C1": {
+      "voltage_max_v": 80
+    },
+    "D1": {
+      "voltage_max_v": 80
+    },
+    "R1": {
+      "power_w": 0.5
+    }
+  }
+}

@@ -54,6 +54,8 @@ _COMMON_SCAN_PROPERTIES: dict[str, Any] = {
     "llm_model": {"type": "string", "description": "厂商模式下的精确模型名称"},
     "llm_base_url": {"type": "string", "description": "覆盖厂商端点（网关或中转）"},
     "llm_api_key_env": {"type": "string", "description": "存放密钥的环境变量名"},
+    "llm_responses": {"type": "string", "description": "host 模式的抽取响应 JSON 路径"},
+    "study": {"type": "string", "description": "工况与候选额定值 JSON 路径，另返回最坏工况统计和交互报告，与 redact 互斥"},
     "rails": _RAIL_SCHEMA,
     "redact": {"type": "boolean", "description": "省略器件表、网络与 rail 映射，只保留结论与 findings"},
     "no_topology": {"type": "boolean", "description": "关闭串联拓扑电流估算"},
@@ -185,9 +187,11 @@ def _scan_common(args: dict[str, Any]) -> dict[str, Any]:
     return {
         "config_path": Path(_optional_str(args, "config")) if args.get("config") else None,
         "out_dir": Path(args.get("out_dir") or "reports"),
+        "llm_responses": Path(_optional_str(args, "llm_responses")) if args.get("llm_responses") is not None else None,
         "llm_mode": args.get("llm") or "none",
         "report_name": _optional_str(args, "report_name"),
         "rewrite_suggestions": False,
+        "study_path": Path(_optional_str(args, "study")) if args.get("study") is not None else None,
         "rail_overrides": _rails(args),
         "redact": _optional_bool(args, "redact"),
         "llm_model": _optional_str(args, "llm_model"),
@@ -209,8 +213,13 @@ def _scan_payload(result: dict[str, Any], args: dict[str, Any]) -> dict[str, Any
         "warnings": report["warnings"],
         "diagnostics": report.get("diagnostics", {}),
     }
+    if "study" in result:
+        payload["study"] = result["study"]
+        payload["baseline"] = payload["summary"]
+        payload["summary"] = result["study"]["original"]
+        payload["verdict"] = payload["summary"]["verdict"]
     if _optional_bool(args, "include_findings", True):
-        payload["findings"] = report["findings"]
+        payload["findings"] = (result["study_findings"] if "study" in result else report["findings"])
     if _optional_bool(args, "include_markdown"):
         payload["markdown"] = result["markdown"]
     return payload

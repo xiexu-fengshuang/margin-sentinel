@@ -30,6 +30,13 @@ jobs:
         # cross-platform replacement for an inline Python block: checks the
         # summary against examples/offline/case.json and exits 1 on mismatch
         run: python scripts/run_offline.py --out reports-offline
+      - name: Reproduce the multi-condition review and verify its offline HTML
+        run: >-
+          python -m margin_sentinel.cli scan --netlist examples/study/bus.enet
+          --config examples/study/config.json --study examples/study/plan.json
+          --llm host --llm-responses docs/host-run/ip5306-responses.json --out demo/out
+      - name: Check the published example against the generated report
+        run: python -c "from pathlib import Path; assert Path('demo/out/bus.study.html').read_text('utf-8') == Path('demo/bus.study.html').read_text('utf-8')"
       - name: MCP server end-to-end (offline netlist)
         # spawns the stdio server and runs initialize -> tools/list -> tools/call
         run: python demo/show_mcp.py

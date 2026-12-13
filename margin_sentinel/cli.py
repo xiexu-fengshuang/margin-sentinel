@@ -52,6 +52,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         llm_base_url=args.llm_base_url,
         llm_api_key_env=args.llm_api_key_env,
         disable_topology=args.no_topology,
+        study_path=Path(args.study) if args.study else None,
     )
     if args.netlist:
         result = scan_netlist(
@@ -84,6 +85,12 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         "llm": report["llm"],
         "warnings": report["warnings"],
     }
+    if "study" in result:
+        payload["study"] = result["study"]
+        summary = result["study"]["original"]
+        payload["baseline"] = payload["summary"]
+        payload["summary"] = summary
+        payload["verdict"] = payload["summary"]["verdict"]
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.print_markdown:
         print(result["markdown"])
@@ -93,7 +100,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         return 1
     if fail_on == "critical" and (summary["by_severity"]["violation"] or summary["by_severity"]["critical"]):
         return 1
-    if fail_on in ("unknown", "incomplete") and (not summary["total"] or summary["by_severity"]["unknown"]):
+    unresolved = summary.get("unresolved_checks", summary["by_severity"]["unknown"])
+    if fail_on in ("unknown", "incomplete") and (not summary["total"] or unresolved):
         return 1
     return 0
 
@@ -150,6 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--netlist",
         help="offline mode: path to a JLCEDA JSON .enet netlist exported by lceda-pro (no editor needed)",
     )
+    scan.add_argument("--study", help="JSON conditions and optional candidate ratings. --fail-on gates the original across all conditions")
     scan.add_argument("--bom", help="offline mode: BOM CSV exported together with --netlist")
     scan.add_argument("--config", help="rules config JSON (default: configs/default.json)")
     scan.add_argument("--out", default="reports", help="output directory (default: reports)")

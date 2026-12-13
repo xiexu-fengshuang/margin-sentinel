@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "margin-sentinel"
-version = "0.6.0"
+version = "0.7.0"
 description = "MarginSentinel: schematic electrical safety margin review agent for JLCEDA Pro .eprj3 projects"
 readme = "README.md"
 license = "MIT"
@@ -26,6 +26,7 @@ margin-sentinel-mcp = "margin_sentinel.mcp_server:main"
 packages = ["margin_sentinel", "margin_sentinel.js"]
 
 [tool.setuptools.package-data]
+margin_sentinel = ["study.html"]
 "margin_sentinel.js" = ["*.js"]
 
 [tool.pytest.ini_options]
