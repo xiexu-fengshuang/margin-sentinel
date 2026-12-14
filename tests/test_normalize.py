@@ -308,7 +308,8 @@ def test_per_kind_rating_aliases():
     assert comps["cap"].voltage_limit_v == 25.0
     assert comps["cap"].voltage_limit_class == "absolute"
     assert comps["res"].kind == "resistor"
-    assert comps["res"].voltage_limit_v == 150.0
+    assert comps["res"].voltage_limit_v is None
+    assert comps["res"].overload_voltage_v == 150.0
     assert comps["fet"].kind == "mosfet"
     assert comps["fet"].voltage_limit_v == 30.0
     assert comps["fet"].current_limit_a == 5.8
@@ -455,7 +456,6 @@ def test_resistor_prefers_working_voltage_over_overload_voltage():
         ("Rated Voltage", 75.0),
         ("Voltage Rating", 75.0),
         ("Voltage-Supply(Max)", 75.0),
-        ("Overload Voltage (Max)", 150.0),
     ],
 )
 def test_resistor_voltage_alias_fallbacks(alias, expected):

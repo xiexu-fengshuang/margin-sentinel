@@ -11,6 +11,7 @@ from typing import Any
 from .rules import MULTI_RAIL_GUARD_FLOOR, UNKNOWN_REASON_LABEL, summarize
 
 UNKNOWN_REMEDIATION = {
+    "overload_only": "查手册中的连续工作电压，短时过载值不可代替。",
     "missing_voltage_rating": "补充器件耐压属性，或用 host LLM 从手册抽取 voltage_max_v。",
     "missing_power_rating": "补充额定功率属性或提供手册数据。",
     "rail_unmapped": "用 `--rail NET=VOLT` 或配置 `rails` 映射网络；`$1Nx` 自动网络名需按原理图确定电压上限。",
@@ -366,7 +367,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "- 网络电压来自 `rails` 显式映射、`--rail` 或网络名解析（如 `VCC_5V`、`+3.9V`）；这些是声明的电压上限，不是实测值。未映射网络按“无法判定”处理。",
         "- 两个已连接端子的两端负载按引脚间电位差计算；连接器/开关等触点类按触点对地最高电位，IC/模块/MOSFET 即使只连两脚也按最高引脚对地电压，已连接引脚更多的器件同样按对地最高电压。其余按已连接引脚数（封装上空置的焊盘不计），不依赖器件类型识别，避免未识别的两端器件被按对地电压判得更激进；蜂鸣器、保险丝等两端负载仍按压差。不同引脚映射到同一电压、或同一网络的两个引脚，电位差为 0 时判“待确认”，不当作通过。",
-        "- 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Overload Voltage (Max)`、MOSFET `Vdss`、电感 `Rated Current` 等）。",
+        "- 器件限额按器件类型从不同属性名读取（电容 `Voltage Rating`、电阻 `Max Working Voltage`、MOSFET `Vdss`、电感 `Rated Current` 等）。",
         f"- 绝对最大值按 {critical_pct:.0f}% 降额；`Voltage - Supply` 等工作上限只检查是否超出 100%，避免把 3.3V 供电的 3.6V 上限误报为临界。",
         "- 功率按 `P = U²/R` 估算，仅对可解析且大于 0 的阻值执行；电流按 `I = U/R`、`current_estimates` 或唯一串联拓扑估算。0Ω 电阻判“待确认”。拓扑估算只覆盖“LED + 单只串联电阻”和“两端网络电压均已知的电阻”；多路径、开路、电压缺失或候选器件不唯一时不估算。LED 缺少 Vf 时按 2 V 典型值假设并在结果中标注 `estimated`，配置 `current_estimates` 优先于拓扑结果。",
         f"- 多电源域器件只有一个额定值时，若最高电位超过该值，判“待确认”而不是违规；若最高电位低于通过边界（绝对最大值按降额线，工作上限为 100%）但高于其 {MULTI_RAIL_GUARD_FLOOR * 100:.0f}%，同样判“待确认”，避免较低电位引脚的实际限值更低时被静默放过。更低的比值按正常通过处理，避免把明确低应力的大批 IC 长期留在待确认。需要按引脚提供限值。",

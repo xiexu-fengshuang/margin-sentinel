@@ -23,10 +23,7 @@ VOLTAGE_ALIASES: dict[str, list[RatingAlias]] = {
         ("Voltage", "absolute"),
     ],
     "resistor": [
-        # Continuous DC working voltage first: it is the limit a resistor actually
-        # sees in steady state. "Overload Voltage (Max)" is a short-pulse rating that
-        # is typically about twice the working voltage, so it is only a fallback for
-        # parts whose library attributes do not carry a working-voltage field.
+        # Never substitute a short-time overload test for a DC working limit.
         ("Operating Voltage (Max)", "absolute"),
         ("Operating Voltage", "absolute"),
         ("Max. Working Voltage", "absolute"),
@@ -36,8 +33,6 @@ VOLTAGE_ALIASES: dict[str, list[RatingAlias]] = {
         ("Voltage - Rated", "absolute"),
         ("Voltage Rating", "absolute"),
         ("Voltage-Supply(Max)", "absolute"),
-        ("Overload Voltage (Max)", "absolute"),
-        ("Max Overload Voltage", "absolute"),
     ],
     "inductor": [
         ("Voltage Rating", "absolute"),
@@ -51,12 +46,14 @@ VOLTAGE_ALIASES: dict[str, list[RatingAlias]] = {
     ],
     "diode": [
         ("Reverse Voltage", "absolute"),
+        ("Reverse Voltage (Vr)", "absolute"),
         ("Voltage - DC Reverse (Vr) (Max)", "absolute"),
         ("DC Reverse Voltage", "absolute"),
         ("Voltage Rating", "absolute"),
     ],
     "led": [
         ("Reverse Voltage", "absolute"),
+        ("Reverse Voltage (Vr)", "absolute"),
         ("Voltage - DC Reverse (Vr) (Max)", "absolute"),
     ],
     "ic": [
@@ -434,6 +431,12 @@ def detect_kind(
     )
     ref = (designator or "").upper()
 
+    # Multi-letter EDA references are not necessarily the single-letter
+    # passive prefix. High pin count does not imply a specific function either.
+    if re.fullmatch(r"(?:CPU|PCH|MCU|FPGA|SoC)\d+[A-Z]?", ref, re.I):
+        return "ic"
+    if re.fullmatch(r"(?:DIMM[A-Z]*|RJ45|LAN|HDMI|PCIE[A-Z0-9]*|ATXPWR)\d*(?:_\d+)?", ref):
+        return "connector"
     if parse_resistance(value) is not None:
         return "resistor"
     if parse_capacitance(value) is not None:
@@ -469,7 +472,9 @@ def detect_kind(
         return "ic"
     if ref.startswith("SW"):
         return "switch"
-    if ref.startswith(("D", "LED")):
+    if ref.startswith("LED"):
+        return "led"
+    if ref.startswith("D"):
         return "diode"
     if ref.startswith(("Q", "T")):
         return "mosfet"
@@ -539,6 +544,7 @@ class Component:
     props: dict[str, Any] = field(default_factory=dict)
     kind: str = "other"
     capacitor_profile: str = ""
+    overload_voltage_v: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -554,6 +560,7 @@ class Component:
             "kind": self.kind,
             "capacitor_profile": self.capacitor_profile,
             "voltage_limit_v": self.voltage_limit_v,
+            **({"overload_voltage_v": self.overload_voltage_v} if self.overload_voltage_v is not None else {}),
             "voltage_limit_source": self.voltage_limit_source,
             "voltage_limit_class": self.voltage_limit_class,
             "power_limit_w": self.power_limit_w,
@@ -632,6 +639,9 @@ def normalize_components(
             capacitor_profile=detect_capacitor_profile(props) if kind == "capacitor" else "",
         )
 
+        if kind == "resistor":
+            _, overload_raw = lookup_prop(props, ["Overload Voltage (Max)", "Max Overload Voltage"])
+            comp.overload_voltage_v = parse_voltage(overload_raw)
         if tolerance_raw is not None:
             comp.tolerance_pct = parse_tolerance(tolerance_raw)
             if comp.tolerance_pct is not None:
@@ -669,7 +679,14 @@ def normalize_components(
             comp.current_limit_a = current_override
             comp.current_limit_source = f"config:part_ratings[{supplier_part}]"
 
+        comp.resistance_ohm = parse_resistance(value)
         cached = cached_parts.get(supplier_part) or {}
+        if cached.get("working_voltage_rule") == "min_vmax_sqrt_pr" and (
+            kind != "resistor" or cached["manufacturer_part"] != part
+            or comp.resistance_ohm != cached["resistance_ohm"]
+            or not comp.power_limit_w or not 0 < comp.power_limit_w <= cached["max_applicable_power_w"]
+        ):
+            cached = {}
         cached_voltage = parse_positive_rating(
             cached.get("voltage_max_v"), "voltage_max_v", supplier_part
         )
@@ -680,6 +697,13 @@ def normalize_components(
         if comp.voltage_limit_v is None and cached_voltage is not None:
             comp.voltage_limit_v = cached_voltage
             comp.voltage_limit_source = f"cache:{supplier_part}"
+            if cached.get("working_voltage_rule") == "min_vmax_sqrt_pr":
+                # Apply the continuous rating only to this matched part, using
+                # the power declared on the board at the nominal resistance.
+                comp.voltage_limit_v = min(cached_voltage, math.sqrt(comp.power_limit_w * comp.resistance_ohm))
+                comp.voltage_limit_source += (
+                    f" · min({cached_voltage:g} V, √({comp.power_limit_w:g} W × {comp.resistance_ohm:g} Ω))"
+                )
             comp.voltage_limit_class = "absolute"
         if comp.power_limit_w is None and cached_power is not None:
             comp.power_limit_w = cached_power
@@ -695,7 +719,6 @@ def normalize_components(
             comp.current_estimate_a = float(estimated)
             comp.current_estimate_source = "config current_estimates"
 
-        comp.resistance_ohm = parse_resistance(value)
         comp.capacitance_f = parse_capacitance(value)
         comp.inductance_h = parse_inductance(value)
 

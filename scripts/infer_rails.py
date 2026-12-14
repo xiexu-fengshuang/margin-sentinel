@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import re
 import sys
 from datetime import datetime, timezone
@@ -31,6 +30,7 @@ sys.path.insert(0, str(ROOT))
 from margin_sentinel.config import load_config  # noqa: E402
 from margin_sentinel.netlist import read_netlist  # noqa: E402
 from margin_sentinel.normalize import parse_voltage  # noqa: E402
+from margin_sentinel.rules import named_rail  # noqa: E402
 
 SCHEMA_VERSION = "1.0"
 
@@ -121,28 +121,8 @@ def _name_candidate(
     upper = net.strip().upper().replace(" ", "")
     if not upper or upper in GROUND_NETS:
         return None
-    for index, pattern in enumerate(patterns):
-        if not isinstance(pattern, str):
-            continue
-        try:
-            match = re.match(pattern, upper)
-        except re.error:
-            continue
-        if not match:
-            continue
-        groups = match.groups()
-        try:
-            if len(groups) == 2:
-                value = float(f"{groups[0]}.{groups[1]}")
-            elif len(groups) == 1:
-                value = float(groups[0])
-            else:
-                continue
-        except (TypeError, ValueError):
-            continue
-        if math.isfinite(value) and value > 0:
-            return value, index, pattern
-    return None
+    candidate = named_rail(net, patterns)
+    return candidate if candidate and candidate[0] != 0 else None
 
 
 def _property_hits(

@@ -70,7 +70,27 @@ def _validate_entry(
     if all(value is None for value in ratings.values()):
         return None, "no non-null ratings"
 
+    constraints = {}
+    if "working_voltage_rule" in data:
+        if data["working_voltage_rule"] != "min_vmax_sqrt_pr":
+            return None, "invalid working_voltage_rule"
+        mpn = data.get("manufacturer_part")
+        resistance = data.get("resistance_ohm")
+        power_cap = data.get("max_applicable_power_w")
+        if type(power_cap) not in (int, float) or not 0 < power_cap < float("inf"):
+            return None, "working voltage requires max_applicable_power_w"
+        if (not isinstance(mpn, str) or not mpn.strip() or type(resistance) not in (int, float)
+                or not 0 < resistance < float("inf") or ratings["voltage_max_v"] is None):
+            return None, "working voltage requires manufacturer_part, resistance_ohm and voltage_max_v"
+        constraints = {
+            "working_voltage_rule": data["working_voltage_rule"],
+            "manufacturer_part": mpn.strip(),
+            "resistance_ohm": resistance,
+            "max_applicable_power_w": power_cap,
+        }
+
     return {
+        **constraints,
         "supplier_part": supplier_part,
         **ratings,
         "source_url": source_url.strip(),

@@ -286,7 +286,7 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
    - 未激活的页面拿不到有效网表/BOM，因此必须先激活文档。
 3. 解析 `.enet` 的 `components[].props` 与 `pinInfoMap`，解析 BOM（UTF-16LE、Tab 分隔），按位号合并。
 4. 归一化器件属性，按器件类型使用不同别名表：
-   - 电容/电阻/电感：电容 `Voltage Rating` 等；电阻优先 `Operating Voltage (Max)` / `Max Working Voltage` 等连续工作电压，`Voltage-Supply(Max)` 次之，`Overload Voltage (Max)` 仅作回退；
+   - 电容/电阻/电感：电容 `Voltage Rating` 等；电阻优先 `Operating Voltage (Max)` / `Max Working Voltage` 等连续工作电压，`Voltage-Supply(Max)` 次之，`Overload Voltage (Max)` 仅作提示；
    - MOSFET/二极管：`Drain Source Voltage (Vdss)`、`Reverse Voltage`、`Voltage - DC Reverse (Vr) (Max)`；
    - LED：仅使用反向耐压（`Reverse Voltage`/`Voltage - DC Reverse (Vr) (Max)`）；正向 `Vf` 是工作压降，不作为耐压额定值；
    - IC/模组：`Absolute Maximum Voltage`、`Supply Voltage (Max)`、`Voltage - Supply`；
@@ -308,7 +308,7 @@ python3 scripts/diff_reports.py reports/baseline.json reports/current.json \
 
 限值分两类：`absolute`（绝对最大值，按 80% 临界 / 100% 违规降额）和 `operating`（推荐工作上限，只在 >100% 时判违规，不套用 80% 降额）。连接器、开关、IC 的 `Voltage - Supply` 等按 `operating` 处理。
 
-**电阻的耐压限值优先取连续工作电压。** 电阻别名表按以下顺序取第一个存在的属性：`Operating Voltage (Max)` / `Max. Working Voltage` / `Working Voltage` / `Rated Voltage` / `Voltage Rating` / `Voltage-Supply(Max)`，最后才回退到 `Overload Voltage (Max)`。过载电压是短时脉冲额定值（常见约为连续工作电压的 2 倍），用它做稳态耐压判定会放过实际过压的电阻；只有器件库没有给出任何连续工作电压字段时才使用它。电阻耐压与功率是两条独立 finding，功率裕量合格不代表耐压合格。
+**稳态电阻耐压只使用适用的连续工作限值。** 只有过载电压时标记为待确认，功率检查独立执行。部分经核对的缓存记录还会按标称阻值与额定功率约束工作电压，见[电阻限值复核](docs/WORKING_LIMITS.md)。电源网络名中位于数字前的首个负号会保留，跨接 `+12V` 和 `-12V` 的两端器件按 24 V 计算。
 
 **按电容种类设置更严格的耐压阈值（可选）。** 默认配置下所有电容都用 80% 这一条线。需要区分电容种类时，在配置里加入 `capacitor_derating`：
 

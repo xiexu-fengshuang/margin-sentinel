@@ -18,6 +18,7 @@ SEVERITY_LABEL = {
 }
 RULE_LABEL = {"voltage": "耐压裕量", "power": "功率裕量", "current": "电流裕量"}
 UNKNOWN_REASON_LABEL = {
+    "overload_only": "只有短时过载电压，缺少连续工作电压",
     "missing_voltage_rating": "缺少最大额定电压属性",
     "missing_power_rating": "缺少额定功率属性",
     "rail_unmapped": "网络电压未映射",
@@ -84,6 +85,30 @@ class StressResult:
         return data
 
 
+def named_rail(net: str, patterns: list[str]) -> tuple[float, int, str] | None:
+    """Parse an explicitly encoded voltage and preserve a leading negative sign."""
+    upper = net.strip().upper().replace(" ", "").replace("−", "-")
+    for index, pattern in enumerate(patterns):
+        if not isinstance(pattern, str):
+            continue
+        try:
+            match = re.match(pattern, upper)
+        except re.error:
+            continue
+        if not match or len(match.groups()) not in (1, 2):
+            continue
+        groups = match.groups()
+        try:
+            volts = float(groups[0]) if len(groups) == 1 else float(f"{groups[0]}.{groups[1]}")
+        except (ValueError, TypeError):
+            continue
+        if math.isfinite(volts):
+            # In legacy patterns the sign may be matched as a separator,
+            # outside the groups containing the numeric part.
+            return (-abs(volts) if upper.startswith("-") else volts), index, pattern
+    return None
+
+
 def rail_voltage(net: str | None, cfg: dict[str, Any]) -> tuple[float | None, str]:
     """Return (voltage, source) for a net.
 
@@ -102,15 +127,8 @@ def rail_voltage(net: str | None, cfg: dict[str, Any]) -> tuple[float | None, st
     upper = net.strip().upper().replace(" ", "")
     if upper in {"GND", "AGND", "DGND", "VSS", "0V", "0"}:
         return 0.0, "ground alias"
-    for pattern in cfg.get("rail_name_patterns") or []:
-        match = re.match(pattern, upper)
-        if not match:
-            continue
-        groups = match.groups()
-        if len(groups) == 2:
-            return float(f"{groups[0]}.{groups[1]}"), "rail name"
-        return float(groups[0]), "rail name"
-    return None, ""
+    match = named_rail(net, cfg.get("rail_name_patterns") or [])
+    return (match[0], "rail name") if match else (None, "")
 
 
 def parse_rail_voltage(net: str | None, cfg: dict[str, Any]) -> float | None:
@@ -438,6 +456,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
         # ---- voltage derating -------------------------------------------------
         if checks.get("voltage", True):
             if comp.voltage_limit_v is None or comp.voltage_limit_v <= 0:
+                overload = comp.kind == "resistor" and comp.overload_voltage_v is not None
                 findings.append(
                     _finding(
                         "voltage",
@@ -446,12 +465,14 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                         "未知",
                         stress.detail or "无",
                         "缺失",
-                        "器件属性中未找到耐压字段",
+                        "缺少连续工作电压" if overload else "器件属性中未找到耐压字段",
                         None,
                         "unknown",
-                        "器件缺少最大额定电压属性，无法计算耐压裕量。",
-                        "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。",
-                        unknown_reason="missing_voltage_rating",
+                        (f"短时过载电压 {_fmt_v(comp.overload_voltage_v)} 不能用于连续直流耐压判断。"
+                         if overload else "器件缺少最大额定电压属性，无法计算耐压裕量。"),
+                        ("请按料号和封装核对手册的最大连续工作电压，再补入配置。"
+                         if overload else "补充器件耐压属性，或提供手册文本由 LLM 抽取后复核。"),
+                        unknown_reason="overload_only" if overload else "missing_voltage_rating",
                         inputs=stress.inputs,
                     )
                 )

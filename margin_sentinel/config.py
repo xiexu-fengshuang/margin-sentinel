@@ -78,11 +78,15 @@ def _validate(cfg: dict) -> None:
 
     for net, value in (cfg.get("rails") or {}).items():
         _finite_number(value, f"rails[{net}]", positive=False)
-    for pattern in cfg.get("rail_name_patterns") or []:
+    if not isinstance(cfg.get("rail_name_patterns"), list):
+        raise ValueError("rail_name_patterns must be a list of regular expressions")
+    for pattern in cfg["rail_name_patterns"]:
         if not isinstance(pattern, str):
             raise ValueError(f"rail_name_patterns entries must be strings, got {pattern!r}")
         try:
-            re.compile(pattern)
+            compiled = re.compile(pattern)
+            if compiled.groups not in (1, 2):
+                raise ValueError("each rail_name_patterns expression must have one or two capture groups")
         except re.error as exc:
             raise ValueError(f"rail_name_patterns entry {pattern!r} is not a valid regex: {exc}") from exc
 

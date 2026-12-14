@@ -1,0 +1,95 @@
+"""Regression cases from board-scale imports and signed supplies."""
+import json
+from pathlib import Path
+
+import pytest
+
+from margin_sentinel.config import load_config
+from margin_sentinel.normalize import Component, detect_kind, normalize_components
+from margin_sentinel.part_cache import load_part_cache
+from margin_sentinel.pipeline import _apply_extraction
+from margin_sentinel.rules import evaluate, rail_voltage
+from scripts.infer_rails import _name_candidate
+
+
+@pytest.mark.parametrize("label,expected", [
+    ("-12V", -12), ("−3V3", -3.3), ("-1.2V", -1.2),
+    ("+12V", 12), ("VCC-3V3", 3.3), ("-0V9", -0.9),
+])
+def test_draft_agrees_with_scan_on_signed_rails(label, expected):
+    cfg = load_config(None)
+    assert rail_voltage(label, cfg) == (expected, "rail name")
+    assert _name_candidate(label, cfg["rail_name_patterns"])[0] == expected
+
+
+def test_signed_rails_do_not_cancel():
+    cap = Component("c", "C1", kind="capacitor", pins={"1": "+12V", "2": "-12V"}, voltage_limit_v=16)
+    item, = evaluate({"c": cap}, load_config(None))
+    assert item["severity"] == "violation"
+    assert item["ratio"] == 1.5
+    assert item["inputs"]["pins"] == {"+12V": 12, "-12V": -12}
+
+
+def test_explicit_negative_supply_has_priority():
+    assert rail_voltage("-12V", {"rails": {"-12V": -13}}) == (-13, "config rails")
+
+
+@pytest.mark.parametrize("pattern", [r"^VCC$", r"(a)(b)(c)", "text"])
+def test_bad_custom_pattern_rejected_at_load(pattern, tmp_path):
+    cfg = tmp_path / "inputs.json"
+    cfg.write_text(json.dumps({"rail_name_patterns": [pattern]}))
+    with pytest.raises(ValueError, match="capture groups"):
+        load_config(cfg)
+
+
+@pytest.mark.parametrize("name,kind", [
+    ("CPU1", "ic"), ("PCH2", "ic"), ("DIMMA1", "connector"),
+    ("LAN1", "connector"), ("ATXPWR1", "connector"), ("R12", "resistor"),
+])
+def test_multiletter_designators(name, kind):
+    assert detect_kind({}, "", designator=name) == kind
+
+
+def resistor(**fields):
+    p = {"Designator": "R9", "Value": "100kΩ", "Supplier Part": "C123", "Power(Watts)": "1W", **fields}
+    return {"r": {"props": p, "pinInfoMap": {"1": {"net": "60V"}, "2": {"net": "GND"}}}}
+
+
+@pytest.mark.parametrize("alias", ["Overload Voltage (Max)", "Max Overload Voltage"])
+def test_overload_only_is_not_accepted_as_a_continuous_limit(alias):
+    raw = resistor(**{alias: "100V"})
+    parts = normalize_components(raw, [], {})
+    outcomes = {f["rule"]: f for f in evaluate(parts, load_config(None))}
+    assert outcomes["voltage"]["unknown_reason"] == "overload_only"
+    assert outcomes["voltage"]["ratio"] is None
+    assert outcomes["power"]["severity"] == "pass"
+    # A supported steady-state limit can still be supplied by part number.
+    parts = normalize_components(raw, [], {"C123": {"voltage_max_v": 50}})
+    v = next(f for f in evaluate(parts, load_config(None)) if f["rule"] == "voltage")
+    assert v["severity"] == "violation" and v["ratio"] == 1.2
+
+
+@pytest.mark.parametrize("text", ["Overload 100 V", "最大过负荷 100V", "Pulse test 100 V"])
+def test_host_cannot_reintroduce_pulse_limit(text):
+    part = Component("a", "R2", kind="resistor")
+    result = _apply_extraction(part, {"voltage_max_v": 100}, datasheet_text=text)
+    assert result["rejected"] == {"voltage_max_v": "transient_not_continuous"}
+    assert part.voltage_limit_v is None
+
+
+@pytest.mark.parametrize("value,part,power,expected", [
+    ("10kΩ", "0805W8F1002T5E", "125mW", (10000 * 0.125)**0.5),
+    ("10kΩ", "0805W8F1002T5E", "50mW", (10000 * 0.05)**0.5),
+    ("10kΩ", "0805W8F1002T5E", "250mW", None),
+    ("10kΩ", "0805W8F1002T5E", "", None),
+    ("10kΩ", "unknown", "125mW", None),
+    ("8kΩ", "0805W8F1002T5E", "125mW", None),
+])
+def test_rcwv_requires_exact_part_and_applicable_power(value, part, power, expected):
+    cache, _ = load_part_cache(Path(__file__).resolve().parents[1]/"data/part_ratings", max_age_days=None)
+    raw = resistor(**{"Supplier Part": "C17414", "Manufacturer Part": part, "Value": value,
+                      "Power(Watts)": power, "Overload Voltage (Max)": "150V"})
+    comp = normalize_components(raw, [], {}, cache_ratings=cache)["r"]
+    assert comp.voltage_limit_v == expected
+    if expected:
+        assert "√" in comp.voltage_limit_source

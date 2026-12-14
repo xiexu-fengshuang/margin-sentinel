@@ -67,6 +67,9 @@ def _current_rating_rejection(
     return ""
 
 
+_TRANSIENT = re.compile(r"overload|short[- ]?time|pulse|withstand|surge|过载|过负荷|脉冲|浪涌", re.I)
+
+
 def _rating_line(text: str, value: float, field: str) -> int | None:
     """Locate a matching quantity, without treating it as proof of pin applicability."""
     unit = "V" if field == "voltage_max_v" else "W"
@@ -129,7 +132,12 @@ def _apply_extraction(
             if line is None:
                 rejected[field] = "quantity_not_in_datasheet"
             else:
-                lines[field] = line
+                excerpt = datasheet_text.splitlines()[line - 1]
+                section = _section_text(source_section, field)
+                if comp.kind == "resistor" and _TRANSIENT.search(section + " " + excerpt):
+                    rejected[field] = "transient_not_continuous"
+                else:
+                    lines[field] = line
         if field in rejected:
             sanitized[field] = None
     applied: list[str] = []
