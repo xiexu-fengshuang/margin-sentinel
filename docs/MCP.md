@@ -74,7 +74,7 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"margin_sentinel_locate","arguments":{"report":"demo/marginal.study.json","ref":"C1"}}}
 ```
 
-在参数中增加目标工程的 `session` 会改变当前选中项和视口。仅在返回 `live=true` 时报告已选中。详见[图纸保密与定位限制](STUDY.md#原理图定位)。
+多板工程在扫描时用 `board` 选择一块板。若 `locate` 返回 `locations`，表示一个位号对应多个符号，选择其中一个 `location.unit` 原样传给 `unit`。在参数中增加目标工程的 `session` 会改变当前选中项和视口。仅在返回 `live=true` 时报告已选中。详见[图纸保密与定位限制](STUDY.md#原理图定位)。
 
 ## 错误语义
 

@@ -37,6 +37,8 @@ def _parse_rails(items: list[str] | None) -> dict[str, float]:
 def _cmd_scan(args: argparse.Namespace) -> int:
     if bool(args.project) == bool(args.netlist):
         raise ValueError("specify exactly one of --project (live EDA) or --netlist (offline)")
+    if args.board is not None and not args.project:
+        raise ValueError("--board requires --project")
     if args.schematic and not args.project:
         raise ValueError("--schematic requires --project")
     if args.bom and not args.netlist:
@@ -69,6 +71,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         result = scan_project(
             project=Path(args.project),
             schematic=args.schematic,
+            board=args.board,
             llm_responses=Path(args.llm_responses) if args.llm_responses else None,
             llm_requests_out=Path(args.llm_requests_out) if args.llm_requests_out else None,
             eda_user=args.eda_user,
@@ -111,7 +114,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
 
 
 def _cmd_locate(args: argparse.Namespace) -> int:
-    result = locate(Path(args.report), args.ref, args.session, binary=args.eda_binary,
+    result = locate(Path(args.report), args.ref, args.session, unit=args.unit, binary=args.eda_binary,
                     user=args.eda_user, display=args.display)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
@@ -169,6 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--netlist",
         help="offline mode: path to a JLCEDA JSON .enet netlist exported by lceda-pro (no editor needed)",
     )
+    scan.add_argument("--board", help="exact board name, required for projects with multiple schematic boards")
     scan.add_argument("--schematic", action="store_true", help="embed original schematic images and component coordinates in the study (project only)")
     scan.add_argument("--study", help="JSON conditions and optional candidate ratings. --fail-on gates the original across all conditions")
     scan.add_argument("--bom", help="offline mode: BOM CSV exported together with --netlist")
@@ -231,6 +235,7 @@ def build_parser() -> argparse.ArgumentParser:
     lookup = sub.add_parser("locate", help="find a component in a schematic report, optionally select in an open EDA session")
     lookup.add_argument("--report", required=True, help="path to .study.json from scan --schematic")
     lookup.add_argument("--ref", required=True, help="exact component designator")
+    lookup.add_argument("--unit", help="exact subpart name for one symbol of a split component")
     lookup.add_argument("--session", help="existing EDA session ID (omit for offline lookup)")
     lookup.add_argument("--eda-binary")
     lookup.add_argument("--eda-user", default="user")

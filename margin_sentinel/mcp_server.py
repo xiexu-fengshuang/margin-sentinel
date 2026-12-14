@@ -94,6 +94,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
+                "board": {"type": "string", "description": "多板工程需指定准确的板名，每次只审查一块板"},
                 "schematic": {"type": "boolean", "description": "在报告中嵌入完整原理图和定位信息，与 redact 互斥"},
                 "project": {"type": "string", "description": ".eprj3 文件夹工程路径"},
                 "eda_user": {"type": "string", "description": "运行编辑器的系统用户（默认 user）"},
@@ -116,6 +117,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "report": {"type": "string", "description": "启用 schematic 的 .study.json 路径"},
                 "ref": {"type": "string", "description": "位号，如 C1"},
+                "unit": {"type": "string", "description": "分单元器件的子部件名，缺省时离线列出所有位置"},
                 "session": {"type": "string", "description": "可选，已打开的编辑器会话 ID"},
                 "eda_binary": {"type": "string"},
                 "eda_user": {"type": "string"},
@@ -263,6 +265,7 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
     result = scan_project(
         project=project,
         schematic=_optional_bool(args, "schematic"),
+        board=_optional_str(args, "board"),
         eda_user=args.get("eda_user") or "user",
         display=args.get("display") or ":1",
         eda_binary=_optional_str(args, "eda_binary"),
@@ -276,7 +279,7 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
 
 def _tool_locate(args: dict[str, Any]) -> dict[str, Any]:
     return locate(Path(_require_str(args, "report")), _require_str(args, "ref"),
-                  _optional_str(args, "session"), binary=_optional_str(args, "eda_binary"),
+                  _optional_str(args, "session"), unit=_optional_str(args, "unit"), binary=_optional_str(args, "eda_binary"),
                   user=_optional_str(args, "eda_user") or "user", display=_optional_str(args, "display") or ":1")
 
 

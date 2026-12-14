@@ -21,7 +21,7 @@ nav{border:1px solid var(--line);border-radius:10px;padding:4px;background:white
 nav button{border:0;padding:8px 19px}nav [aria-pressed=true]{background:var(--ink);color:white;font-weight:bold}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
 .workspace{min-width:0}
-#schematic{margin-top:18px}#schematic>.row{padding:14px 20px}
+#units{max-width:100%;width:auto}#schematic{margin-top:18px}#schematic>.row{padding:14px 20px}
 .drawing{display:block;width:100%;height:clamp(205px,25vw,345px);background:#fffcf8;border-top:1px solid var(--line)}
 .drawing.wide{height:clamp(300px,50vw,70vh)}
 .pin{stroke:#12669b;fill:#0095ff;fill-opacity:.08;stroke-width:2;cursor:pointer}
@@ -114,21 +114,35 @@ for(const k of Object.keys(modes)){
 $('ver').textContent='离线审查   /   v'+data.version;
 $('meta').textContent=(data.config.name==='synthetic-dc-study'?'合成示例 / ':'')+data.project+'　·　'+data.original.runs.length+' 个工况　·　'+data.original.summary.total+' 项检查';
 $('notice').textContent=data.warnings.join(' · ');
-let wholePage=false;
+let wholePage=false, focusPage=null, focusPrimitive=null;
 const uidOf=f=>f.id.slice(f.id.indexOf(':')+1);
 function schematic(f){
   const root=$('schematic'),index=data.schematic;
   root.replaceChildren();
   root.hidden=!index||!f;
   if(root.hidden)return;
-  const t=index.targets[uidOf(f)];
-  if(!t||t.ref!==f.designator){
+  const lookup=index.targets[uidOf(f)];
+  if(!lookup||lookup.ref!==f.designator){
     el('div',root,f.designator+' 没有唯一匹配的图元，请按位号人工复核。','foot');return;
   }
+  const symbols=lookup.units||[lookup];
+  const t=symbols.find(p=>p.page===focusPage&&p.primitive===focusPrimitive)||symbols[0];
   const page=index.pages[t.page],head=el('div',root,null,'row');
   const label=el('div',head);
   el('h2',label,'原理图定位 · '+t.ref);
   el('small',label,page.title+'　 X '+t.x+'　 Y '+t.y);
+  if(symbols.length>1){
+    const units=el('select',head);units.id='units';units.setAttribute('aria-label','选择器件单元');
+    symbols.forEach((p,i)=>{
+      const o=el('option',units,p.unit+' · '+index.pages[p.page].title);
+      o.value=i;o.selected=p===t;
+    });
+    units.onchange=()=>{
+      const target=symbols[Number(units.value)];
+      focusPage=target.page;focusPrimitive=target.primitive;schematic(f);
+      $('units').focus({preventScroll:true});
+    };
+  }
   if(!page.svg){el('div',root,'本页没有可用预览，可用 locate 查询坐标。','foot');return}
   const toggle=el('button',head,wholePage?'聚焦器件':'查看整页');
   toggle.onclick=()=>{wholePage=!wholePage;schematic(f);root.querySelector('button').focus({preventScroll:true})};
@@ -142,24 +156,33 @@ function schematic(f){
   const canvas=graphic('svg',root,{viewBox:box.join(' '),'aria-label':page.title+' · '+t.ref,
     class:wholePage?'drawing wide':'drawing'});
   graphic('image',canvas,{x,y,width,height,preserveAspectRatio:'none',href:'data:image/svg+xml;base64,'+page.svg});
-  const seen=new Set();
+  const seen=new Set(),points=[];
   for(const item of data[mode].envelope){
-    const uid=uidOf(item),point=index.targets[uid];
-    if(!point||point.page!==t.page||point.ref!==item.designator||seen.has(uid))continue;
+    const uid=uidOf(item),entry=index.targets[uid];
+    if(!entry||entry.ref!==item.designator||seen.has(uid))continue;
     seen.add(uid);
-    const cx=point.x,cy=-point.y;
-    // A wide viewport also displays neighbors outside the nominal viewBox.
+    for(const p of entry.units||[entry])if(p.page===t.page)points.push([p,item]);
+  }
+  // Append the current pin last, so overlapping hit areas do not hide it.
+  points.sort(([p],[q])=>Number(p===t)-Number(q===t));
+  for(const [point,item] of points){
+    const cx=point.x,cy=-point.y,active=point===t;
     const inBox=wholePage||(Math.abs(cx-t.x)<=180&&Math.abs(cy+t.y)<=95);
-    const active=point.uid===t.uid;
-    const dot=graphic('circle',canvas,{cx,cy,r:wholePage?Math.max(width,height)/58:14,
+    const radius=wholePage?Math.max(width,height)/(points.length>30?145:58):14;
+    const dot=graphic('circle',canvas,{cx,cy,r:active?radius:Math.min(radius,10),
       class:active?'pin active '+f.severity:'pin','vector-effect':'non-scaling-stroke',
-      'aria-label':point.ref,'data-ref':point.ref});
-    graphic('title',dot,{}).textContent=point.ref;
+      'aria-label':[point.ref,point.unit].filter(Boolean).join(' · '),'data-ref':point.ref});
+    graphic('title',dot,{}).textContent=dot.getAttribute('aria-label');
     if(active)continue;
     dot.setAttribute('role','button');dot.setAttribute('tabindex',inBox?'0':'-1');
     dot.onclick=()=>{
-      selected=item.id;$('filter').value='';$('query').value='';render();
-      $('matrix').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      focusPage=point.page;focusPrimitive=point.primitive;
+      if(point.uid!==t.uid)selected=item.id;
+      $('filter').value='';$('query').value='';render();
+      const cell=$('matrix').querySelector('[aria-pressed=true]');
+      cell.focus({preventScroll:true});
+      const scroll=cell.closest('.scroll');
+      scroll.scrollTop+=cell.getBoundingClientRect().top-scroll.getBoundingClientRect().top-scroll.clientHeight/2;
     };
     dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick()}};
   }

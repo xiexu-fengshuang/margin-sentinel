@@ -57,3 +57,26 @@ find("#query").oninput();
 assert.ok(find("#schematic").hidden);
 console.log("OK: real schematic, coordinate inversion, candidate, whole page, mouse and keyboard cross-probe");
 live.window.close();
+
+// Model one package with two separately placed units, without including external designs.
+const template = fs.readFileSync("demo/marginal.study.html", "utf8");
+const original = template.split('<script id="payload" type="application/json">')[1].split('</script>')[0];
+const payload = JSON.parse(original), base = payload.schematic.targets.gge1;
+payload.schematic.pages.p2 = {...payload.schematic.pages[base.page], title:"Board1 / Clock"};
+payload.schematic.targets.gge1 = {ref:base.ref, uid:base.uid, units:[
+  {...base, unit:"power"}, {...base, unit:"clock", page:"p2", primitive:"split-2", x:410}
+]};
+const multi = new JSDOM(template.replace(original, () => JSON.stringify(payload).replaceAll("<", "\\u003c")),
+                        {runScripts:"dangerously"});
+const q = selector => multi.window.document.querySelector(selector);
+assert.equal(q("#units").options.length, 2);
+q("#units").value="1";
+q("#units").onchange();
+assert.equal(q(".pin.active").getAttribute("cx"), "410");
+assert.match(q("#schematic small").textContent,/Clock/);
+q('[data-mode="candidate"]').click();
+assert.equal(q("#units").value, "1");
+assert.equal(q(".ratio").textContent, "65.0%");
+assert.equal(multi.window.document.querySelectorAll(".pin").length, 1);
+multi.window.close();
+console.log("OK: one check across split units, page switching, preserving the case and candidate");

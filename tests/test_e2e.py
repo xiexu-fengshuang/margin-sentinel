@@ -195,7 +195,7 @@ def test_host_mode_writes_requests_and_applies_responses(tmp_path):
 def test_schematic_cross_probe_in_another_project_copy(tmp_path):
     project, _ = load_case("marginal")
     result = scan_project(project, None, tmp_path, schematic=True, display=DISPLAY)
-    assert result["study"]["schematic"] == {"targets": 3, "pages": 1, "previews": 1}
+    assert result["study"]["schematic"] == {"targets": 3, "symbols": 3, "pages": 1, "previews": 1}
     report = Path(result["study"]["json"])
     payload = json.loads(report.read_text(encoding="utf-8"))
     assert len(payload["original"]["runs"]) == 1

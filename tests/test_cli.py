@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import json
-import shutil
 import sys
 from pathlib import Path
 
@@ -42,10 +41,8 @@ def test_cli_reports_structured_error_for_missing_project(capsys):
     assert "not an .eprj3 folder project" in err
 
 
-def test_cli_doctor_reports_missing_editor_as_structured_error(monkeypatch, capsys):
+def test_cli_doctor_reports_missing_editor_as_structured_error(no_editor, capsys):
     # Without lceda-pro on PATH (e.g. on Windows) doctor must not raise a traceback.
-    monkeypatch.delenv("MARGIN_EDA_BINARY", raising=False)
-    monkeypatch.setattr(shutil, "which", lambda name: None)
     code = main(["doctor"])
     assert code == 2
     payload = json.loads(capsys.readouterr().out)
@@ -54,9 +51,7 @@ def test_cli_doctor_reports_missing_editor_as_structured_error(monkeypatch, caps
     assert "lceda-pro not found" in payload["error"]
 
 
-def test_cli_doctor_reports_the_binary_it_tried(monkeypatch, capsys):
-    monkeypatch.delenv("MARGIN_EDA_BINARY", raising=False)
-    monkeypatch.setattr(shutil, "which", lambda name: None)
+def test_cli_doctor_reports_the_binary_it_tried(no_editor, capsys):
     code = main(["doctor", "--eda-binary", "easyeda-pro"])
     assert code == 2
     payload = json.loads(capsys.readouterr().out)

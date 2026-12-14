@@ -142,6 +142,7 @@ def export_study(data: dict, report: dict, out: Path, name: str) -> dict:
         index = data["schematic"]
         extra["schematic"] = {
             "targets": len(index["targets"]),
+            "symbols": sum(len(t.get("units", [t])) for t in index["targets"].values()),
             "pages": len(index["pages"]),
             "previews": sum("svg" in p for p in index["pages"].values()),
         }

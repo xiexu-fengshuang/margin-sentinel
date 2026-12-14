@@ -366,7 +366,10 @@ def scan_project(
     disable_topology: bool = False,
     study_path: Path | None = None,
     schematic: bool = False,
+    board: str | None = None,
 ) -> dict[str, Any]:
+    if board is not None and (not isinstance(board, str) or not board.strip()):
+        raise ValueError("--board must be a nonempty board name")
     if schematic and redact:
         raise ValueError("--schematic contains complete page images and cannot be used with --redact")
     project = Path(project)
@@ -392,16 +395,21 @@ def scan_project(
     run_dir = work_project.parent
     warnings: list[str] = []
     try:
-        export = eda.export_project(work_project, exports, schematic=schematic)
+        export = eda.export_project(work_project, exports, schematic=schematic, board=board)
         warnings.extend(export.warnings)
 
         netlists: list[dict[str, Any]] = []
         boms: list[list[dict[str, str]]] = []
+        exported_paths: set[Path] = set()
         for page in export.pages:
             if page.get("skipped"):
                 warnings.append(f"{page.get('board')}/{page.get('page')}: {page['skipped']}")
                 continue
             net_path = Path(page["netlist"]["file"])
+            # JLCEDA exports a complete schematic even with a single page active.
+            if net_path in exported_paths:
+                continue
+            exported_paths.add(net_path)
             netlists.append(read_netlist(net_path))
             bom = page.get("bom")
             if bom and bom.get("saved") and Path(bom["file"]).exists():
@@ -412,6 +420,9 @@ def scan_project(
         if not netlists:
             raise EdaError("no netlist could be exported; check the project pages")
 
+        if board is not None and report_name is None:
+            suffix = re.sub(r"[^\w.-]", "_", board)[:48]
+            report_name = f"{project.stem}-{suffix}-{hashlib.sha256(board.encode()).hexdigest()[:8]}"
         merged, merge_warnings = merge_netlists(netlists)
         warnings.extend(merge_warnings)
         bom_rows = merge_boms(boms, warnings)

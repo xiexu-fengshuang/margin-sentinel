@@ -225,12 +225,15 @@ class EdaClient:
         )
 
     # -- high level --------------------------------------------------------
-    def export_project(self, project_path: Path, out_dir: Path, *, schematic: bool = False) -> ExportResult:
+    def export_project(self, project_path: Path, out_dir: Path, *, schematic: bool = False,
+                       board: str | None = None) -> ExportResult:
         warnings: list[str] = []
         session_id = self.open_project(project_path)
         try:
             js = Path(__file__).parent / "js" / "export.js"
-            value = self.invoke(session_id, js, {"outDir": str(out_dir.resolve()), "schematic": schematic})
+            value = self.invoke(session_id, js, {
+                "outDir": out_dir.resolve().as_posix(), "schematic": schematic, "board": board,
+            })
         finally:
             close_error = self.close_session(session_id)
             if close_error:

@@ -219,11 +219,7 @@ def test_rails_must_be_finite_numbers(tmp_path):
     assert "必须是数字" in json.loads(response["result"]["content"][0]["text"])["error"]
 
 
-def test_doctor_tool_returns_a_structured_failure_without_the_editor(monkeypatch):
-    import shutil
-
-    monkeypatch.delenv("MARGIN_EDA_BINARY", raising=False)
-    monkeypatch.setattr(shutil, "which", lambda name: None)
+def test_doctor_tool_returns_a_structured_failure_without_the_editor(no_editor):
     (response,) = _run([_call("margin_sentinel_doctor", {})])
     payload = _tool_payload(response)
     assert payload["ok"] is False

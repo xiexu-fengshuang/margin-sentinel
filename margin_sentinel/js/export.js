@@ -1,100 +1,96 @@
-// Export JLCEDA JSON netlists and BOM CSV for every page of every board.
-// Invoked through: lceda-pro invoke --session <id> --code-file export.js --args '{"outDir":"..."}'
+// One JLCEDA netlist, BOM and optional SVG bundle per board. Coordinates
+// belong to individual pages, so read them only after verifying the active page.
 const args = __CLI__.args || {};
 const outDir = String(args.outDir || "").replace(/\\/g, "/").replace(/\/+$/, "");
 if (!outDir) throw new Error("outDir is required");
 
-await eda.dmt_Project.waitForReady();
-let project = await eda.dmt_Project.getCurrentProjectInfo();
-for (let i = 0; i < 20; i++) {
-  if (project && project.data && project.data.some(function (b) { return b.schematic && b.schematic.page && b.schematic.page.length; })) break;
-  await new Promise(function (r) { setTimeout(r, 500); });
-  await eda.dmt_Project.waitForReady();
-  project = await eda.dmt_Project.getCurrentProjectInfo();
+let project, boards;
+for (let i = 0; i < 40; i++) {
+  if (await eda.dmt_Project.waitForReady()) {
+    project = await eda.dmt_Project.getCurrentProjectInfo();
+    boards = project?.data?.filter(b => b.schematic?.page?.length);
+    if (boards?.length) break;
+  }
+  await new Promise(done => setTimeout(done, 400));
 }
-if (!project) throw new Error("getCurrentProjectInfo returned undefined");
-const boards = [];
-const filenames = new Set();
-
-function safeName(text) {
-  return String(text || "board").replace(/[^A-Za-z0-9_.-]+/g, "_");
+if (!boards?.length) throw new Error("project has no ready schematic pages");
+const selected = args.board == null ? boards : boards.filter(b => b.name === args.board);
+if (selected.length !== 1) {
+  throw new Error("Select one board with --board / board: " + JSON.stringify(boards.map(b => b.name)));
 }
+const board = selected[0], sheet = board.schematic;
+const safeName = text => String(text || "board").replace(/[^A-Za-z0-9_.-]+/g, "_");
+const base = safeName(board.name) + "__" + safeName(sheet.page[0].name);
 
-for (const board of project.data || []) {
-  const schematic = board.schematic;
-  if (!schematic || !schematic.page || schematic.page.length === 0) continue;
-  for (const page of schematic.page) {
-    const entry = {
-      board: board.name,
-      page: page.name,
-      pageUuid: page.uuid,
-      netlist: null,
-      bom: null,
-      skipped: null
-    };
-    try {
-      const tabId = await eda.dmt_EditorControl.openDocument(page.uuid);
-      if (!tabId) {
-        entry.skipped = "openDocument returned undefined";
-        boards.push(entry);
-        continue;
-      }
-      await eda.dmt_EditorControl.waitForDocumentReady(tabId);
-      await eda.sch_Document.waitForAllDocsConsistent();
-
-      // A board and page name may normalize to the same ASCII stem.
-      const stem = safeName(board.name) + "__" + safeName(page.name);
-      let base = stem;
-      for (let n = 2; filenames.has(base.toLowerCase()); n++) base = stem + "__" + n;
-      filenames.add(base.toLowerCase());
-      const netFile = await eda.sch_ManufactureData.getNetlistFile(base + "_netlist", "JLCEDA");
-      if (netFile) {
-        const netPath = outDir + "/" + base + "_netlist.enet";
-        const saved = await eda.sys_FileSystem.saveFileToFileSystem(netPath, netFile, undefined);
-        entry.netlist = { file: netPath, size: netFile.size, saved: !!saved };
-      }
-      const bomFile = await eda.sch_ManufactureData.getBomFile(base + "_bom", "csv");
-      if (bomFile) {
-        const bomPath = outDir + "/" + base + "_bom.csv";
-        const saved = await eda.sys_FileSystem.saveFileToFileSystem(bomPath, bomFile, undefined);
-        entry.bom = { file: bomPath, size: bomFile.size, saved: !!saved };
-      }
-      if (args.schematic) {
-        // Graphics are optional. A failed preview must not discard valid exports.
-        try {
-          entry.sheet = schematic.uuid;
-          if (!await eda.dmt_EditorControl.activateDocument(tabId)) throw new Error("cannot activate page");
-          const parts = await eda.sch_PrimitiveComponent.getAll("part", false);
-          entry.parts = parts.map(c => ({
-            uid: c.getState_UniqueId(), primitive: c.getState_PrimitiveId(),
-            ref: c.getState_Designator(), x: c.getState_X(), y: c.getState_Y()
-          }));
-          const svg = await eda.sch_ManufactureData.getSvgFile(base);
-          if (!svg || !svg.name.toLowerCase().endsWith(".svg")) {
-            throw new Error("no single-page SVG (multi-page ZIP unsupported)");
-          }
-          const file = outDir + "/" + base + ".svg";
-          if (!await eda.sys_FileSystem.saveFileToFileSystem(file, svg, undefined)) {
-            throw new Error("could not save SVG");
-          }
-          entry.svg = file;
-        } catch (err) {
-          entry.previewError = String(err.message || err);
-        }
-      }
-    } catch (err) {
-      entry.skipped = String((err && err.message) || err);
-    }
-    boards.push(entry);
+async function activatePage(page) {
+  const editor = eda.dmt_EditorControl;
+  const tab = await editor.openDocument(page.uuid);
+  if (!tab || !await editor.waitForDocumentReady(tab) || !await editor.activateDocument(tab)) {
+    throw new Error("could not open page " + page.name);
+  }
+  const state = await eda.sch_Document.waitForAllDocsConsistent();
+  const current = await eda.dmt_Schematic.getCurrentSchematicPageInfo();
+  if (!state?.ok || current?.uuid !== page.uuid) {
+    throw new Error("page not ready or active page mismatch: " + page.name);
   }
 }
 
+async function save(file, suffix) {
+  if (!file?.size) return null;
+  const path = outDir + "/" + base + suffix;
+  const saved = await eda.sys_FileSystem.saveFileToFileSystem(path, file);
+  return {file: path, size: file.size, saved: !!saved};
+}
+
+await activatePage(sheet.page[0]);
+const make = eda.sch_ManufactureData;
+const netlist = await save(await make.getNetlistFile(base + "_netlist", "JLCEDA"), "_netlist.enet");
+if (!netlist?.saved) throw new Error("could not export schematic netlist");
+const bom = await save(await make.getBomFile(base + "_bom", "csv"), "_bom.csv");
+const preview = {};
+if (args.schematic) {
+  try {
+    const file = await make.getSvgFile(base);
+    const bundle = file?.name?.toLowerCase().endsWith(".zip");
+    if (!bundle && (sheet.page.length !== 1 || !file?.name?.toLowerCase().endsWith(".svg"))) {
+      throw new Error("unrecognized schematic preview format");
+    }
+    const result = await save(file, bundle ? ".zip" : ".svg");
+    if (!result?.saved) throw new Error("could not save schematic preview");
+    preview[bundle ? "bundle" : "svg"] = result.file;
+  } catch (err) {
+    preview.previewError = String(err.message || err);
+  }
+}
+
+const pages = [];
+for (const [i, page] of sheet.page.entries()) {
+  const entry = {
+    board: board.name, sheet: sheet.uuid, sheetName: sheet.name, page: page.name,
+    pageUuid: page.uuid, pageNumber: i + 1, netlist, bom, skipped: null, ...preview
+  };
+  if (args.schematic) {
+    try {
+      if (i) await activatePage(page);
+      const parts = await eda.sch_PrimitiveComponent.getAll("part", false);
+      entry.parts = parts.map(c => {
+        // Some library symbols do not expose a subpart name.
+        let unit;
+        try { unit = c.getState_SubPartName(); } catch (_) { unit = undefined; }
+        return {
+          uid: c.getState_UniqueId(), primitive: c.getState_PrimitiveId(),
+          ref: c.getState_Designator(), unit, x: c.getState_X(), y: c.getState_Y()
+        };
+      });
+    } catch (err) {
+      entry.partsError = String(err.message || err);
+    }
+  }
+  pages.push(entry);
+}
 return {
   project: {
-    uuid: project.uuid,
-    name: project.name,
-    friendlyName: project.friendlyName,
-    boards: (project.data || []).map((b) => b.name)
+    uuid: project.uuid, name: project.name, friendlyName: project.friendlyName, boards: [board.name]
   },
-  boards
+  boards: pages
 };
