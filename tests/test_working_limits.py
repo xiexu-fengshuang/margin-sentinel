@@ -93,3 +93,30 @@ def test_rcwv_requires_exact_part_and_applicable_power(value, part, power, expec
     assert comp.voltage_limit_v == expected
     if expected:
         assert "√" in comp.voltage_limit_source
+
+
+def test_verified_chip_resistors_check_code_value_and_power():
+    folder = Path(__file__).resolve().parents[1] / "data/part_ratings"
+    entries, errors = load_part_cache(folder, max_age_days=None)
+    assert not errors
+    selected = {k:v for k,v in entries.items() if v.get("manufacturer_part", "").startswith(("0402WGF","0603WAF"))}
+    assert len(selected) == 27
+    for sku, row in selected.items():
+        mpn = row["manufacturer_part"]
+        watts, vmax = (0.0625, 50) if mpn.startswith("0402") else (0.1,75)
+        code = mpn[7:11]
+        multiplier = {"K":.01,"J":.1, "0":1, "1":10, "2":100, "3":1000, "4":10000}
+        ohms = int(code[:3]) * multiplier[code[-1]]
+        assert row["resistance_ohm"] == pytest.approx(ohms)
+        assert row["max_applicable_power_w"] == watts and row["voltage_max_v"] == vmax
+        assert row["power_w"] is None and row["current_rating_a"] is None
+        meta = json.loads((folder / f"{sku}.json").read_text(encoding="utf-8"))
+        assert meta["part_url"].endswith(f"/{sku}.html") and "#page=5" in row["source_url"]
+        attrs = {"Supplier Part": sku, "Manufacturer Part": mpn, "Power(Watts)": f"{watts}W",
+                 "Value": f"{ohms:.4f}Ω", "Overload Voltage (Max)": f"{vmax*2}V"}
+        comp = normalize_components(resistor(**attrs), [], {}, cache_ratings=entries)["r"]
+        assert comp.voltage_limit_v == pytest.approx(min(vmax,(watts*ohms)**0.5))
+        assert comp.voltage_limit_source.startswith(f"cache:{sku}")
+        attrs["Manufacturer Part"] += "-unverified"
+        conflict = normalize_components(resistor(**attrs), [], {}, cache_ratings=entries)["r"]
+        assert conflict.voltage_limit_v is None

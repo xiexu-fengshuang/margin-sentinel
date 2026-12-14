@@ -1,0 +1,200 @@
+"""Plan evidence collection and invert the enabled two-terminal R/C checks."""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+import json
+import math
+from pathlib import Path
+
+from . import __version__
+from .normalize import Component
+from .recheck import restore_components, verified_review
+from .review import digest, priorities
+from .rules import evaluate, rail_voltage, summarize, voltage_critical_at
+from .study import BASE, scenario
+
+RATING_GAPS = {"overload_only", "missing_voltage_rating", "missing_power_rating"}
+SCOPE = ("仅计算两端电阻、电容的已知直流压差阈值。未计算项、极性、瞬态和温升仍需复核。"
+         "阈值不代表推荐供电电压。未给网络赋值，未改变原审查结论。")
+
+
+def rating_groups(components: dict[str, Component], findings: list[dict]) -> list[dict]:
+    """Group work, never ratings. A label alone cannot establish part equivalence."""
+    groups = {}
+    for f in findings:
+        reason = f["unknown_reason"]
+        if f["severity"] != "unknown" or reason not in RATING_GAPS:
+            continue
+        uid = f["id"].partition(":")[2]
+        c = components[uid]
+        # Without a reliable catalogue identifier leave each position separate.
+        individual = "" if c.supplier_part or (c.part and c.manufacturer) else uid
+        key = (reason, c.kind, c.supplier_part, c.manufacturer, c.part,
+               c.value, c.resistance_ohm, individual)
+        group = groups.setdefault(key, {
+            "reason": reason, "label": f["unknown_reason_label"], "kind": c.kind,
+            "supplier_part": c.supplier_part, "manufacturer": c.manufacturer, "part": c.part,
+            "value": c.value, "footprints": [], "resistance_ohm": c.resistance_ohm,
+            "checks": 0, "refs": [], "ids": [],
+        })
+        if c.footprint and c.footprint not in group["footprints"]:
+            group["footprints"].append(c.footprint)
+        group["checks"] += 1
+        group["refs"].append(c.designator)
+        group["ids"].append(f["id"])
+    return sorted(groups.values(), key=lambda g: (
+        -g["checks"], g["supplier_part"], g["part"], g["reason"], g["refs"][0]))
+
+
+def _positive(value) -> bool:
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value > 0)
+
+
+def _constraint(c: Component, f: dict, cfg: dict) -> dict | None:
+    """Inverse of rules.evaluate for one enabled differential check."""
+    rule = f["rule"]
+    critical = cfg["severity"]["critical_at"]
+    violation = cfg["severity"]["violation_at"]
+    operating = False
+    profile = ""
+    resistance = c.resistance_ohm
+    if rule == "voltage":
+        limit = c.voltage_limit_v
+        critical, profile = voltage_critical_at(c, cfg, c.voltage_limit_class)
+        operating = c.voltage_limit_class == "operating"
+        formula = "V"
+    elif rule == "power" and c.kind == "resistor" and _positive(resistance):
+        limit = c.power_limit_w
+        formula = "sqrt(P*R)"
+    elif (rule == "current" and c.kind == "resistor" and _positive(resistance)
+          and c.current_estimate_a is None):
+        limit = c.current_limit_a
+        formula = "I*R"
+    else:
+        return None
+    if not _positive(limit):
+        return None
+
+    def boundary(ratio):
+        value = limit * ratio
+        if rule == "power":
+            value = math.sqrt(value * resistance)
+        if rule == "current":
+            value *= resistance
+        if not _positive(value):
+            raise ValueError(f"unrepresentable voltage boundary for {c.designator}")
+        return value
+
+    return {
+        "id": f["id"], "ref": c.designator, "rule": rule, "rule_label": f["rule_label"],
+        "severity": f["severity"], "limit": limit, "limit_source": getattr(c, rule + "_limit_source"),
+        "formula": formula, "resistance_ohm": resistance if rule != "voltage" else None,
+        "profile": profile, "critical_at": None if operating else critical,
+        "violation_at": 1.0 if operating else violation,
+        "critical_v": None if operating else boundary(critical),
+        "violation_v": boundary(1.0 if operating else violation),
+        "violation_operator": ">" if operating else ">=",
+    }
+
+
+def differential_limits(components: dict[str, Component], cfg: dict, findings: list[dict]) -> list[dict]:
+    """Group by unordered node pair. Neither node is assumed to be ground."""
+    grouped = defaultdict(list)
+    for f in findings:
+        c = components[f["id"].partition(":")[2]]
+        if c.kind not in ("resistor", "capacitor"):
+            continue
+        pins = [n for n in c.pins.values() if n and n != "<unconnected>"]
+        if len(pins) != 2 or pins[0] == pins[1]:
+            continue
+        bound = _constraint(c, f, cfg)
+        if bound:
+            grouped[tuple(sorted(pins))].append(bound)
+    results = []
+    for nets, rows in grouped.items():
+        rows.sort(key=lambda x: (x["violation_v"], x["violation_operator"] != ">=", x["id"]))
+        rails = [rail_voltage(n, cfg) for n in nets]
+        known = all(v is not None for v, _ in rails)
+        voltage = abs(rails[0][0] - rails[1][0]) if known else None
+        results.append({
+            "nets": list(nets), "voltages_v": [v for v, _ in rails],
+            "sources": [source for _, source in rails], "delta_v": voltage,
+            "checks": len(rows), "constraints": rows,
+            "critical_v": min((r["critical_v"] for r in rows if r["critical_v"] is not None), default=None),
+            "violation_v": rows[0]["violation_v"], "violation_operator": rows[0]["violation_operator"],
+        })
+    return sorted(results, key=lambda g: (-g["checks"], g["nets"]))
+
+
+def analyze(components, cfg):
+    """Keep the original rule severity even for equal potentials and missing rails."""
+    findings = evaluate(components, cfg)
+    unknown = Counter(f["unknown_reason"] for f in findings if f["severity"] == "unknown")
+    pairs = differential_limits(components, cfg, findings)
+    ratings = rating_groups(components, findings)
+    missing = priorities(components, cfg, findings)
+    count = sum(p["checks"] for p in pairs)
+    return {
+        "summary": summarize(findings), "unresolved_by_reason": dict(sorted(unknown.items())),
+        "coverage": {"checks": len(findings), "inverted": count, "not_inverted": len(findings) - count,
+                     "pairs": len(pairs), "missing_rails": len(missing), "rating_groups": len(ratings),
+                     "missing_ratings": sum(g["checks"] for g in ratings)},
+        "rails": missing, "ratings": ratings, "pairs": pairs,
+    }
+
+
+def _read_case(document, condition, candidate):
+    plan = document["plan"]
+    if candidate and "candidate" not in plan:
+        raise ValueError("this study contains no candidate")
+    corner = document.get("corners", {}).get(condition, {})
+    if condition == BASE:
+        rails = {}
+    elif corner:
+        rails = corner["rails"]
+    elif condition in plan["conditions"]:
+        rails = plan["conditions"][condition]
+    else:
+        raise ValueError(f"unknown study condition: {condition}")
+    snapshot = document["snapshot"]
+    components = restore_components(snapshot)
+    cfg = {**document["config"], "_review_defaults": snapshot["defaults"]}
+    local, settings = scenario(components, cfg, rails, plan["candidate"] if candidate else {},
+                               corner.get("resistors"))
+    result = analyze(local, settings)
+    saved = document["candidate" if candidate else "original"]["runs"]
+    matches = [run for run in saved if run["name"] == condition]
+    if len(matches) != 1 or matches[0]["summary"] != result["summary"]:
+        raise ValueError("condition differs from the saved study; rescan")
+    return result
+
+
+def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = False) -> dict:
+    """Return a short agent summary and write a local, stand-alone audit sheet."""
+    document, parent = verified_review(report)
+    try:
+        data = _read_case(document, condition, candidate)
+        data.update(version=__version__, review_sha256=parent, project=document["project"],
+                    condition=condition, candidate=candidate, scope=SCOPE, warnings=document["warnings"])
+    except (KeyError, IndexError, AttributeError, TypeError, ArithmeticError) as exc:
+        raise ValueError(f"invalid review snapshot: {exc}") from exc
+    encoded = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2)
+    safe = encoded.replace("&", r"\u0026").replace("<", r"\u003c").replace(">", r"\u003e")
+    template = Path(__file__).with_name("triage.html").read_text(encoding="utf-8")
+    name = "triage-" + digest([parent, condition, candidate])[:16]
+    out = out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    paths = {ext: out / f"{name}.{ext}" for ext in ("json", "html")}
+    for target in paths.values():
+        if target.is_symlink() or (target.exists() and target.samefile(report)):
+            raise ValueError("refusing to overwrite a linked file or review input")
+    paths["json"].write_text(encoded + "\n", encoding="utf-8", newline="\n")
+    paths["html"].write_text(template.replace("<!--PAYLOAD-->", safe), encoding="utf-8", newline="\n")
+    top_parts = [{k: v for k, v in g.items() if k not in {"ids", "refs"}} | {"examples": g["refs"][:3]}
+                 for g in data["ratings"][:5]]
+    top_pairs = [{k: v for k, v in g.items() if k != "constraints"} |
+                 {"first_violation": g["constraints"][0]} for g in data["pairs"][:5]]
+    return {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs"}},
+            "top_rails": data["rails"][:5], "top_ratings": top_parts, "top_pairs": top_pairs,
+            **{k: str(v) for k, v in paths.items()}}

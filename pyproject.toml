@@ -14,8 +14,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-# Rendering the demo video: imageio-ffmpeg ships the encoder, Pillow draws the
-# frames. Only needed for ``demo/render_demo.py``.
+# The silent walkthrough uses imageio-ffmpeg. Earlier films use Pillow as well.
 demo = ["imageio-ffmpeg>=0.5", "pillow>=10"]
 
 [project.scripts]
@@ -41,11 +40,16 @@ packages = [
 "margin_sentinel.resources.fixtures.suggestions" = "fixtures/suggestions"
 
 [tool.setuptools.package-data]
-margin_sentinel = ["study.html"]
+margin_sentinel = ["study.html", "triage.html"]
 "margin_sentinel.js" = ["export.js", "locate.js"]
 "margin_sentinel.resources.configs" = ["default.json"]
 "margin_sentinel.resources.data.part_ratings" = [
     "C14663.json", "C17414.json", "C17606.json", "C181692.json", "C28319.json", "C4328.json",
+    "C11692.json", "C11702.json", "C22939.json", "C25076.json", "C25077.json", "C25082.json",
+    "C25087.json", "C25092.json", "C25104.json", "C25117.json", "C25120.json", "C25133.json",
+    "C25741.json", "C25744.json", "C25752.json", "C25756.json", "C25764.json", "C25765.json",
+    "C25768.json", "C25790.json", "C25798.json", "C25879.json", "C25890.json", "C25900.json",
+    "C25905.json", "C25918.json", "C26083.json",
 ]
 "margin_sentinel.resources.fixtures.datasheets" = ["C14663.txt", "C181692.txt"]
 "margin_sentinel.resources.fixtures.extractions" = ["C14663.json"]

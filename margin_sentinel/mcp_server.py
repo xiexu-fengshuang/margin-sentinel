@@ -29,6 +29,8 @@ from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
 from .schematic import locate
 from .recheck import recheck
+from .triage import triage
+from .study import BASE
 
 SERVER_NAME = "margin-sentinel"
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -109,6 +111,22 @@ TOOLS: list[dict[str, Any]] = [
                 **_COMMON_SCAN_PROPERTIES,
             },
             "required": ["project"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "margin_sentinel_triage",
+        "title": "按影响范围列出缺失资料，反算压差阈值",
+        "description": "从同版本审查快照列出待核实的网络电压和料号资料，反算两端阻容的直流压差阈值。仅供核对，不能推断推荐供电电压。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "report": {"type": "string", "description": "原始 .study.html 或 .study.json"},
+                "condition": {"type": "string", "description": "工况名，默认基准"},
+                "candidate": {"type": "boolean", "description": "改用候选额定值"},
+                "out_dir": {"type": "string"},
+            },
+            "required": ["report"],
             "additionalProperties": False,
         },
     },
@@ -305,6 +323,11 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
     return _scan_payload(result, args)
 
 
+def _tool_triage(args: dict[str, Any]) -> dict[str, Any]:
+    return triage(Path(_require_str(args, "report")), Path(_optional_str(args, "out_dir") or "reports"),
+                  condition=_optional_str(args, "condition") or BASE, candidate=_optional_bool(args, "candidate"))
+
+
 def _tool_recheck(args: dict[str, Any]) -> dict[str, Any]:
     inputs = _optional_str(args, "inputs")
     study = _optional_str(args, "study")
@@ -344,6 +367,7 @@ def _tool_list_vendors(args: dict[str, Any]) -> dict[str, Any]:
 TOOL_IMPLEMENTATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "margin_sentinel_scan_netlist": _tool_scan_netlist,
     "margin_sentinel_scan_project": _tool_scan_project,
+    "margin_sentinel_triage": _tool_triage,
     "margin_sentinel_recheck": _tool_recheck,
     "margin_sentinel_locate": _tool_locate,
     "margin_sentinel_doctor": _tool_doctor,

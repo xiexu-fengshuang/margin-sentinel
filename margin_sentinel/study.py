@@ -91,22 +91,28 @@ def validate_targets(plan: dict | None, components: dict[str, Component], cfg: d
                 raise ValueError(f"{ref}: no baseline current rating")
 
 
+def scenario(components, cfg, rails, candidate, resistors):
+    """Prepare exactly one condition for forward checks and inverse limits."""
+    local = deepcopy(components)
+    resistors = resistors or {}
+    for comp in local.values():
+        if comp.designator in resistors:
+            comp.resistance_ohm = resistors[comp.designator]["ohm"]
+        for field, value in candidate.get(comp.designator, {}).items():
+            rule, attr = RATINGS[field]
+            setattr(comp, attr, value)
+            setattr(comp, rule + "_limit_source", f"candidate:{comp.designator}.{field}")
+    settings = {**cfg, "rails": {**cfg["rails"], **rails}, "_corner_resistors": resistors}
+    apply_current_estimates(local, settings)
+    return local, settings
+
+
 def _variant(components, cfg, conditions, candidate, corners):
     runs = []
     worst = {}
     unknown = {}
     for name, rails in conditions.items():
-        local = deepcopy(components)
-        resistors = corners.get(name, {}).get("resistors", {})
-        for comp in local.values():
-            if comp.designator in resistors:
-                comp.resistance_ohm = resistors[comp.designator]["ohm"]
-            for field, value in candidate.get(comp.designator, {}).items():
-                rule, attr = RATINGS[field]
-                setattr(comp, attr, value)
-                setattr(comp, rule + "_limit_source", f"candidate:{comp.designator}.{field}")
-        settings = {**cfg, "rails": {**cfg["rails"], **rails}, "_corner_resistors": resistors}
-        apply_current_estimates(local, settings)
+        local, settings = scenario(components, cfg, rails, candidate, corners.get(name, {}).get("resistors"))
         findings = evaluate(local, settings)
         runs.append({"name": name, "summary": summarize(findings), "findings": findings})
         for item in findings:

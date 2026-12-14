@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from margin_sentinel.pipeline import scan_netlist
 from margin_sentinel.recheck import read_review, recheck
+from margin_sentinel.triage import triage
 
 
 def reproduce(work: Path, publish: bool) -> None:
@@ -37,7 +38,12 @@ def reproduce(work: Path, publish: bool) -> None:
                           study_path=case / "corners.json", report_name="corners")["study"]
     assert corner["corners"]["additional_violations"] == 1
     assert corner["candidate"]["verdict"] == "pass"
+    checklist = triage(Path(first["html"]), work)
+    thresholds = triage(Path(corner["html"]), work, condition="边界 3")
+    assert checklist["coverage"]["missing_rails"] == 3
+    assert thresholds["top_pairs"][0]["first_violation"]["ref"] == "R1"
     for src, name in [(Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
+                      (Path(checklist["html"]), "checklist.html"), (Path(thresholds["html"]), "thresholds.html"),
                       (Path(corner["html"]), "corners.study.html"),
                       (Path(result["study"]["html"]), "rechecked.study.html")]:
         target = ROOT / "demo" / name

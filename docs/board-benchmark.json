@@ -2,8 +2,9 @@
   "version": "0.9.0",
   "platform": "Windows",
   "python": "3.12.10",
-  "started_utc": "2026-12-14T18:28:34+00:00",
+  "started_utc": "2026-12-14T23:31:54+00:00",
   "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
+  "cache_sha256": "1c0f50189219e2777b368186d456eb5c820b6eeb05eda1fe5669fe66ecaab99a",
   "cases": [
     {
       "case": "RA6E2",
@@ -14,6 +15,31 @@
       "pages": 1,
       "previews": 1,
       "split_components": 1,
+      "ratings_comparison": {
+        "earlier_coverage": {
+          "checks": 44,
+          "inverted": 23,
+          "not_inverted": 21,
+          "pairs": 16,
+          "missing_rails": 14,
+          "rating_groups": 16,
+          "missing_ratings": 19
+        },
+        "coverage": {
+          "checks": 44,
+          "inverted": 29,
+          "not_inverted": 15,
+          "pairs": 16,
+          "missing_rails": 14,
+          "rating_groups": 12,
+          "missing_ratings": 13
+        },
+        "overload_before": 8,
+        "overload_replaced": 6,
+        "next_reason": {
+          "rail_unmapped": 6
+        }
+      },
       "live_selections": 2,
       "checks": 44,
       "before": {
@@ -25,15 +51,15 @@
       "before_reasons": {
         "current_stress_unavailable": 1,
         "missing_voltage_rating": 11,
-        "overload_only": 8,
-        "rail_unmapped": 15
+        "overload_only": 2,
+        "rail_unmapped": 21
       },
       "after_reasons": {
         "current_stress_unavailable": 1,
         "missing_voltage_rating": 11,
-        "overload_only": 8,
-        "rail_unmapped": 13,
-        "zero_voltage_differential": 1
+        "overload_only": 2,
+        "rail_unmapped": 18,
+        "zero_voltage_differential": 2
       },
       "test_inputs_v": {
         "USB_VBUS": 5.0
@@ -47,8 +73,8 @@
       "resolved": 1,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 12.514,
-      "median_recheck_seconds": 0.013,
+      "scan_seconds": 23.391,
+      "median_recheck_seconds": 0.014,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -61,6 +87,31 @@
       "pages": 35,
       "previews": 35,
       "split_components": 4,
+      "ratings_comparison": {
+        "earlier_coverage": {
+          "checks": 1537,
+          "inverted": 794,
+          "not_inverted": 743,
+          "pairs": 571,
+          "missing_rails": 616,
+          "rating_groups": 182,
+          "missing_ratings": 579
+        },
+        "coverage": {
+          "checks": 1537,
+          "inverted": 1105,
+          "not_inverted": 432,
+          "pairs": 571,
+          "missing_rails": 616,
+          "rating_groups": 156,
+          "missing_ratings": 268
+        },
+        "overload_before": 420,
+        "overload_replaced": 311,
+        "next_reason": {
+          "rail_unmapped": 311
+        }
+      },
       "live_selections": 2,
       "checks": 1537,
       "before": {
@@ -74,8 +125,8 @@
         "missing_power_rating": 2,
         "missing_resistance": 14,
         "missing_voltage_rating": 157,
-        "overload_only": 420,
-        "rail_unmapped": 852,
+        "overload_only": 109,
+        "rail_unmapped": 1163,
         "zero_resistance": 45
       },
       "after_reasons": {
@@ -83,8 +134,8 @@
         "missing_power_rating": 2,
         "missing_resistance": 14,
         "missing_voltage_rating": 157,
-        "overload_only": 420,
-        "rail_unmapped": 805,
+        "overload_only": 109,
+        "rail_unmapped": 1116,
         "zero_resistance": 45
       },
       "test_inputs_v": {
@@ -99,8 +150,8 @@
       "resolved": 47,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 183.587,
-      "median_recheck_seconds": 0.538,
+      "scan_seconds": 101.708,
+      "median_recheck_seconds": 0.494,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -113,6 +164,31 @@
       "pages": 34,
       "previews": 34,
       "split_components": 4,
+      "ratings_comparison": {
+        "earlier_coverage": {
+          "checks": 1534,
+          "inverted": 837,
+          "not_inverted": 697,
+          "pairs": 602,
+          "missing_rails": 628,
+          "rating_groups": 178,
+          "missing_ratings": 576
+        },
+        "coverage": {
+          "checks": 1534,
+          "inverted": 1183,
+          "not_inverted": 351,
+          "pairs": 602,
+          "missing_rails": 628,
+          "rating_groups": 152,
+          "missing_ratings": 230
+        },
+        "overload_before": 396,
+        "overload_replaced": 346,
+        "next_reason": {
+          "rail_unmapped": 346
+        }
+      },
       "live_selections": 2,
       "checks": 1534,
       "before": {
@@ -125,16 +201,16 @@
         "current_stress_unavailable": 47,
         "missing_power_rating": 6,
         "missing_voltage_rating": 174,
-        "overload_only": 396,
-        "rail_unmapped": 885,
+        "overload_only": 50,
+        "rail_unmapped": 1231,
         "zero_resistance": 26
       },
       "after_reasons": {
         "current_stress_unavailable": 47,
         "missing_power_rating": 6,
         "missing_voltage_rating": 174,
-        "overload_only": 396,
-        "rail_unmapped": 836,
+        "overload_only": 50,
+        "rail_unmapped": 1182,
         "zero_resistance": 26
       },
       "test_inputs_v": {
@@ -149,8 +225,8 @@
       "resolved": 49,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 141.288,
-      "median_recheck_seconds": 0.541,
+      "scan_seconds": 111.918,
+      "median_recheck_seconds": 0.502,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -163,6 +239,29 @@
       "pages": 1,
       "previews": 1,
       "split_components": 0,
+      "ratings_comparison": {
+        "earlier_coverage": {
+          "checks": 95,
+          "inverted": 54,
+          "not_inverted": 41,
+          "pairs": 27,
+          "missing_rails": 0,
+          "rating_groups": 10,
+          "missing_ratings": 13
+        },
+        "coverage": {
+          "checks": 95,
+          "inverted": 54,
+          "not_inverted": 41,
+          "pairs": 27,
+          "missing_rails": 0,
+          "rating_groups": 10,
+          "missing_ratings": 13
+        },
+        "overload_before": 0,
+        "overload_replaced": 0,
+        "next_reason": {}
+      },
       "live_selections": 2,
       "checks": 95,
       "before": {
@@ -195,8 +294,8 @@
       "resolved": 2,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 12.363,
-      "median_recheck_seconds": 0.026,
+      "scan_seconds": 12.043,
+      "median_recheck_seconds": 0.027,
       "identical_rechecks": 3,
       "config_sha256": "d713e40bc3aa0073adc945333884e15c458ee7a65f1e2c59624399eac86e3eea"
     }

@@ -6,7 +6,9 @@
 | --- | --- | --- | --- | --- |
 | EDA-Pager 寻呼机 | https://oshwhub.com/course-examples/eda-pager | GPL 3.0（平台 `allow_reprint=false`） | `.epro2` → `.eprj3`（官方 CLI 离线导入） | `eda-pager/reports/` |
 
-复现：
+[四板实机复验](../docs/BOARD_BENCHMARK.md)另覆盖 RA6E2、X86-PC、H610，含 71 页的导出统计和同一网表的料号库对照。平台原理图与网表只在自己的本机复验。这里的 EDA-Pager 报告保留早期版本口径。当前工作电压处理见[连续工作限值](../docs/WORKING_LIMITS.md)。
+
+复现 EDA-Pager 时将 `MARGIN_EDA_WORK_ROOT` 指向专业版允许访问的已有工程目录。脚本重用已有工程，新结果写入 `demo/out/eda-pager`，不会替换归档报告。
 
 ```bash
 bash scripts/fetch_real_case.sh

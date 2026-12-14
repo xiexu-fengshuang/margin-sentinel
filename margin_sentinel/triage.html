@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>复核清单 · 裕量哨兵</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:#f2f6f7;color:#132f3d;font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums}
+:root{--ink:#112e3d;--muted:#546c7c;--line:#d6e2e7;--teal:#006d66;--light:#e4f5f1;--red:#b62336;--gold:#945100}
+header{background:var(--ink);color:white}header>div,main{margin:auto;width:min(1400px,94vw)}header>div,.row{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+header>div{height:64px}header b{font-size:19px;display:flex;gap:10px;align-items:center}header span{font:13px ui-monospace,monospace;color:#bddeea}
+main{padding:26px 0}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:.01em}h2{font-size:19px}small,.muted,#meta,footer{color:var(--muted);font-size:13px}
+#meta,#heading,#panel{overflow-wrap:anywhere}#scope{font-size:14px;margin:16px 0 20px;border-left:4px solid var(--teal);padding:8px 14px;background:var(--light)}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:21px;background:white;border-radius:10px;border:1px solid var(--line);padding:18px 0}
+#stats div{padding:0 24px}#stats div+div{border-left:1px solid var(--line)}strong{font-size:25px;display:block;line-height:1.4}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:17px}button,input{font:inherit;color:inherit;cursor:pointer}button{border:0;background:transparent}
+nav button{padding:10px 18px;border-bottom:3px solid transparent;font-weight:600}nav button[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+button:focus-visible,input:focus-visible{outline:3px solid #008b85;outline-offset:-3px}
+input{cursor:text;border-radius:7px;background:white;border:1px solid #b5c9d2;width:100%;padding:10px 12px}
+#layout{display:grid;grid-template-columns:minmax(285px,30%) minmax(0,1fr);gap:18px;align-items:start}aside,article{background:white;border:1px solid var(--line);border-radius:11px;overflow:hidden}aside>div:first-child{padding:14px}
+#count{display:block;margin-top:5px}#entries{max-height:550px;overflow-y:auto}
+#entries button{display:block;text-align:left;border-top:1px solid var(--line);border-left:4px solid transparent;width:100%;padding:13px 16px;overflow-wrap:anywhere}
+#entries button:hover{background:#f2f9f8}#entries button[aria-pressed=true]{border-left-color:var(--teal);background:var(--light)}
+#entries button small{display:block;margin-top:4px}#entries button b{font-size:16px}
+article{border-top:4px solid var(--teal);padding:20px 24px}article p{margin-top:9px}#caption{margin:4px 0 14px;color:var(--muted);font-size:14px}
+.pill{padding:3px 10px;border-radius:5px;color:var(--teal);background:var(--light);font-size:13px;font-weight:bold}
+.violation{color:var(--red);background:#ffedf0}.critical{color:var(--gold);background:#fff3d6}.unknown{color:#53647b;background:#eef2f6}
+.big{border:1px solid var(--line);border-radius:9px;background:#f7fafb;padding:14px 18px;margin:16px 0}.big strong{font-size:29px}
+.line{height:12px;background:#dfe9ec;border-radius:6px;margin:18px 0 13px;position:relative}
+.line .fill{height:100%;background:var(--teal);border-radius:6px}.line .fill.violation{background:#d44152}.line .fill.critical{background:#d58212}.line .mark{position:absolute;top:-5px;bottom:-5px;width:3px;background:#132e40}
+.legend{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between}summary::before{content:"＋";color:var(--teal);font-weight:bold}details[open] summary::before{content:"−"}summary b{flex:1}
+details p{font-size:14px;color:#365365;margin-left:25px}code{font-family:Consolas,monospace}#warn{color:var(--gold)}footer{margin-top:22px;overflow-wrap:anywhere;border-top:1px solid var(--line);padding:14px 0}
+@media(max-width:820px){#layout{grid-template-columns:1fr}#entries{max-height:192px}#stats{grid-template-columns:1fr 1fr;gap:14px 0}#stats div{padding:0 14px}#stats div:nth-child(3){border:0}nav button{padding:8px 7px;flex:1}article{padding:16px}summary{flex-wrap:wrap;gap:6px}summary b{flex:1 1 52%}.big strong{font-size:24px}header span{font-size:11px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div><b><svg width="30" height="24" aria-hidden="true"><path d="M0 13H6L11 2L18 22L23 9L26 13H30" stroke="#55e1c8" stroke-width="2.5" fill="none"/></svg>裕量哨兵</b><span id="version"></span></div></header>
+<main>
+<h1>投板前复核清单</h1>
+<div id="meta"></div>
+<div id="stats"></div>
+<p id="scope"></p><p id="warn"></p>
+<nav aria-label="选择核对内容"></nav>
+<div id="layout">
+<aside><div><input id="query" type="search" aria-label="搜索当前列表"><small id="count" aria-live="polite"></small></div><div id="entries"></div></aside>
+<article id="panel" aria-live="polite"></article>
+</div>
+<footer></footer>
+</main>
+<script id="payload" type="application/json"><!--PAYLOAD--></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), d=JSON.parse($("#payload").textContent), cap=d.coverage, panel=$("#panel");
+const fmt=n=>Number(n.toPrecision(7)).toString(), volts=n=>n==null?"未给出":fmt(n)+" V";
+const level={unknown:"待确认",pass:"通过",critical:"临界",violation:"违规"};
+const sign=r=>r.violation_operator===">"?">":"≥";
+function one(tag,parent,text,cls){
+ const e=document.createElement(tag);
+ if(text!=null)e.textContent=text;
+ if(cls)e.className=cls;
+ parent.append(e);return e;
+}
+function stats(label,value){const b=one("div",$("#stats"));one("small",b,label);one("strong",b,value)}
+$("#version").textContent="MARGIN SENTINEL  /  "+d.version;
+$("#meta").textContent=[d.project,d.candidate?"候选复验":"原方案",d.condition+" 工况"].join("　/　");
+stats("本工况待确认",d.summary.by_severity.unknown+" / "+cap.checks);
+stats("待补电压的网络",cap.missing_rails);
+stats("待查额定值的检查",cap.missing_ratings);
+stats("可反算压差的检查",cap.inverted+" / "+cap.checks);
+$("#scope").textContent=d.scope;
+$("#warn").textContent=d.warnings.length?"原报告警告　"+d.warnings.join(" · "):"";
+$("footer").textContent="来源快照 SHA-256　"+d.review_sha256+"　·　文件含器件及网络信息，请按原设计的保密要求保管。";
+function head(title,tag,sub){
+ const a=one("div",panel,null,"row");one("h2",a,title);one("span",a,tag,"pill");
+ one("p",panel,sub).id="caption";
+}
+function formula(r,ratio){
+ const x=fmt(r.limit), pct=fmt(ratio);
+ if(r.rule==="voltage") return x+" V × "+pct;
+ const z=fmt(r.resistance_ohm)+" Ω";
+ return r.rule==="power"?"√("+x+" W × "+pct+" × "+z+")":x+" A × "+pct+" × "+z;
+}
+function showPair(g){
+ const first=g.constraints[0], a=g.nets[0], b=g.nets[1];
+ head(a+" ↔ "+b,g.checks+" 项可反算","两端压差取绝对值。下列各项按违规阈值从小到大排列。");
+ const hero=one("div",panel,null,"big");
+ one("small",hero,"最先触及的违规线　/　"+first.ref+" · "+first.rule_label);
+ one("strong",hero,"|ΔV| "+sign(first)+" "+volts(first.violation_v));
+ one("p",hero,formula(first,first.violation_at)+" ≈ "+volts(first.violation_v),"muted");
+ if(g.delta_v!=null){
+   const line=one("div",hero,null,"line");
+   const max=Math.max(g.delta_v,first.violation_v)*1.1;
+   const fill=one("div",line,null,"fill "+first.severity);
+   fill.style.width=(100*g.delta_v/max)+"%";
+   const mark=one("div",line,null,"mark");mark.style.left=(100*first.violation_v/max)+"%";
+   const legend=one("div",hero,null,"legend");
+   one("span",legend,"当前压差 "+volts(g.delta_v));
+   one("span",legend,"竖线 "+volts(first.violation_v)+" · "+first.ref+" "+level[first.severity]);
+ }else one("p",hero,"当前压差待补录。即使可反算阈值，检查仍保留待确认。");
+ one("p",hero,g.nets.map((n,i)=>n+" = "+volts(g.voltages_v[i])+(g.sources[i]?" ("+g.sources[i]+")":"")).join("　/　"),"muted");
+ one("p",panel,"共 "+cap.not_inverted+" 条全板检查未纳入压差反算。以下仅列该网络对可反算的项，点击可核对依据。","muted");
+ g.constraints.forEach((r,i)=>{
+   const row=one("details",panel);row.open=i===0;
+   const s=one("summary",row);
+   one("b",s,r.ref+" · "+r.rule_label);
+   one("span",s,"违规 "+sign(r)+" "+volts(r.violation_v));
+   one("span",s,level[r.severity],"pill "+r.severity);
+   if(r.critical_v!==null)one("p",row,"临界线　"+formula(r,r.critical_at)+" ≈ "+volts(r.critical_v));
+   else one("p",row,"工作上限没有临界区间。仅严格超过时违规。");
+   one("p",row,"违规线　"+formula(r,r.violation_at)+" ≈ "+volts(r.violation_v));
+   one("p",row,"限值来自 "+(r.limit_source||"原报告")+(r.profile?"　降额配置 "+r.profile:""));
+ });
+ one("p",panel,"显示数字经过取舍。等级来自选定工况的完整规则计算。两端电位相同时仍可能待确认。","muted");
+}
+function showRating(g){
+ head(g.supplier_part||g.part||g.refs[0],g.checks+" 条检查",g.label);
+ const box=one("div",panel,null,"big");
+ one("strong",box,g.part||"待核对型号");
+ one("p",box,[g.manufacturer,g.value,...g.footprints].filter(Boolean).join("　/　"));
+ one("p",panel,g.reason==="missing_power_rating"?"查手册中的额定功率和适用温度。":"查手册中的连续工作电压或对应额定耐压。短时过载不能替代连续工作限值。");
+ one("p",panel,"逐个核对完整型号、阻值、封装和适用条件。分组只合并查资料的工作，不会自动给器件赋值。核实后更新来源并重新扫描。");
+ one("p",panel,"涉及位号　"+g.refs.join("、"));
+}
+function showRail(g){
+ head(g.net,g.affected+" 条相关检查","按只缺这一条网络电压的检查数优先排列。");
+ const box=one("div",panel,null,"big");
+ one("strong",box,g.sole+" 条只缺这条电压");
+ one("p",box,"另有 "+(g.affected-g.sole)+" 条还缺其他网络电压。不同网络的影响项可能重叠。");
+ one("p",panel,"请核对对应工况下的工作范围与参考地，回到原审查报告补录，再执行 recheck。工况中显式给定的电压优先于基准补录。");
+ one("p",panel,"示例检查　"+g.examples.join("、"),"muted");
+ const pairs=d.pairs.filter(p=>p.nets.includes(g.net));
+ if(pairs.length){
+   const b=one("button",panel,"查看 "+pairs.length+" 组相关压差 →","pill");
+   b.style.marginTop="15px";b.onclick=()=>tab(0,g.net,true);
+ }
+}
+const groups=[
+ {title:"压差阈值",data:d.pairs,label:g=>g.nets.join(" ↔ "),hint:g=>g.checks+" 项　·　违规 "+sign(g)+" "+volts(g.violation_v),draw:showPair,search:g=>[...g.nets,...g.constraints.map(r=>r.ref)],help:"查网络或位号"},
+ {title:"补录电压",data:d.rails,label:g=>g.net,hint:g=>g.sole+" 条只缺此电压　·　共影响 "+g.affected+" 条",draw:showRail,search:g=>[g.net],help:"查网络名"},
+ {title:"核对手册",data:d.ratings,label:g=>g.supplier_part||g.part||g.refs[0],hint:g=>g.checks+" 条　·　"+(g.part||g.label),draw:showRating,search:g=>[g.supplier_part,g.part,g.manufacturer,...g.refs],help:"查料号、型号或位号"}
+];
+const buttons=groups.map((g,i)=>{const b=one("button",$("nav"),g.title+"　"+g.data.length);b.onclick=()=>tab(i);return b});
+function tab(index,term="",exact=false){
+ const group=groups[index], input=$("#query"), entries=$("#entries");
+ buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+ input.placeholder=group.help;input.value=term;
+ function refresh(){
+   const q=input.value.trim().toLowerCase();
+   entries.replaceChildren();panel.replaceChildren();
+   const matches=group.data.filter(g=>!q||(exact?g.nets.includes(term):group.search(g).some(v=>String(v).toLowerCase().includes(q))));
+   $("#count").textContent="显示 "+matches.length+" / "+group.data.length+(exact?"　·　网络精确匹配":"");
+   if(!matches.length)one("p",panel,q?"未找到匹配项，请换个关键词。":"本工况没有此类记录。请继续核对原报告的其他检查。");
+   let selected=null;
+   matches.forEach((g,i)=>{
+     const b=one("button",entries);
+     one("b",b,group.label(g));one("small",b,group.hint(g));
+     b.setAttribute("aria-pressed","false");
+     b.onclick=()=>{
+       if(selected)selected.setAttribute("aria-pressed","false");
+       selected=b;b.setAttribute("aria-pressed","true");panel.replaceChildren();group.draw(g);
+     };
+     if(i===0)b.click();
+   });
+   entries.scrollTop=0;
+ }
+ input.oninput=()=>{exact=false;refresh()};refresh();
+}
+tab(cap.missing_rails?1:cap.pairs?0:2);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "supplier_part": "C25790",
+  "manufacturer_part": "0402WGF4703TCE",
+  "resistance_ohm": 470000,
+  "voltage_max_v": 50,
+  "max_applicable_power_w": 0.0625,
+  "working_voltage_rule": "min_vmax_sqrt_pr",
+  "power_w": null,
+  "current_rating_a": null,
+  "source_url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf#page=5",
+  "part_url": "https://www.lcsc.com/product-detail/C25790.html",
+  "fetched_at": "2026-12-15",
+  "notes": "UNI-ROYAL 厚膜片阻 0402，商城核对 0402WGF4703TCE、470kΩ、62.5mW。手册第 7、9 节约束连续工作电压，使用 min(50 V, √(P × R))。只在型号、阻值一致且工程已声明正额定功率并且不超过 62.5mW 时采用。未计入高温降额。"
+}

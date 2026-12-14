@@ -284,7 +284,8 @@ function traceFor(root,f){
   const box=el('div',root,null,'trace'+(rejected?' reject':''));
   const verdict=rejected?'已拒绝':applied?'已采用':'未覆盖当前限值';
   el('b',box,'手册证据 · '+verdict);
-  el('p',box,[t.part,t.source,t.source_section[field]].filter(Boolean).join(' · '));
+  el('p',box,[t.part,t.source].join(' · '));
+  if(t.source_section?.[field])el('p',box,'模型标注章节　'+t.source_section[field]);
   if(proof?.line){
     const context=proof.section_line?'标题行 '+proof.section_line+' · ':'';
     el('p',box,t.datasheet+' · '+context+'数值行 '+proof.line);

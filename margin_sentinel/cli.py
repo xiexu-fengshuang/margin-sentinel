@@ -14,6 +14,8 @@ from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
 from .schematic import locate
 from .recheck import recheck
+from .triage import triage
+from .study import BASE
 
 
 def _parse_rails(items: list[str] | None) -> dict[str, float]:
@@ -127,6 +129,12 @@ def _cmd_recheck(args: argparse.Namespace) -> int:
                      study=Path(args.study) if args.study else None)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return _gate(result["summary"], args.fail_on)
+
+
+def _cmd_triage(args: argparse.Namespace) -> int:
+    result = triage(Path(args.report), Path(args.out), condition=args.condition, candidate=args.candidate)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
 
 
 def _cmd_locate(args: argparse.Namespace) -> int:
@@ -259,6 +267,13 @@ def build_parser() -> argparse.ArgumentParser:
     rerun.add_argument("--fail-on", default="never",
                        choices=["never", "violation", "critical", "unknown", "incomplete"])
     rerun.set_defaults(func=_cmd_recheck)
+
+    priorities = sub.add_parser("triage", help="rank evidence gaps and derive two-terminal DC stress thresholds")
+    priorities.add_argument("--report", required=True, help="path to a .study.json or .study.html")
+    priorities.add_argument("--condition", default=BASE, help="exact condition name, default: baseline")
+    priorities.add_argument("--candidate", action="store_true", help="use the hypothetical candidate ratings")
+    priorities.add_argument("--out", default="reports")
+    priorities.set_defaults(func=_cmd_triage)
 
     lookup = sub.add_parser("locate", help="find a component in a schematic report, optionally select in an open EDA session")
     lookup.add_argument("--report", required=True, help="path to .study.json or .study.html from scan --schematic")

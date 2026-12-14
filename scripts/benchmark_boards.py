@@ -19,7 +19,9 @@ sys.path.insert(0, str(ROOT))
 
 from margin_sentinel import __version__
 from margin_sentinel.eda import EdaClient, EdaError, prepare_workdir
-from margin_sentinel.pipeline import scan_project
+from margin_sentinel.pipeline import scan_netlist, scan_project
+from margin_sentinel.triage import triage
+from margin_sentinel.review import digest
 from margin_sentinel.recheck import read_review, recheck
 from margin_sentinel.schematic import locate
 from scripts.import_pager import SHA256, import_pager, workspace
@@ -31,6 +33,52 @@ SAMPLES = {
     "H610": (None, {"+VCCCORE": 1.0}),
     "EDA-Pager": (None, {"+5V": 5.2}),
 }
+
+
+# Freeze the earlier six-record catalogue for a paired measurement on the
+# exact same netlist and BOM, without a second editor export.
+EARLIER = {"C14663", "C17414", "C17606", "C181692", "C28319", "C4328"}
+CACHE = ROOT / "data/part_ratings"
+
+
+def cache_hash() -> str:
+    return digest({p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(CACHE.glob("*.json"))})
+
+
+def compare_ratings(staging: Path, config: Path | None, scan, review: dict) -> dict:
+    catalogue = staging / "reference-cache"
+    catalogue.mkdir()
+    for part in sorted(EARLIER):
+        shutil.copyfile(CACHE / (part + ".json"), catalogue / (part + ".json"))
+    cfg = json.loads((config or ROOT / "configs/default.json").read_text(encoding="utf-8"))
+    cfg["part_ratings_cache"] = {"dir": str(catalogue), "max_age_days": 365}
+    path = staging / "earlier.json"
+    path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+    netlist, = staging.glob("*/exports/*_netlist.enet")
+    bom, = netlist.parent.glob("*_bom.csv")
+    prior = scan_netlist(netlist, bom=bom, config_path=path, out_dir=staging,
+                         review=True, report_name="earlier")
+    if prior["report"]["warnings"]:
+        raise ValueError("unexpected warning during the reference scan")
+    baseline = Path(prior["study"]["json"])
+    old = read_review(baseline)
+    old_items = {f["id"]: f for f in old["original"]["envelope"]}
+    current = {f["id"]: f for f in review["original"]["envelope"]}
+    if current.keys() != old_items.keys():
+        raise ValueError("rating comparison changed the set of checks")
+    replaced = {k for k, f in old_items.items() if f["unknown_reason"] == "overload_only"
+                and current[k]["unknown_reason"] != "overload_only"}
+    for key in replaced:
+        if not current[key]["limit_source"].startswith("cache:"):
+            raise ValueError("unverified rating source")
+    return {
+        "earlier_coverage": triage(baseline, staging)["coverage"],
+        "coverage": triage(Path(scan["study"]["json"]), staging)["coverage"],
+        "overload_before": sum(f["unknown_reason"] == "overload_only" for f in old_items.values()),
+        "overload_replaced": len(replaced),
+        "next_reason": dict(sorted(Counter(current[k]["unknown_reason"] or current[k]["severity"]
+                                            for k in replaced).items())),
+    }
 
 
 def materialize(viewer: Path, name: str, staging: Path) -> Path:
@@ -95,7 +143,7 @@ def run_one(name: str, opts, staging: Path) -> dict:
     board, rails = SAMPLES[name]
     started = perf_counter()
     scan = scan_project(source, config, staging, board=board, schematic=True,
-                        work_root=staging, report_name="source")
+                        work_root=staging, report_name="source", keep_work=True)
     scan_time = perf_counter() - started
     report = Path(scan["study"]["json"])
     review = read_review(report)
@@ -112,6 +160,7 @@ def run_one(name: str, opts, staging: Path) -> dict:
             x, y, w, h = index["pages"][symbol["page"]]["viewBox"]
             if not (x <= symbol["x"] <= x+w and y <= -symbol["y"] <= y+h):
                 raise ValueError(f"{name}: symbol outside its SVG canvas")
+    comparison = compare_ratings(staging, config, scan, review)
     times = []
     reference = None
     for _ in range(3):
@@ -133,6 +182,7 @@ def run_one(name: str, opts, staging: Path) -> dict:
     return {
         "case": name, "eda": scan["report"]["eda"]["version"], "components": targets, **counts,
         "split_components": sum("units" in t for t in index["targets"].values()),
+        "ratings_comparison": comparison,
         "live_selections": selected, "checks": summary["total"], "before": summary["by_severity"],
         "before_reasons": before_reasons, "after_reasons": after_reasons,
         "test_inputs_v": rails, "after": output["summary"]["by_severity"],
@@ -165,7 +215,7 @@ def main() -> None:
     evidence = {
         "version": __version__, "platform": platform.system(), "python": platform.python_version(),
         "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "viewer_commit": VIEWER_REVISION, "cases": [],
+        "viewer_commit": VIEWER_REVISION, "cache_sha256": cache_hash(), "cases": [],
     }
     if args.pager_archive and "EDA-Pager" in cases:
         evidence["pager_archive_sha256"] = SHA256

@@ -92,6 +92,7 @@ def test_published_board_benchmark_scopes_and_counts():
     assert evidence["viewer_commit"] == bench.VIEWER_REVISION
     assert evidence["pager_archive_sha256"] == pager.SHA256
     assert Counter(r["case"] for r in evidence["cases"]) == Counter(bench.SAMPLES.keys())
+    assert evidence["cache_sha256"] == bench.cache_hash()
     counts = Counter()
     for r in evidence["cases"]:
         name = r["case"]
@@ -107,6 +108,16 @@ def test_published_board_benchmark_scopes_and_counts():
             assert sum(r[step+"_reasons"].values()) == r[step]["unknown"]
         assert r["before"]["unknown"]-r["after"]["unknown"] == r["resolved"]-r["new_unknown"]
         assert r["after"]["violation"]-r["before"]["violation"] <= r["new_violations"]
+        diff = r["ratings_comparison"]
+        old, new = diff["earlier_coverage"], diff["coverage"]
+        for coverage in (old, new):
+            assert coverage["inverted"] + coverage["not_inverted"] == r["checks"]
+        changed = diff["overload_replaced"]
+        assert diff["overload_before"] - changed == r["before_reasons"].get("overload_only", 0)
+        assert diff["next_reason"] == ({"rail_unmapped": changed} if changed else {})
+        assert new["inverted"] - old["inverted"] == old["missing_ratings"] - new["missing_ratings"] == changed
+        counts.update({"inverted": new["inverted"], "replaced": changed, "pairs": new["pairs"]})
         for key in ("pages","components","symbols","checks","resolved"):
             counts[key] += r[key]
-    assert counts == {"pages":71,"components":2225,"symbols":2296,"checks":3210,"resolved":99}
+    assert counts == {"pages":71,"components":2225,"symbols":2296,"checks":3210,"resolved":99,
+                      "inverted":2371, "replaced":663, "pairs":1216}

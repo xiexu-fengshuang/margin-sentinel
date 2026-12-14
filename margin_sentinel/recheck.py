@@ -36,9 +36,7 @@ def _read_rails(path: Path, expected: str) -> dict:
     return payload["rails"]
 
 
-def recheck(report: Path, out: Path, *, rails: dict | None = None,
-            inputs: Path | None = None, study: Path | None = None) -> dict:
-    """Recalculate under the same rule version and retain the source digest."""
+def verified_review(report: Path) -> tuple[dict, str]:
     old = read_review(report)
     expected = old.pop("review_sha256", None)
     if old.get("schema_version") != "1.1" or not expected or "snapshot" not in old:
@@ -47,6 +45,21 @@ def recheck(report: Path, out: Path, *, rails: dict | None = None,
         raise ValueError(f"review version differs from {__version__}; rescan the design")
     if digest(old) != expected:
         raise ValueError("review checksum mismatch; rescan the design")
+    return old, expected
+
+
+def restore_components(snapshot: dict) -> dict[str, Component]:
+    records = snapshot["components"]
+    components = {r["component_id"]: Component(**r) for r in records}
+    if not components or len(components) != len(records):
+        raise ValueError("empty or duplicate components")
+    return components
+
+
+def recheck(report: Path, out: Path, *, rails: dict | None = None,
+            inputs: Path | None = None, study: Path | None = None) -> dict:
+    """Recalculate under the same rule version and retain the source digest."""
+    old, expected = verified_review(report)
     updates = _read_rails(inputs, expected) if inputs else {}
     if rails:
         if updates.keys() & rails.keys():
@@ -61,10 +74,7 @@ def recheck(report: Path, out: Path, *, rails: dict | None = None,
     replacement = load_study(study, False)
     try:
         snapshot = old["snapshot"]
-        records = snapshot["components"]
-        components = {r["component_id"]: Component(**r) for r in records}
-        if not components or len(components) != len(records):
-            raise ValueError("empty or duplicate components")
+        components = restore_components(snapshot)
         nets = {n for c in components.values() for n in c.pins.values() if n and n != "<unconnected>"}
         if missing := updates.keys() - nets:
             raise ValueError(f"unknown nets: {sorted(missing)}")

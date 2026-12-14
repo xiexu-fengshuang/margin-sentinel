@@ -19,7 +19,12 @@ def check(wheel: Path, work: Path) -> None:
     expected = {"configs/default.json", "fixtures/extractions/C14663.json",
                 "fixtures/datasheets/C14663.txt", "fixtures/datasheets/C181692.txt",
                 "fixtures/suggestions/power__R1.md"}
-    expected.update(f"data/part_ratings/C{n}.json" for n in (14663, 17414, 17606, 181692, 28319, 4328))
+    expected.update(f"data/part_ratings/C{n}.json" for n in (
+        14663, 17414, 17606, 181692, 28319, 4328,
+        11692, 11702, 22939, 25076, 25077, 25082, 25087, 25092, 25104,
+        25117, 25120, 25133, 25741, 25744, 25752, 25756, 25764, 25765,
+        25768, 25790, 25798, 25879, 25890, 25900, 25905, 25918, 26083,
+    ))
     actual = {p.relative_to(resources).as_posix() for p in resources.rglob("*") if p.is_file()}
     assert actual == expected, (expected - actual, actual - expected)
     for filename in expected:
@@ -46,7 +51,10 @@ def check(wheel: Path, work: Path) -> None:
                    "--study", str(ROOT / "examples/study/plan.json"))
     assert reviewed["summary"]["by_severity"]["violation"] == 2
     assert reviewed["study"]["candidate"]["verdict"] == "pass"
-    print("OK: isolated wheel, default configuration, cache, host evidence, HTML and recheck")
+    sheet = run("triage", "--report", reviewed["study"]["html"], "--condition", "上限")
+    assert sheet["coverage"]["pairs"] >= 1 and Path(sheet["html"]).is_file()
+    assert any(g["delta_v"] == 52 for g in sheet["top_pairs"])
+    print("OK: isolated wheel, default configuration, cache, host evidence, HTML, recheck and triage")
 
 
 if __name__ == "__main__":
