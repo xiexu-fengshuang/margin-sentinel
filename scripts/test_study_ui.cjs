@@ -27,6 +27,14 @@ get("#query").oninput();
 assert.match(get("#evidence").textContent, /没有匹配/);
 console.log("OK: 9 checks, selection, candidate, filter, search, empty result");
 assert.ok(get("#schematic").hidden);
+dom.window.HTMLElement.prototype.scrollIntoView=function(){};
+get("#notes details button").click();
+assert.match(get("#evidence h2").textContent,/U1/);
+assert.match(get(".trace").textContent,/已采用/);
+assert.match(get(".trace").textContent,/标题行 8 · 数值行 10/);
+assert.match(get(".trace").textContent,/响应与手册摘要一致/);
+assert.match(get(".trace").textContent,/5\.5 V/);
+console.log("OK: per-component datasheet trace, heading, line, text hash and back-reference");
 dom.window.close();
 
 const live = new JSDOM(fs.readFileSync("demo/marginal.study.html", "utf8"), {runScripts:"dangerously"});

@@ -51,6 +51,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         config_path=Path(args.config) if args.config else None,
         out_dir=Path(args.out),
         llm_mode=args.llm,
+        datasheets=Path(args.datasheets) if args.datasheets else None,
         report_name=args.report_name,
         rewrite_suggestions=args.rewrite_suggestions,
         rail_overrides=_parse_rails(args.rail),
@@ -201,6 +202,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=llm_modes(),
         help="LLM adapter mode (default: none); run `margin-sentinel vendors` for the full list",
     )
+    scan.add_argument("--datasheets", help="use only this local directory of <supplier_part or MPN>.txt/.md/.pdf with --llm")
     scan.add_argument("--llm-responses", help="host mode: response bundle written by the host agent")
     scan.add_argument("--llm-requests-out", help="host mode: write extraction requests to this JSON file")
     scan.add_argument("--llm-model", help="override the model name for the selected vendor mode")

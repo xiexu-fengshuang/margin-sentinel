@@ -1,0 +1,12 @@
+{
+  "datasheet:C181692": {
+    "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+    "voltage_max_v": 6,
+    "power_w": null,
+    "current_rating_a": null,
+    "source_section": {"voltage_max_v": "6 极限参数"},
+    "limit_class": {"voltage_max_v": "absolute_max"},
+    "evidence": "第 6 节 VIN 极限范围为 −0.3 至 6 V。第 7 节推荐上限 5.5 V，2.4 A 为典型负载电流，均不作为极限值。摘录未给出额定功耗。",
+    "confidence": 0.98
+  }
+}

@@ -53,7 +53,10 @@ def _deep_merge(base: dict, override: dict) -> dict:
 def _finite_number(value: object, where: str, positive: bool) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{where} must be a number, got {value!r}")
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{where} is outside the numeric range") from exc
     if not math.isfinite(number):
         raise ValueError(f"{where} must be finite, got {value!r}")
     if positive and number <= 0:

@@ -34,7 +34,7 @@ jobs:
         run: >-
           python -m margin_sentinel.cli scan --netlist examples/study/bus.enet
           --config examples/study/config.json --study examples/study/plan.json
-          --llm host --llm-responses docs/host-run/ip5306-responses.json --out demo/out
+          --llm host --llm-responses docs/host-run/ip5306-bound.json --out demo/out
       - name: Check the published example against the generated report
         run: python -c "from pathlib import Path; assert Path('demo/out/bus.study.html').read_text('utf-8') == Path('demo/bus.study.html').read_text('utf-8')"
       - name: Reproduce voltage input and offline recheck reports

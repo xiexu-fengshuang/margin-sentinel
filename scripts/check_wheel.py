@@ -40,7 +40,7 @@ def check(wheel: Path, work: Path) -> None:
     assert doc["config"]["rails"]["VIN_40V"] == 40
     assert not any("not found" in w or "does not exist" in w for w in base["warnings"])
     replay = run(*scan, "--config", str(ROOT / "examples/study/config.json"),
-                 "--llm", "host", "--llm-responses", str(ROOT / "docs/host-run/ip5306-responses.json"))
+                 "--llm", "host", "--llm-responses", str(ROOT / "docs/host-run/ip5306-bound.json"))
     assert replay["llm"]["extractions"][0]["applied"] == ["voltage"]
     reviewed = run("recheck", "--report", replay["study"]["html"], "--rail", "BUS=52",
                    "--study", str(ROOT / "examples/study/plan.json"))

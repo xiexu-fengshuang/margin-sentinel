@@ -19,7 +19,7 @@ def reproduce(work: Path, publish: bool) -> None:
     case = ROOT / "examples/study"
     first = scan_netlist(
         case / "bus.enet", config_path=case / "missing.json", out_dir=work,
-        llm_mode="host", llm_responses=ROOT / "docs/host-run/ip5306-responses.json",
+        llm_mode="host", llm_responses=ROOT / "docs/host-run/ip5306-bound.json",
         review=True, report_name="review",
     )["study"]
     assert first["original"]["unresolved_checks"] == 9

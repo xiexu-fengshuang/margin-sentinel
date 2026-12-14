@@ -219,6 +219,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         if protocol in ("openai_compat", "anthropic", "google", "cohere"):
             llm_line += f" / 协议 {protocol}"
         llm_line += "）"
+    if llm.get("matched_components"):
+        llm_line += f" · {llm['matched_components']} 个器件匹配手册 · {llm['extraction_requests']} 条抽取请求"
     lines = [
         f"# 裕量哨兵审查报告：{project['name']}",
         "",

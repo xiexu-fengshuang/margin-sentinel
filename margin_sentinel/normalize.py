@@ -360,7 +360,10 @@ def parse_positive_rating(value: Any, field_name: str, part: str = "") -> float 
     )
     if parser is None:
         raise RatingInputError(field_name, value, part)
-    parsed = parser(value)
+    try:
+        parsed = parser(value)
+    except OverflowError as exc:
+        raise RatingInputError(field_name, value, part) from exc
     if parsed is None and isinstance(value, str):
         try:
             parsed = float(value.strip())

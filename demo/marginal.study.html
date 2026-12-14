@@ -56,10 +56,15 @@ aside h3{font-size:13px;color:var(--muted);margin-top:16px}
 details{margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}
 footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;color:#90500a}
 [hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
+.trace{background:#f1f6fc;border-left:3px solid #377397;padding:11px 13px;margin:14px 0 0;font-size:13px}
+.trace b,.trace code{display:block}.trace code{margin-top:6px;font-size:12px}.trace p{margin:6px 0 0}
+.trace.reject{background:#fff3e1;border-left-color:#92520c}
+#notes details button{margin-right:8px;padding:3px 8px}
+#notes code{display:block;overflow-wrap:anywhere}
 .railbox,.delta{padding:15px 20px;margin:0 0 16px}
-.railbox>summary{font-size:16px;cursor:pointer}.railbox>summary::marker{color:var(--accent)}
+.railbox summary{font-size:16px;cursor:pointer}.railbox summary::marker{color:var(--accent)}
 .railbox p{margin:6px 0}.railbox .row{padding:0;gap:8px}
-.railbox .netrow{display:grid;grid-template-columns:minmax(120px,2fr) minmax(145px,1fr) minmax(100px,1fr) 125px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.railbox .netrow{display:grid;grid-template-columns:minmax(120px,2fr) minmax(175px,1fr) minmax(100px,1fr) 125px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .netrow>input{width:100%;font-variant-numeric:tabular-nums}
 .netrow>b{font:600 14px/1.5 Consolas,monospace;overflow-wrap:anywhere}.netrow button,.delta button{padding:4px 9px;font-size:13px}
 .railbox #apply{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:12px 0 3px}
@@ -70,7 +75,7 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 .delta{border-left:4px solid var(--accent);overflow-wrap:anywhere}
 .delta>div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.delta>div+div{margin-top:7px}
 .delta b{margin-right:6px}.delta small{margin-left:auto}
-@media(max-width:660px){.railbox .netrow{grid-template-columns:1fr 1fr;gap:4px}[hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
+@media(max-width:660px){.railbox .netrow{grid-template-columns:1fr 1fr;gap:4px}
 .railbox,.delta{padding:12px}.railbox #apply{flex-wrap:wrap}.delta small{margin-left:0}}
 @media(min-width:1021px){
   .mapped>.row{margin:16px 0 14px}.mapped .metrics{padding:12px 0;margin-bottom:14px}
@@ -248,6 +253,37 @@ showChanges();
 voltageEditor();
 let wholePage=false, focusPage=null, focusPrimitive=null;
 const uidOf=f=>f.id.slice(f.id.indexOf(':')+1);
+const byComponent=new Map(data.extractions.map(t=>[t.component_id,t]));
+const fields={voltage:'voltage_max_v',power:'power_w',current:'current_rating_a'};
+const reasonText={
+  not_absolute_or_rated:'工作条件或典型值不作绝对额定值',
+  quantity_not_in_datasheet:'没有找到相符的数值与单位',
+  transient_not_continuous:'过载或瞬态值不作连续额定值',
+  extraction_current_not_used:'手册抽取的电流只供复核',
+  section_not_absolute_maximum:'电流来源不是绝对最大额定值章节',
+  missing_source_section:'缺少章节',invalid_value:'数值无效',
+  limit_class_not_absolute_maximum:'限值类型不匹配'
+};
+function traceFor(root,f){
+  const t=byComponent.get(uidOf(f)),field=fields[f.rule];
+  if(!t||!field)return;
+  const rejected=t.rejected[field],proof=t.matches?.[field];
+  if(!rejected&&t.values[field]==null)return;
+  const applied=t.applied.includes(f.rule)&&!f.limit_source.startsWith('candidate:');
+  const box=el('div',root,null,'trace'+(rejected?' reject':''));
+  const verdict=rejected?'已拒绝':applied?'已采用':'未覆盖当前限值';
+  el('b',box,'手册证据 · '+verdict);
+  el('p',box,[t.part,t.source,t.source_section[field]].filter(Boolean).join(' · '));
+  if(proof?.line){
+    const context=proof.section_line?'标题行 '+proof.section_line+' · ':'';
+    el('p',box,t.datasheet+' · '+context+'数值行 '+proof.line);
+  }
+  if(rejected)el('p',box,reasonText[rejected]||rejected);
+  if(t.evidence)el('p',box,'模型说明　'+t.evidence);
+  if(proof?.match==='quantity_only')el('p',box,'仅匹配到数量和单位，请核对适用章节。');
+  el('code',box,(t.host_hash_matched?'响应与手册摘要一致':'文本 SHA-256')+' · '+t.text_sha256.slice(0,12));
+  if(t.truncated)el('p',box,'仅核对模型收到的摘录。');
+}
 function schematic(f){
   const root=$('schematic'),index=data.schematic;
   root.replaceChildren();
@@ -340,6 +376,7 @@ function detail(){
   field('计算依据',f.basis);
   field('输入来源',f.measured_source||'无');
   field('限值来源',f.limit_source||'无');
+  traceFor(root,f);
   for(const a of f.assumptions)el('p',root,a,'sub');
   const box=el('div',root,null,'box');el('h3',box,'复核建议');el('p',box,f.suggestion);
 }
@@ -396,10 +433,18 @@ $('query').oninput=render;$('filter').onchange=render;
 const notes=$('notes');
 if(data.extractions.length){
   const details=el('details',notes);el('summary',details,'手册抽取记录 · '+data.extractions.length);
-  for(const x of data.extractions)el('p',details,[x.part,x.source,x.evidence,'手册行号 '+JSON.stringify(x.source_lines),'采用 '+(x.applied.join(', ')||'无'),'拒绝 '+JSON.stringify(x.rejected)].join(' · '));
+  for(const x of data.extractions){
+    const p=el('p',details);
+    const check=data.original.envelope.find(f=>uidOf(f)===x.component_id&&x.applied.includes(f.rule))
+                ||data.original.envelope.find(f=>uidOf(f)===x.component_id);
+    if(check)el('button',p,'定位 '+check.designator).onclick=()=>focusCheck(check.id,false);
+    el('span',p,[x.part,x.source,x.evidence,'手册行号 '+JSON.stringify(x.source_lines),'采用 '+(x.applied.join(', ')||'无'),'拒绝 '+JSON.stringify(x.rejected)].join(' · '));
+    el('code',p,x.datasheet+' · SHA-256 '+x.text_sha256);
+  }
 }
 el('p',notes,'仅复算列出的直流工况。候选只覆盖指定额定值，保留原器件其余属性，不修改工程。实际换料需另核对手册、封装、温升与瞬态。');
 el('small',notes,'工况计划 SHA-256 · '+data.plan_sha256);
+if(data.review_sha256)el('code',notes,'审查快照 SHA-256 · '+data.review_sha256);
 render();
 </script>
 </body>

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import math
 import re
 import shutil
 from pathlib import Path
@@ -11,6 +10,7 @@ from typing import Any
 
 from .config import dump_effective_config, load_config
 from .eda import EdaClient, EdaError, prepare_workdir
+from .evidence import find_datasheet, match_rating
 from .llm import build_adapter, read_datasheet_text, scrub_secrets
 from .netlist import merge_boms, merge_netlists, net_index, read_bom, read_netlist
 from .normalize import Component, RatingInputError, normalize_components, parse_positive_rating
@@ -22,16 +22,13 @@ from .study import export_study, load_study, run_study, validate_targets
 from .topology import apply_current_estimates
 
 
-def _find_datasheet(fixtures_root: Path, comp: Component) -> Path | None:
-    candidates = [comp.supplier_part, comp.part]
-    for name in candidates:
-        if not name or "/" in name or "\\" in name or ":" in name:
-            continue
-        for suffix in (".txt", ".md", ".pdf"):
-            path = fixtures_root / "fixtures" / "datasheets" / f"{name}{suffix}"
-            if path.exists():
-                return path
-    return None
+def _validate_options(report_name: str | None, datasheets: Path | None) -> None:
+    if report_name is not None and (
+        not report_name.strip() or report_name in {".", ".."} or re.search(r'[\\/:*?"<>|\x00-\x1f]', report_name)
+    ):
+        raise ValueError("--report-name must be a base file name, without a path")
+    if datasheets is not None and not Path(datasheets).is_dir():
+        raise ValueError("--datasheets must point to an existing local directory")
 
 
 _ABSOLUTE_MAX_SECTION = re.compile(
@@ -67,26 +64,8 @@ def _current_rating_rejection(
     return ""
 
 
-_TRANSIENT = re.compile(r"overload|short[- ]?time|pulse|withstand|surge|过载|过负荷|脉冲|浪涌", re.I)
-
-
-def _rating_line(text: str, value: float, field: str) -> int | None:
-    """Locate a matching quantity, without treating it as proof of pin applicability."""
-    unit = "V" if field == "voltage_max_v" else "W"
-    pattern = re.compile(r"(?<![.\w+\-−])([0-9]+(?:\.[0-9]+)?)\s*([uµmkM]?" + unit + r")(?![a-zA-Z])")
-    for line_no, line in enumerate(text.splitlines(), 1):
-        for match in pattern.finditer(line):
-            try:
-                parsed = parse_positive_rating(match.group(), field)
-            except RatingInputError:
-                continue
-            if parsed is not None and math.isclose(parsed, value, rel_tol=1e-12):
-                return line_no
-    return None
-
-
-def _apply_extraction(
-    comp: Component,
+def _check_extraction(
+    part: str,
     values: dict[str, Any],
     source_section: dict[str, str] | None = None,
     limit_class: dict[str, str] | None = None,
@@ -100,7 +79,6 @@ def _apply_extraction(
     value is retained in ``values`` only when its source section is an
     absolute-maximum section.
     """
-    part = comp.supplier_part or comp.part or comp.designator
     voltage = parse_positive_rating(values.get("voltage_max_v"), "voltage_max_v", part)
     power = parse_positive_rating(values.get("power_w"), "power_w", part)
 
@@ -121,6 +99,7 @@ def _apply_extraction(
                 rejected["current_rating_a"] = "extraction_current_not_used"
 
     lines = {}
+    matches = {}
     for field, value in (("voltage_max_v", voltage), ("power_w", power)):
         if value is None:
             continue
@@ -128,18 +107,20 @@ def _apply_extraction(
         if declared and declared not in {"absolute_max", "abs_max", "absolute", "rated"}:
             rejected[field] = "not_absolute_or_rated"
         elif datasheet_text is not None:
-            line = _rating_line(datasheet_text, value, field)
-            if line is None:
-                rejected[field] = "quantity_not_in_datasheet"
+            match = match_rating(datasheet_text, value, field, _section_text(source_section, field))
+            matches[field] = match
+            if match["reason"]:
+                rejected[field] = match["reason"]
             else:
-                excerpt = datasheet_text.splitlines()[line - 1]
-                section = _section_text(source_section, field)
-                if comp.kind == "resistor" and _TRANSIENT.search(section + " " + excerpt):
-                    rejected[field] = "transient_not_continuous"
-                else:
-                    lines[field] = line
+                lines[field] = match["line"]
         if field in rejected:
             sanitized[field] = None
+    return {"rejected": rejected, "values": sanitized, "source_lines": lines, "matches": matches,
+            "_voltage": voltage, "_power": power}
+
+
+def _fill_missing(comp: Component, checked: dict[str, Any]) -> dict[str, Any]:
+    voltage, power, rejected = checked["_voltage"], checked["_power"], checked["rejected"]
     applied: list[str] = []
     if comp.voltage_limit_v is None and voltage is not None and "voltage_max_v" not in rejected:
         comp.voltage_limit_v = voltage
@@ -149,7 +130,19 @@ def _apply_extraction(
         comp.power_limit_w = power
         comp.power_limit_source = "llm extraction"
         applied.append("power")
-    return {"applied": applied, "rejected": rejected, "values": sanitized, "source_lines": lines}
+    return {**{k: v for k, v in checked.items() if not k.startswith("_")}, "applied": applied}
+
+
+def _apply_extraction(
+    comp: Component,
+    values: dict[str, Any],
+    source_section: dict[str, str] | None = None,
+    limit_class: dict[str, str] | None = None,
+    datasheet_text: str | None = None,
+) -> dict[str, Any]:
+    """Validate one extraction and apply only fields that lack a stronger source."""
+    part = comp.supplier_part or comp.part or comp.designator
+    return _fill_missing(comp, _check_extraction(part, values, source_section, limit_class, datasheet_text))
 
 
 def _load_rules(
@@ -198,6 +191,7 @@ def _extract_datasheet_ratings(
     repo_root: Path,
     adapter: Any,
     warnings: list[str],
+    datasheets: Path | None = None,
 ) -> dict[str, Any]:
     llm_meta: dict[str, Any] = {
         "mode": adapter.mode,
@@ -210,16 +204,40 @@ def _extract_datasheet_ratings(
         "errors": [],
         "request_file": None,
     }
+    if adapter.mode == "none":
+        return llm_meta
+    directory = (Path(datasheets) if datasheets is not None else repo_root / "fixtures/datasheets").resolve()
+    # One request ID must map to one part and one document, even if a board
+    # contains hundreds of copies. Each component still has independent limits.
+    groups: dict[str, list[Component]] = {}
     for comp in components.values():
-        path = _find_datasheet(repo_root, comp)
-        if path is None:
-            continue
         part = comp.supplier_part or comp.part
-        request_id = f"datasheet:{part}"
+        if part:
+            groups.setdefault(part, []).append(comp)
+    matched = attempts = 0
+    for part, parts in groups.items():
+        paths = {find_datasheet(directory, comp) for comp in parts}
+        if not any(paths):
+            continue
+        matched += len(parts)
+        if (None in paths or len(paths) != 1 or len({p.part for p in parts if p.part}) > 1):
+            message = f"datasheet {part}: conflicting part names or files"
+            warnings.append(message)
+            llm_meta["errors"].append({"part": part, "source": adapter.vendor, "error": message})
+            continue
+        path = paths.pop()
         try:
-            text = read_datasheet_text(path)
-            result = adapter.extract_ratings(part, text, request_id)
-        except (RuntimeError, ValueError) as exc:
+            original = read_datasheet_text(path)
+            text = original[:adapter.text_limit]
+            truncated = len(text) < len(original)
+            if not text.strip():
+                raise ValueError("empty datasheet text")
+            if truncated:
+                warnings.append(f"datasheet {path.name}: only the first {len(text)} characters were used")
+            fingerprint = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            attempts += 1
+            result = adapter.extract_ratings(part, text, f"datasheet:{part}")
+        except (RuntimeError, ValueError, OSError) as exc:
             message = scrub_secrets(str(exc))
             warnings.append(f"datasheet {path.name}: {message}")
             llm_meta["errors"].append(
@@ -228,52 +246,45 @@ def _extract_datasheet_ratings(
             continue
         if result is None:
             continue
+        # Validate the response and search the document only once. The
+        # decision to fill or preserve a field remains component-specific.
         try:
-            outcome = _apply_extraction(
-                comp,
-                result.values,
-                source_section=result.source_section,
-                limit_class=result.limit_class,
-                datasheet_text=text,
-            )
+            checked = _check_extraction(part, result.values, result.source_section, result.limit_class, text)
         except RatingInputError as exc:
             message = scrub_secrets(str(exc))
             warnings.append(f"datasheet {path.name}: {message}")
-            llm_meta["errors"].append(
+            llm_meta["errors"].append({
+                "part": part, "datasheet": path.name, "source": result.source, "error": message,
+            })
+            continue
+        for field, reason in checked["rejected"].items():
+            decision = "not used by the rule engine" if field == "current_rating_a" else "rejected"
+            warnings.append(f"datasheet {path.name}: {field} {decision} ({reason})")
+        for comp in parts:
+            outcome = _fill_missing(comp, checked)
+            llm_meta["extractions"].append(
                 {
                     "part": part,
+                    "designator": comp.designator,
+                    "component_id": comp.component_id,
                     "datasheet": path.name,
                     "source": result.source,
-                    "error": message,
-                    "values": result.values,
+                    "values": outcome["values"],
+                    "source_lines": outcome["source_lines"],
+                    "matches": outcome["matches"],
+                    "truncated": truncated,
+                    "host_hash_matched": (True if adapter.mode == "host" and "text_sha256" in result.raw else None),
+                    "text_sha256": fingerprint,
+                    "source_section": result.source_section,
+                    "limit_class": result.limit_class,
+                    "evidence": result.evidence,
+                    "confidence": result.confidence,
+                    "applied": outcome["applied"],
+                    "rejected": outcome["rejected"],
                 }
             )
-            continue
-        for field in ("voltage_max_v", "power_w"):
-            if field in outcome["rejected"]:
-                warnings.append(f"datasheet {path.name}: {field} rejected ({outcome['rejected'][field]})")
-        rejected_current = outcome["rejected"].get("current_rating_a")
-        if rejected_current:
-            warnings.append(
-                f"datasheet {path.name}: current_rating_a not used by the rule engine "
-                f"({rejected_current})"
-            )
-        llm_meta["extractions"].append(
-            {
-                "part": part,
-                "datasheet": path.name,
-                "source": result.source,
-                "values": outcome["values"],
-                "source_lines": outcome["source_lines"],
-                "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                "source_section": result.source_section,
-                "limit_class": result.limit_class,
-                "evidence": result.evidence,
-                "confidence": result.confidence,
-                "applied": outcome["applied"],
-                "rejected": outcome["rejected"],
-            }
-        )
+    llm_meta["matched_components"] = matched
+    llm_meta["extraction_requests"] = attempts
     return llm_meta
 
 
@@ -381,6 +392,7 @@ def scan_project(
     review: bool = False,
     schematic: bool = False,
     board: str | None = None,
+    datasheets: Path | None = None,
 ) -> dict[str, Any]:
     if board is not None and (not isinstance(board, str) or not board.strip()):
         raise ValueError("--board must be a nonempty board name")
@@ -392,6 +404,7 @@ def scan_project(
     if not project.is_dir() or project.suffix != ".eprj3":
         raise ValueError(f"not an .eprj3 folder project: {project}")
 
+    _validate_options(report_name, datasheets)
     if review and redact:
         raise ValueError("--review includes component and net details and cannot be used with --redact")
     study_plan = load_study(study_path, redact)
@@ -465,7 +478,7 @@ def scan_project(
             base_url=llm_base_url,
             api_key_env=llm_api_key_env,
         )
-        llm_meta = _extract_datasheet_ratings(components, repo_root, adapter, warnings)
+        llm_meta = _extract_datasheet_ratings(components, repo_root, adapter, warnings, datasheets)
 
         return _finish_review(
             project_path=Path(display_path),
@@ -509,6 +522,7 @@ def scan_netlist(
     disable_topology: bool = False,
     study_path: Path | None = None,
     review: bool = False,
+    datasheets: Path | None = None,
 ) -> dict[str, Any]:
     """Review an exported JLCEDA .enet netlist without launching the editor.
 
@@ -523,6 +537,7 @@ def scan_netlist(
     if bom is not None and not Path(bom).is_file():
         raise ValueError(f"BOM file not found: {bom}")
 
+    _validate_options(report_name, datasheets)
     if review and redact:
         raise ValueError("--review includes component and net details and cannot be used with --redact")
     study_plan = load_study(study_path, redact)
@@ -553,7 +568,7 @@ def scan_netlist(
         base_url=llm_base_url,
         api_key_env=llm_api_key_env,
     )
-    llm_meta = _extract_datasheet_ratings(components, repo_root, adapter, warnings)
+    llm_meta = _extract_datasheet_ratings(components, repo_root, adapter, warnings, datasheets)
 
     return _finish_review(
         project_path=Path(display_path),

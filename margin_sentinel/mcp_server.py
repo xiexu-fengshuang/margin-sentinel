@@ -56,6 +56,8 @@ _COMMON_SCAN_PROPERTIES: dict[str, Any] = {
     "llm_model": {"type": "string", "description": "厂商模式下的精确模型名称"},
     "llm_base_url": {"type": "string", "description": "覆盖厂商端点（网关或中转）"},
     "llm_api_key_env": {"type": "string", "description": "存放密钥的环境变量名"},
+    "datasheets": {"type": "string", "description": "仅在此本地目录匹配料号或型号的 TXT、Markdown 或 PDF 手册，厂商模式会发送匹配的手册摘录"},
+    "llm_requests_out": {"type": "string", "description": "host 模式待处理请求的 JSON 输出路径"},
     "llm_responses": {"type": "string", "description": "host 模式的抽取响应 JSON 路径"},
     "review": {"type": "boolean", "description": "保存可离线补录电压和复验的基准审查，与 redact 互斥"},
     "study": {"type": "string", "description": "工况与候选额定值 JSON 路径，另返回最坏工况统计和交互报告，与 redact 互斥"},
@@ -218,7 +220,10 @@ def _rails(args: dict[str, Any]) -> dict[str, float] | None:
             raise ToolError("rails 的网络名必须是非空字符串")
         if isinstance(volts, bool) or not isinstance(volts, (int, float)):
             raise ToolError(f"rails[{net}] 必须是数字")
-        number = float(volts)
+        try:
+            number = float(volts)
+        except OverflowError as exc:
+            raise ToolError(f"rails[{net}] 超出可表示范围") from exc
         if not math.isfinite(number):
             raise ToolError(f"rails[{net}] 必须是有限数值")
         rails[net] = number
@@ -229,6 +234,9 @@ def _scan_common(args: dict[str, Any]) -> dict[str, Any]:
     return {
         "config_path": Path(_optional_str(args, "config")) if args.get("config") else None,
         "out_dir": Path(args.get("out_dir") or "reports"),
+        "datasheets": Path(_optional_str(args, "datasheets")) if args.get("datasheets") is not None else None,
+        "llm_requests_out": (Path(_optional_str(args, "llm_requests_out"))
+                             if args.get("llm_requests_out") is not None else None),
         "llm_responses": Path(_optional_str(args, "llm_responses")) if args.get("llm_responses") is not None else None,
         "llm_mode": args.get("llm") or "none",
         "report_name": _optional_str(args, "report_name"),
