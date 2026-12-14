@@ -146,3 +146,24 @@ async function supplement(){
   console.log("OK: pending rails, validation, filter, focus, Blob roundtrip, delta and rerun");
 }
 supplement().catch(error=>{console.error(error);process.exitCode=1});
+
+const cornerDemo=new JSDOM(fs.readFileSync("demo/corners.study.html","utf8"), {runScripts:"dangerously"});
+const atlas=selector=>cornerDemo.window.document.querySelector(selector);
+assert.equal(cornerDemo.window.document.querySelectorAll(".atlas button").length,4);
+assert.match(atlas("#corners h2").textContent,/R1/);
+assert.match(atlas(".atlas [aria-pressed=true]").textContent,/101.1%/);
+atlas('.atlas [aria-label^="边界 2 "]').click();
+assert.equal(atlas(".ratio").textContent,"77.1%");
+assert.match(atlas("#evidence").textContent,/10.5 kΩ/);
+assert.match(atlas("#matrix [aria-pressed=true]").getAttribute("aria-label"),/边界 2/);
+atlas('[aria-label^="R1 功率裕量 标称阻值"]').click();
+assert.equal(atlas(".ratio").textContent,"96.0%");
+assert.equal(atlas(".atlas [aria-pressed=true]"),null);
+atlas('.atlas [aria-label^="边界 3 "]').click();
+atlas('[data-mode="candidate"]').click();
+assert.equal(atlas(".ratio").textContent,"50.5%");
+assert.match(atlas(".atlas [aria-pressed=true]").textContent,/50.5%/);
+atlas('[aria-label^="D1 耐压裕量 基准"]').click();
+assert.match(atlas("#corners h2").textContent,/D1/);
+cornerDemo.window.close();
+console.log("OK: 2D corner map, scenario navigation, same-corner candidate and selected check");

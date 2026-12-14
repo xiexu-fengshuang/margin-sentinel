@@ -191,7 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--board", help="exact board name, required for projects with multiple schematic boards")
     scan.add_argument("--schematic", action="store_true", help="embed original schematic images and component coordinates in the study (project only)")
     scan.add_argument("--review", action="store_true", help="save a single-condition offline review and replay snapshot")
-    scan.add_argument("--study", help="JSON conditions and optional candidate ratings. --fail-on gates the original across all conditions")
+    scan.add_argument("--study", help="JSON conditions, independent corners and optional candidate ratings. --fail-on gates the original across all conditions")
     scan.add_argument("--bom", help="offline mode: BOM CSV exported together with --netlist")
     scan.add_argument("--config", help="rules config JSON (default: configs/default.json)")
     scan.add_argument("--out", default="reports", help="output directory (default: reports)")

@@ -1,0 +1,14 @@
+{
+  "conditions": {
+    "标称阻值": {"BUS": 49}
+  },
+  "corners": {
+    "rails": {"BUS": [45, 49]},
+    "resistors": {"R1": 5}
+  },
+  "candidate": {
+    "C1": {"voltage_max_v": 80},
+    "D1": {"voltage_max_v": 80},
+    "R1": {"power_w": 0.5}
+  }
+}

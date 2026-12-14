@@ -281,7 +281,9 @@ def _infer_led_series(
             f"仅在 {led.designator} 与 {resistor.designator} 构成的串联支路唯一、"
             f"且中间网络 {shared_net} 仅连接这两个引脚时估算",
             "电源与返回网络电压来自配置映射或网络名推断，是声明值而非实测值",
-            "未考虑电阻容差、LED Vf 批次/温度差异及驱动方式，估算值需人工复核",
+            ("采用工况指定的边界阻值，未考虑 LED Vf 批次、温度差异及驱动方式"
+             if resistor.designator in cfg.get("_corner_resistors", {}) else
+             "未考虑电阻容差、LED Vf 批次/温度差异及驱动方式，估算值需人工复核"),
         ]
         evidence = {
             "topology": "led_series",
@@ -354,7 +356,9 @@ def _infer_dividers(
             "不推断分压中点负载电流",
             _ACTIVE_DRIVER_WARNING,
             "网络电压来自配置映射或网络名推断，是声明值而非实测值",
-            "未考虑电阻容差、温度及并联支路，估算值需人工复核",
+            ("采用工况指定的边界阻值，未考虑温度及并联支路"
+             if resistor.designator in cfg.get("_corner_resistors", {}) else
+             "未考虑电阻容差、温度及并联支路，估算值需人工复核"),
         ]
         evidence = {
             "topology": "divider",

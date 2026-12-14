@@ -54,6 +54,16 @@ aside h3{font-size:13px;color:var(--muted);margin-top:16px}
 .box{background:#f2f7f7;margin-top:16px;border-radius:8px;padding:13px}
 .box h3{margin:0;color:var(--accent)}
 details{margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}
+#corners{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2.7fr);align-items:center;gap:20px;margin-bottom:18px;padding:18px 22px}
+#corners h2{font-size:21px;margin:4px 0 0}#corners p{margin:3px 0 12px}
+.atlas{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));max-height:228px;overflow:auto;gap:7px;align-items:stretch}
+.atlas.two{grid-template-columns:minmax(94px,.56fr) repeat(2,minmax(110px,1fr));align-items:center;text-align:center}
+.atlas b{font-size:13px;color:#425c6e;font-weight:600;overflow-wrap:anywhere}
+.atlas .cell{padding:9px 14px}.atlas strong{font-size:20px;font-variant-numeric:tabular-nums}
+.atlas:not(.two) .cell{flex-wrap:wrap}.atlas .cell small{width:100%;font-size:12px;text-align:left;overflow-wrap:anywhere}
+.atlas .cell[aria-pressed=true]{box-shadow:inset 3px 0 var(--fg)}
+@media(max-width:900px){#corners{grid-template-columns:1fr;gap:12px}}
+@media(max-width:660px){#corners{padding:12px}.atlas.two{grid-template-columns:minmax(58px,.65fr) repeat(2,minmax(84px,1fr));gap:4px}.atlas.two .cell{min-width:0;padding:7px 3px;flex-direction:column;gap:1px}.atlas.two strong{font-size:16px}.atlas.two b{font-size:12px}}
 footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;color:#90500a}
 [hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
 .trace{background:#f1f6fc;border-left:3px solid #377397;padding:11px 13px;margin:14px 0 0;font-size:13px}
@@ -98,6 +108,7 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 <div id="notice"></div>
 <section class="delta" id="delta" hidden></section>
 <section class="railbox" id="railbox" hidden></section>
+<section id="corners" hidden></section>
 <div class="grid">
 <div class="workspace">
 <section>
@@ -356,10 +367,65 @@ function schematic(f){
   }
   el('div',root,'点选图中圆圈切换器件，保留当前工况。图纸为原工程快照，候选复验仅改变计算参数。','foot');
 }
+function ohms(v){
+  const unit=v>=1e6?[1e6,'MΩ']:v>=1000?[1000,'kΩ']:[1,'Ω'];
+  return Number((v/unit[0]).toPrecision(6))+' '+unit[1];
+}
+function cornerMap(f){
+  const root=$('corners');
+  if(!data.corners||!f){root.hidden=true;return}
+  root.hidden=false;root.replaceChildren();
+  const runs=data[mode].runs, pairs=[];
+  runs.forEach((run,i)=>{
+    const c=data.corners[run.name];
+    if(!c)return;
+    const axes=[...data.corner_axes.rails.map(net=>net+' · '+c.rails[net]+' V'),
+      ...data.corner_axes.resistors.map(ref=>{const r=c.resistors[ref];return ref+' · '+ohms(r.ohm)+' ('+(r.change_pct>0?'+':'')+r.change_pct+'%)'})];
+    pairs.push({run,i,axes,item:maps[mode][i].get(f.id)});
+  });
+  const info=el('div',root);
+  el('small',info,'独立边界组合　/　'+pairs.length+' 组');
+  el('h2',info,f.designator+' · '+f.rule_label);
+  const worst=data[mode].envelope.find(entry=>entry.id===f.id);
+  el('p',info,'最坏工况　'+worst.condition+'　'+(worst.ratio_text||worst.severity_label));
+  if(mode==='original'){
+    const n=data.corner_summary.additional_violations;
+    el('span',info,'全板新增 '+n+' 项违规','tag '+(n?'violation':'unknown'));
+  }else el('span',info,'候选额定值假设','tag unknown');
+  const grid=el('div',root,null,'atlas');
+  const two=pairs[0].axes.length===2;
+  if(two){
+    grid.classList.add('two');
+    const axes=[...data.corner_axes.rails,...data.corner_axes.resistors];
+    el('small',grid,axes[0]+' ↓ / '+axes[1]+' →');
+    for(const p of pairs.slice(0,2))el('b',grid,p.axes[1]);
+  }
+  for(const p of pairs){
+    if(two&&(p===pairs[0]||p===pairs[2]))el('b',grid,p.axes[0]);
+    const b=el('button',grid,null,'cell '+p.item.severity);
+    if(!two)el('small',b,p.axes.join(' / '));
+    el('span',b,p.run.name);el('strong',b,p.item.ratio_text||'—');el('span',b,p.item.severity_label);
+    b.setAttribute('aria-label',[p.run.name,...p.axes,p.item.ratio_text||'',p.item.severity_label].join(' '));
+    b.setAttribute('aria-pressed',column===p.i);
+    b.onclick=()=>{
+      column=p.i;
+      const row=Array.from($('matrix').querySelectorAll('.cell')).find(node=>node.dataset.row===f.id&&Number(node.dataset.col)===p.i);
+      if(row){
+        for(const c of $('matrix').querySelectorAll('button[aria-pressed=true]'))c.setAttribute('aria-pressed',false);
+        row.setAttribute('aria-pressed',true);
+        const scroll=row.closest('.scroll');
+        const a=row.getBoundingClientRect(),s=scroll.getBoundingClientRect();
+        if(a.right>s.right||a.left<s.left+scroll.querySelector('th').offsetWidth)scroll.scrollLeft+=a.left-s.left-scroll.clientWidth/2;
+      }
+      detail();
+      root.querySelector('button[aria-pressed=true]').focus({preventScroll:true});
+    };
+  }
+}
 function detail(){
   const root=$('evidence');root.replaceChildren();
   const f=maps[mode][column].get(selected);
-  schematic(f);
+  cornerMap(f);schematic(f);
   if(!f){el('p',root,'没有匹配的检查项');return}
   const bar=el('div',root,null,'row');
   el('b',bar,data[mode].runs[column].name+' · '+modes[mode]);
@@ -372,6 +438,13 @@ function detail(){
   if(data.candidate){
     const compare=k=>{const v=maps[k][column].get(selected);return v.limit+' ('+(v.ratio_text||v.severity_label)+')'};
     field('原方案 → 候选额定值',compare('original')+' → '+compare('candidate'));
+  }
+  const corner=data.corners?.[data[mode].runs[column].name];
+  if(corner){
+    const details=[...Object.entries(corner.rails).map(([net,v])=>net+' = '+v+' V'),
+      ...Object.entries(corner.resistors).map(([ref,r])=>ref+' '+ohms(r.nominal_ohm)+' → '+ohms(r.ohm)
+        +' ('+(r.change_pct>0?'+':'')+r.change_pct+'%，'+(r.source==='plan'?'计划假设':'器件属性')+')')];
+    field('本组边界输入',details.join(' · '));
   }
   field('计算依据',f.basis);
   field('输入来源',f.measured_source||'无');
@@ -399,13 +472,15 @@ function render(){
   }
   const table=$('matrix');table.replaceChildren();
   const head=el('tr',el('thead',table));el('th',head,'位号 / 规则');
-  const nets=[...new Set(Object.values(data.plan.conditions).flatMap(o=>Object.keys(o)))];
+  const nets=[...new Set([...Object.values(data.plan.conditions).flatMap(o=>Object.keys(o)),
+    ...Object.keys(data.plan.corners?.rails||{})])];
   for(const run of d.runs){
     const th=el('th',head,run.name);
     for(const net of nets){
-      const v=data.plan.conditions[run.name]?.[net]??data.config.rails[net];
+      const v=data.corners?.[run.name]?.rails[net]??data.plan.conditions[run.name]?.[net]??data.config.rails[net]??data.snapshot?.defaults[net]?.[0];
       el('small',th,net+' '+(v==null?'按基准':v+' V'));
     }
+    for(const [ref,r] of Object.entries(data.corners?.[run.name]?.resistors||{}))el('small',th,ref+' '+ohms(r.ohm));
   }
   const body=el('tbody',table);
   if(!rows.length)el('td',el('tr',body),'无匹配结果').colSpan=d.runs.length+1;
@@ -416,7 +491,7 @@ function render(){
       const item=m.get(f.id);
       const b=el('button',el('td',row),item.ratio_text||'—','cell '+item.severity);
       el('span',b,item.severity_label);
-      b.title=item.basis;
+      b.title=item.basis;b.dataset.row=f.id;b.dataset.col=i;
       b.setAttribute('aria-label',[f.designator,f.rule_label,d.runs[i].name,b.textContent].join(' '));
       b.setAttribute('aria-pressed',selected===f.id&&column===i);
       b.onclick=()=>{
@@ -442,6 +517,7 @@ if(data.extractions.length){
     el('code',p,x.datasheet+' · SHA-256 '+x.text_sha256);
   }
 }
+if(data.corners)el('p',notes,'边界组合按独立变量的端点逐一复算。新增违规指原方案中只在这些组合越限的检查项。内部点、变量相关性和温度漂移需另行评估。');
 el('p',notes,'仅复算列出的直流工况。候选只覆盖指定额定值，保留原器件其余属性，不修改工程。实际换料需另核对手册、封装、温升与瞬态。');
 el('small',notes,'工况计划 SHA-256 · '+data.plan_sha256);
 if(data.review_sha256)el('code',notes,'审查快照 SHA-256 · '+data.review_sha256);

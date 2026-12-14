@@ -10,6 +10,7 @@ from typing import Any
 
 from . import __version__
 from .config import _finite_number
+from .corners import expand, overview, validate_axes
 from .normalize import Component
 from .review import capture, digest, priorities
 from .rules import evaluate, summarize
@@ -39,11 +40,13 @@ def load_study(path: Path | None, redact: bool) -> dict | None:
     if redact:
         raise ValueError("--study contains network details and cannot be used with --redact")
     plan = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique)
-    if not isinstance(plan, dict) or set(plan) - {"conditions", "candidate"}:
-        raise ValueError("study expects conditions and optional candidate")
-    conditions = plan.get("conditions")
-    if not isinstance(conditions, dict) or not 1 <= len(conditions) <= 32:
-        raise ValueError("study needs 1–32 named conditions")
+    if not isinstance(plan, dict) or set(plan) - {"conditions", "candidate", "corners"}:
+        raise ValueError("study expects conditions or corners and optional candidate")
+    conditions = plan.setdefault("conditions", {})
+    if not isinstance(conditions, dict) or len(conditions) > 32 or (not conditions and "corners" not in plan):
+        raise ValueError("study needs 1–32 conditions including generated corners")
+    if "corners" in plan:
+        validate_axes(plan["corners"], conditions)
     for name, rails in conditions.items():
         if not name.strip() or name.strip() != name or name == BASE or not isinstance(rails, dict) or not rails:
             raise ValueError(f"invalid study condition: {name!r}")
@@ -66,7 +69,10 @@ def load_study(path: Path | None, redact: bool) -> dict | None:
 def validate_targets(plan: dict | None, components: dict[str, Component], cfg: dict) -> None:
     if plan is None:
         return
-    nets = {net for comp in components.values() for net in comp.pins.values() if net}
+    if "corners" in plan:
+        validate_axes(plan["corners"], plan["conditions"])
+        expand(plan["corners"], components)
+    nets = {net for comp in components.values() for net in comp.pins.values() if net and net != "<unconnected>"}
     for name, rails in plan["conditions"].items():
         missing = set(rails) - nets
         if missing:
@@ -85,18 +91,21 @@ def validate_targets(plan: dict | None, components: dict[str, Component], cfg: d
                 raise ValueError(f"{ref}: no baseline current rating")
 
 
-def _variant(components, cfg, conditions, candidate):
+def _variant(components, cfg, conditions, candidate, corners):
     runs = []
     worst = {}
     unknown = {}
     for name, rails in conditions.items():
         local = deepcopy(components)
+        resistors = corners.get(name, {}).get("resistors", {})
         for comp in local.values():
+            if comp.designator in resistors:
+                comp.resistance_ohm = resistors[comp.designator]["ohm"]
             for field, value in candidate.get(comp.designator, {}).items():
                 rule, attr = RATINGS[field]
                 setattr(comp, attr, value)
                 setattr(comp, rule + "_limit_source", f"candidate:{comp.designator}.{field}")
-        settings = {**cfg, "rails": {**cfg["rails"], **rails}}
+        settings = {**cfg, "rails": {**cfg["rails"], **rails}, "_corner_resistors": resistors}
         apply_current_estimates(local, settings)
         findings = evaluate(local, settings)
         runs.append({"name": name, "summary": summarize(findings), "findings": findings})
@@ -118,16 +127,21 @@ def _variant(components, cfg, conditions, candidate):
 
 def run_study(plan: dict, components: dict[str, Component], cfg: dict) -> dict[str, Any]:
     """Run before the baseline topology pass. No EDA or model calls here."""
-    conditions = {BASE: {}, **plan["conditions"]}
+    corners = expand(plan.get("corners", {}), components)
+    conditions = {BASE: {}, **plan["conditions"], **{k: c["rails"] for k, c in corners.items()}}
     data = {
         "schema_version": "1.1", "version": __version__, "plan": plan,
         "plan_sha256": hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest(),
-        "original": _variant(components, cfg, conditions, {}),
+        "original": _variant(components, cfg, conditions, {}, corners),
     }
+    if corners:
+        data["corners"] = corners
+        data["corner_axes"] = {k: sorted(plan["corners"].get(k, {})) for k in ("rails", "resistors")}
+        data["corner_summary"] = overview(data["original"], corners)
     data["snapshot"] = capture(components, cfg)
     data["priorities"] = priorities(components, cfg, data["original"]["runs"][0]["findings"])
     if "candidate" in plan:
-        data["candidate"] = _variant(components, cfg, conditions, plan["candidate"])
+        data["candidate"] = _variant(components, cfg, conditions, plan["candidate"], corners)
     return data
 
 
@@ -143,6 +157,8 @@ def export_study(data: dict, report: dict, out: Path, name: str) -> dict:
     html_path.write_text(template.replace("/*STUDY_DATA*/", raw.replace("<", r"\u003c")), encoding="utf-8")
     json_path.write_text(raw + "\n", encoding="utf-8")
     extra = {"review_sha256": data["review_sha256"]}
+    if "corner_summary" in data:
+        extra["corners"] = data["corner_summary"]
     if data.get("priorities"):
         extra["unmapped"] = {"count": len(data["priorities"]), "top": data["priorities"][:5]}
     if "schematic" in data:

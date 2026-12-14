@@ -60,7 +60,7 @@ _COMMON_SCAN_PROPERTIES: dict[str, Any] = {
     "llm_requests_out": {"type": "string", "description": "host 模式待处理请求的 JSON 输出路径"},
     "llm_responses": {"type": "string", "description": "host 模式的抽取响应 JSON 路径"},
     "review": {"type": "boolean", "description": "保存可离线补录电压和复验的基准审查，与 redact 互斥"},
-    "study": {"type": "string", "description": "工况与候选额定值 JSON 路径，另返回最坏工况统计和交互报告，与 redact 互斥"},
+    "study": {"type": "string", "description": "工况、独立边界与候选额定值 JSON 路径，另返回最坏工况统计和交互报告，与 redact 互斥"},
     "rails": _RAIL_SCHEMA,
     "redact": {"type": "boolean", "description": "省略器件表、网络与 rail 映射，只保留结论与 findings"},
     "no_topology": {"type": "boolean", "description": "关闭串联拓扑电流估算"},

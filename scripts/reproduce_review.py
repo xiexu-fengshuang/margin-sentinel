@@ -32,7 +32,13 @@ def reproduce(work: Path, publish: bool) -> None:
     assert result["summary"]["by_severity"] == {"violation": 2, "critical": 1, "pass": 6, "unknown": 0}
     assert result["recheck"]["resolved"] == 9 and result["recheck"]["new_violations"] == 2
     assert read_review(Path(result["study"]["html"]))["recheck"]["parent_sha256"] == values["review_sha256"]
+    corner = scan_netlist(case / "bus.enet", config_path=case / "config.json", out_dir=work,
+                          llm_mode="host", llm_responses=ROOT / "docs/host-run/ip5306-bound.json",
+                          study_path=case / "corners.json", report_name="corners")["study"]
+    assert corner["corners"]["additional_violations"] == 1
+    assert corner["candidate"]["verdict"] == "pass"
     for src, name in [(Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
+                      (Path(corner["html"]), "corners.study.html"),
                       (Path(result["study"]["html"]), "rechecked.study.html")]:
         target = ROOT / "demo" / name
         if publish:
