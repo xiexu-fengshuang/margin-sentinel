@@ -9,6 +9,7 @@ import pytest
 
 from margin_sentinel.eda import EdaClient, EdaError, prepare_workdir, resolve_binary
 from margin_sentinel.schematic import locate
+from margin_sentinel.review import digest
 from margin_sentinel.pipeline import scan_project
 
 pytestmark = pytest.mark.e2e
@@ -213,6 +214,12 @@ def test_schematic_cross_probe_in_another_project_copy(tmp_path):
                 assert view["left"] <= target["x"] <= view["right"]
                 assert view["bottom"] <= target["y"] <= view["top"]
             payload["schematic"]["targets"][target["uid"]]["x"] += 1
+            report.write_text(json.dumps(payload), encoding="utf-8")
+            with pytest.raises(ValueError, match="checksum"):
+                locate(report, ref, session, display=DISPLAY)
+            # Even a well-formed snapshot is not proof of current editor state.
+            payload.pop("review_sha256")
+            payload["review_sha256"] = digest(payload)
             report.write_text(json.dumps(payload), encoding="utf-8")
             with pytest.raises(EdaError, match="component changed"):
                 locate(report, ref, session, display=DISPLAY)

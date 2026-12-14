@@ -53,7 +53,7 @@ def expand(spec: dict, components: dict[str, Component]) -> dict:
         source = "plan"
         if value == "property":
             source = c.tolerance_source
-            if "±" not in source or not c.tolerance_pct or not 0 < c.tolerance_pct < 100:
+            if "±" not in source or "%" not in source or not c.tolerance_pct or not 0 < c.tolerance_pct < 100:
                 raise ValueError(f"corners: {ref} requires an explicit symmetric ± tolerance property")
             value = c.tolerance_pct
         options[ref] = []

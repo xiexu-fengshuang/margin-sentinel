@@ -233,7 +233,7 @@ class EdaClient:
             js = Path(__file__).parent / "js" / "export.js"
             value = self.invoke(session_id, js, {
                 "outDir": out_dir.resolve().as_posix(), "schematic": schematic, "board": board,
-            })
+            }, timeout_s=900 if schematic else 300)
         finally:
             close_error = self.close_session(session_id)
             if close_error:
@@ -268,18 +268,20 @@ def prepare_workdir(
     so the source project in the repo is never opened directly.
     """
     project = project.resolve()
-    root = work_root
+    root = work_root or os.environ.get("MARGIN_EDA_WORK_ROOT")
     if root is None:
         if _is_root() and eda_user:
             root = Path(eda_home or _user_home(eda_user)) / "margin-work"
         else:
-            root = Path(tempfile.mkdtemp(prefix="margin-"))
+            root = Path(tempfile.gettempdir())
     # The EDA bridge can run in a different working directory from the caller.
     root = Path(root).resolve()
+    if root == project or project in root.parents:
+        raise ValueError("EDA work root must not be inside the source project")
     root.mkdir(parents=True, exist_ok=True)
 
     run_dir = root / f"{project.stem}-{uuid.uuid4().hex[:8]}"
-    run_dir.mkdir(parents=True, exist_ok=True)
+    run_dir.mkdir(mode=0o700)
     target = run_dir / project.name
     shutil.copytree(project, target)
 

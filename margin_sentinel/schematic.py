@@ -12,6 +12,7 @@ import zlib
 
 from .eda import EdaClient, EdaError
 from .recheck import read_review
+from .review import digest
 
 MAX_SVG_BYTES = 16 * 1024 * 1024
 
@@ -141,6 +142,10 @@ def locate(report: Path, ref: str, session: str | None = None, *, unit: str | No
            binary: str | None = None, user: str | None = "user", display: str = ":1") -> dict:
     """Resolve a designator. A live selection must identify exactly one graphical unit."""
     data = read_review(report)
+    if "review_sha256" in data or data.get("schema_version") == "1.1":
+        expected = data.pop("review_sha256", None)
+        if not expected or expected != digest(data):
+            raise ValueError("review checksum mismatch; rescan before locating a component")
     index = data.get("schematic") if isinstance(data, dict) else None
     if not isinstance(index, dict) or not isinstance(index.get("targets"), dict):
         raise ValueError("expected a .study.json generated with --schematic")
@@ -171,7 +176,7 @@ def locate(report: Path, ref: str, session: str | None = None, *, unit: str | No
             raise ValueError("session must not be blank")
         eda = EdaClient(binary=binary, user=user, display=display)
         point = result["location"]
-        proof = eda.invoke(session, Path(__file__).parent / "js/locate.js", point, timeout_s=45)
+        proof = eda.invoke(session, Path(__file__).parent / "js/locate.js", point, timeout_s=150)
         if not isinstance(proof, dict) or proof.get("selected") != point["primitive"]:
             raise EdaError("no matching selection returned")
         view = proof.get("viewport")

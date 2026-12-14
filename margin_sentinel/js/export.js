@@ -5,15 +5,17 @@ const outDir = String(args.outDir || "").replace(/\\/g, "/").replace(/\/+$/, "")
 if (!outDir) throw new Error("outDir is required");
 
 let project, boards;
-for (let i = 0; i < 40; i++) {
-  if (await eda.dmt_Project.waitForReady()) {
+const deadline = Date.now() + 90000;
+while (Date.now() < deadline) {
+  const budget = Math.max(1, Math.min(5000, deadline - Date.now()));
+  if (await eda.dmt_Project.waitForReady(undefined, budget)) {
     project = await eda.dmt_Project.getCurrentProjectInfo();
     boards = project?.data?.filter(b => b.schematic?.page?.length);
     if (boards?.length) break;
   }
   await new Promise(done => setTimeout(done, 400));
 }
-if (!boards?.length) throw new Error("project has no ready schematic pages");
+if (!boards?.length) throw new Error("no ready schematic pages after 90 s; check the project and retry");
 const selected = args.board == null ? boards : boards.filter(b => b.name === args.board);
 if (selected.length !== 1) {
   throw new Error("Select one board with --board / board: " + JSON.stringify(boards.map(b => b.name)));

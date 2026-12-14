@@ -1,0 +1,112 @@
+"""Portable checks for import isolation and integrity of the published board evidence."""
+from __future__ import annotations
+
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import zipfile
+
+import pytest
+
+from margin_sentinel import __version__
+from margin_sentinel.eda import EdaError
+from scripts import benchmark_boards as bench, import_pager as pager
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Editor:
+    user = None
+    def __init__(self, fail=False):
+        self.closed = []
+        self.fail = fail
+
+    def open_editor(self):
+        return "test-session"
+
+    def close_session(self, sid):
+        self.closed.append(sid)
+
+    def invoke(self, sid, script, args, timeout_s):
+        assert sid == "test-session"
+        if self.fail:
+            raise EdaError("no import")
+        path = Path(args["path"])
+        assert path.name == pager.SOURCE_NAME
+        output = Path(args["folderPath"]) / "Test"
+        output.mkdir()
+        (output/"Test.eprj3").write_text("project")
+        (output/"test.esch2").write_text("drawing")
+        return {"imported": True, "fileSize": path.stat().st_size}
+
+
+@pytest.fixture
+def sample(tmp_path, monkeypatch):
+    archive = tmp_path / "sample.zip"
+    with zipfile.ZipFile(archive,"w") as z:
+        z.writestr("nested/"+pager.SOURCE_NAME, b"test")
+        z.writestr("not-required.txt", b"not needed")
+    monkeypatch.setattr(pager, "SHA256", hashlib.sha256(archive.read_bytes()).hexdigest())
+    return archive
+
+
+def test_pinned_import_preserves_existing_data(tmp_path, sample):
+    client = Editor()
+    out = tmp_path / "project.eprj3"
+    assert pager.import_pager(sample, out, tmp_path, client) == out
+    assert sorted(p.name for p in out.iterdir()) == ["Test.eprj3","test.esch2"]
+    assert not list(tmp_path.glob("margin-pager-*"))
+    with pytest.raises(ValueError, match="replace"):
+        pager.import_pager(sample, out, tmp_path, client)
+    assert (out/"test.esch2").read_text() == "drawing"
+    assert client.closed == ["test-session"]
+
+
+def test_import_exception_closes_session_and_recovers_temporary_space(tmp_path, sample):
+    client = Editor(fail=True)
+    out = tmp_path / "new.eprj3"
+    with pytest.raises(EdaError, match="no import"):
+        pager.import_pager(sample, out, tmp_path, client)
+    assert client.closed == ["test-session"]
+    assert not out.exists() and not list(tmp_path.glob("margin-pager-*"))
+
+
+def test_changed_zip_never_opens_editor(tmp_path, sample):
+    sample.write_bytes(sample.read_bytes()+b"change")
+    with pytest.raises(ValueError, match="SHA-256"):
+        pager.import_pager(sample, tmp_path/"other.eprj3", tmp_path, Editor())
+
+
+def test_selects_split_symbol_and_another_page():
+    index = {"pages":{"a":{},"b":{}}, "targets":{
+        "chip":{"units":[{"page":"a","unit":"power","ref":"U3","primitive":"x"},
+                         {"page":"b","unit":"clock","ref":"U3","primitive":"y"}]},
+        "cap":{"page":"b","ref":"C8","primitive":"z"}}}
+    assert bench.sample_targets(index) == [("U3","power"),("C8",None)]
+
+
+def test_published_board_benchmark_scopes_and_counts():
+    evidence = json.loads((ROOT/"docs/board-benchmark.json").read_text(encoding="utf-8"))
+    assert evidence["version"] == __version__
+    assert evidence["viewer_commit"] == bench.VIEWER_REVISION
+    assert evidence["pager_archive_sha256"] == pager.SHA256
+    assert Counter(r["case"] for r in evidence["cases"]) == Counter(bench.SAMPLES.keys())
+    counts = Counter()
+    for r in evidence["cases"]:
+        name = r["case"]
+        cfg = ROOT / "configs" / ("eda-pager.json" if name == "EDA-Pager" else "default.json")
+        assert hashlib.sha256(cfg.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == r["config_sha256"]
+        assert r["test_inputs_v"] == bench.SAMPLES[name][1]
+        assert r["targets"] == r["components"] and r["symbols"] >= r["targets"]
+        assert r["pages"] == r["previews"] and r["live_selections"] == 2
+        assert r["scan_seconds"] > 0 and r["median_recheck_seconds"] > 0
+        assert r["identical_rechecks"] == 3
+        for step in ("before","after"):
+            assert sum(r[step].values()) == r["checks"]
+            assert sum(r[step+"_reasons"].values()) == r[step]["unknown"]
+        assert r["before"]["unknown"]-r["after"]["unknown"] == r["resolved"]-r["new_unknown"]
+        assert r["after"]["violation"]-r["before"]["violation"] <= r["new_violations"]
+        for key in ("pages","components","symbols","checks","resolved"):
+            counts[key] += r[key]
+    assert counts == {"pages":71,"components":2225,"symbols":2296,"checks":3210,"resolved":99}

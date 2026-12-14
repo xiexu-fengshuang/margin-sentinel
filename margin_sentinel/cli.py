@@ -235,7 +235,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--eda-binary",
         help="editor CLI executable (default: $MARGIN_EDA_BINARY, else lceda-pro, else easyeda-pro)",
     )
-    scan.add_argument("--work-root", help="directory for temporary project copies")
+    scan.add_argument("--work-root", help="temporary copy root (or MARGIN_EDA_WORK_ROOT)")
     scan.add_argument("--keep-work", action="store_true", help="keep the temporary project copy and exports")
     scan.add_argument("--print-markdown", action="store_true", help="print the Markdown report to stdout")
     scan.add_argument(

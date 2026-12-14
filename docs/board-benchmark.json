@@ -1,0 +1,205 @@
+{
+  "version": "0.9.0",
+  "platform": "Windows",
+  "python": "3.12.10",
+  "started_utc": "2026-12-14T18:28:34+00:00",
+  "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
+  "cases": [
+    {
+      "case": "RA6E2",
+      "eda": "4.1.128.eafc08c8",
+      "components": 35,
+      "targets": 35,
+      "symbols": 38,
+      "pages": 1,
+      "previews": 1,
+      "split_components": 1,
+      "live_selections": 2,
+      "checks": 44,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 9,
+        "unknown": 35
+      },
+      "before_reasons": {
+        "current_stress_unavailable": 1,
+        "missing_voltage_rating": 11,
+        "overload_only": 8,
+        "rail_unmapped": 15
+      },
+      "after_reasons": {
+        "current_stress_unavailable": 1,
+        "missing_voltage_rating": 11,
+        "overload_only": 8,
+        "rail_unmapped": 13,
+        "zero_voltage_differential": 1
+      },
+      "test_inputs_v": {
+        "USB_VBUS": 5.0
+      },
+      "after": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 10,
+        "unknown": 34
+      },
+      "resolved": 1,
+      "new_unknown": 0,
+      "new_violations": 0,
+      "scan_seconds": 12.514,
+      "median_recheck_seconds": 0.013,
+      "identical_rechecks": 3,
+      "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
+    },
+    {
+      "case": "X86-PC",
+      "eda": "4.1.128.eafc08c8",
+      "components": 1066,
+      "targets": 1066,
+      "symbols": 1100,
+      "pages": 35,
+      "previews": 35,
+      "split_components": 4,
+      "live_selections": 2,
+      "checks": 1537,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 1537
+      },
+      "before_reasons": {
+        "current_stress_unavailable": 47,
+        "missing_power_rating": 2,
+        "missing_resistance": 14,
+        "missing_voltage_rating": 157,
+        "overload_only": 420,
+        "rail_unmapped": 852,
+        "zero_resistance": 45
+      },
+      "after_reasons": {
+        "current_stress_unavailable": 47,
+        "missing_power_rating": 2,
+        "missing_resistance": 14,
+        "missing_voltage_rating": 157,
+        "overload_only": 420,
+        "rail_unmapped": 805,
+        "zero_resistance": 45
+      },
+      "test_inputs_v": {
+        "+VCCCORE": 1.0
+      },
+      "after": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 47,
+        "unknown": 1490
+      },
+      "resolved": 47,
+      "new_unknown": 0,
+      "new_violations": 0,
+      "scan_seconds": 183.587,
+      "median_recheck_seconds": 0.538,
+      "identical_rechecks": 3,
+      "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
+    },
+    {
+      "case": "H610",
+      "eda": "4.1.128.eafc08c8",
+      "components": 1060,
+      "targets": 1060,
+      "symbols": 1094,
+      "pages": 34,
+      "previews": 34,
+      "split_components": 4,
+      "live_selections": 2,
+      "checks": 1534,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 1534
+      },
+      "before_reasons": {
+        "current_stress_unavailable": 47,
+        "missing_power_rating": 6,
+        "missing_voltage_rating": 174,
+        "overload_only": 396,
+        "rail_unmapped": 885,
+        "zero_resistance": 26
+      },
+      "after_reasons": {
+        "current_stress_unavailable": 47,
+        "missing_power_rating": 6,
+        "missing_voltage_rating": 174,
+        "overload_only": 396,
+        "rail_unmapped": 836,
+        "zero_resistance": 26
+      },
+      "test_inputs_v": {
+        "+VCCCORE": 1.0
+      },
+      "after": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 49,
+        "unknown": 1485
+      },
+      "resolved": 49,
+      "new_unknown": 0,
+      "new_violations": 0,
+      "scan_seconds": 141.288,
+      "median_recheck_seconds": 0.541,
+      "identical_rechecks": 3,
+      "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
+    },
+    {
+      "case": "EDA-Pager",
+      "eda": "4.1.128.eafc08c8",
+      "components": 64,
+      "targets": 64,
+      "symbols": 64,
+      "pages": 1,
+      "previews": 1,
+      "split_components": 0,
+      "live_selections": 2,
+      "checks": 95,
+      "before": {
+        "violation": 0,
+        "critical": 1,
+        "pass": 42,
+        "unknown": 52
+      },
+      "before_reasons": {
+        "current_stress_unavailable": 12,
+        "missing_voltage_rating": 13,
+        "multi_rail_understated": 1,
+        "zero_voltage_differential": 26
+      },
+      "after_reasons": {
+        "current_stress_unavailable": 12,
+        "missing_voltage_rating": 13,
+        "multi_rail_understated": 1,
+        "zero_voltage_differential": 24
+      },
+      "test_inputs_v": {
+        "+5V": 5.2
+      },
+      "after": {
+        "violation": 0,
+        "critical": 1,
+        "pass": 44,
+        "unknown": 50
+      },
+      "resolved": 2,
+      "new_unknown": 0,
+      "new_violations": 0,
+      "scan_seconds": 12.363,
+      "median_recheck_seconds": 0.026,
+      "identical_rechecks": 3,
+      "config_sha256": "d713e40bc3aa0073adc945333884e15c458ee7a65f1e2c59624399eac86e3eea"
+    }
+  ],
+  "pager_archive_sha256": "05aa4c54600f99ffe4b257c8b66545d6b06ec5393e3f8ae71b4f3f86101fb93e"
+}

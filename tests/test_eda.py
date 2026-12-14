@@ -119,3 +119,18 @@ def test_probe_closes_only_its_session_even_on_failure(monkeypatch):
             with pytest.raises(EdaError):
                 client.probe()
     assert closed == ["temporary"] * 3
+
+def test_work_root_environment_and_recursion_guard(tmp_path, monkeypatch):
+    import pytest
+    project = tmp_path / "A.eprj3"
+    project.mkdir()
+    work = tmp_path / "external"
+    monkeypatch.setenv("MARGIN_EDA_WORK_ROOT", str(work))
+    copy, _ = prepare_workdir(project, eda_user=None)
+    assert copy.parent.parent == work
+    explicit, _ = prepare_workdir(project, work_root=tmp_path/"custom", eda_user=None)
+    assert explicit.parent.parent == tmp_path / "custom"
+    for child in [project, project / "out"]:
+        with pytest.raises(ValueError, match="inside"):
+            prepare_workdir(project, child, eda_user=None)
+    assert not list(project.iterdir())

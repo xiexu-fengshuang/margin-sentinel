@@ -2,7 +2,7 @@
 
 本文件记录一次真实、可复现的公开工程审查。所有结论来自本机 `lceda-pro` 实际导出与本工具实际运行，没有编造下载、器件或手册数据。
 
-> 2026-12-14 复测更新。本文下方为历史运行记录。当前版本不使用电阻过载电压作为连续工作限值。5 个位置通过型号与阻值约束匹配了手册，详情见[电阻限值复核](WORKING_LIMITS.md)。
+> 2026-12-15 再次从校验过的原始附件导入，得到 1 项临界、42 项通过、52 项待确认。第 1 至 8 节保留历史运行口径，第 9 节以当前脚本为准。[四个公开工程的汇总](BOARD_BENCHMARK.md)含此次复验。当前版本不使用电阻过载电压作为连续工作限值。5 个位置通过型号与阻值约束匹配了手册，详情见[电阻限值复核](WORKING_LIMITS.md)。
 
 ## 1. 来源与许可
 
@@ -98,7 +98,7 @@ python3 -m margin_sentinel.cli scan \
   --work-root /home/user/margin-work \
   --llm host \
   --llm-responses docs/host-run/ip5306-responses.json \
-  --llm-requests-out docs/host-run/ip5306-requests.json \
+  --llm-requests-out demo/out/eda-pager/ip5306-requests.json \
   --redact
 ```
 
@@ -212,9 +212,19 @@ python3 scripts/diff_reports.py \
 | 部分公开工程可能要求登录 | 本工程匿名可下载，未遇到登录墙 | 未使用任何登录绕过；若后续工程需登录，记录卡点并换公开工程 |
 | 平台 `allow_reprint=false` | GPL 3.0 但平台不允许转载 | 不提交上游源文件，只提交报告与复现脚本 |
 | 自动网络名无法自动推断 | `$1Nx` 无电压语义 | 提供配置式/`--rail` 映射示例，未映射时明确列为待确认，不猜测 |
-| 只有 1 个真实工程 | 任务要求 1–2 个 | 先把 1 个工程做深（转换、别名、映射、host 手册全跑通）；第二个工程可在后续补充 |
+| 只有 1 个真实工程 | 任务要求 1–2 个 | 当时先验证转换、别名、映射、host 手册。当前另测了三个公开工程，见[多板复验](BOARD_BENCHMARK.md) |
 
 ## 9. 复现步骤
+
+Windows 可按[四个工程的复验步骤](BOARD_BENCHMARK.md#3如何复现)配置环境变量并保存第 1 节所列原始 ZIP。仅测试寻呼机时无需克隆 Viewer 工程。
+
+```powershell
+python scripts/benchmark_boards.py --case EDA-Pager --work-root "$env:MARGIN_EDA_WORK_ROOT" --pager-archive real-cases/downloads/eda-pager.zip --output demo/out/pager-benchmark.json
+```
+
+如需保留工程副本，运行 `python scripts/import_pager.py --work-root "$env:MARGIN_EDA_WORK_ROOT"`。默认输出为 `real-cases/eda-pager/EDA-Pager.eprj3`。指定新位置可加 `--output`，已有目录不会被覆盖。
+
+Linux 用户可直接运行以下脚本。请将 `MARGIN_EDA_WORK_ROOT` 指向客户端允许的工程根目录。
 
 ```bash
 git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
@@ -226,10 +236,10 @@ bash scripts/fetch_real_case.sh
 脚本执行：
 
 1. 匿名下载 18 MB 原始 zip 到 `real-cases/downloads/`（git 忽略）。
-2. 解压并定位 `.epro2`。
+2. 校验附件 SHA-256，只读出指定 `.epro2` 内容。已有本地工程时跳过下载和转换。
 3. 通过 `lceda-pro` 的 `importProjectByProjectFile` 转成离线 `.eprj3`。
 4. 复制到 `real-cases/eda-pager/EDA-Pager.eprj3`（git 忽略）。
-5. 用 `configs/eda-pager.json` 运行审查，输出到 `real-cases/eda-pager/reports/`。
+5. 用 `configs/eda-pager.json` 运行脱敏审查，输出到 `demo/out/eda-pager/`。
 
 宿主 LLM 复现：
 
@@ -237,17 +247,17 @@ bash scripts/fetch_real_case.sh
 python3 -m margin_sentinel.cli scan \
   --project real-cases/eda-pager/EDA-Pager.eprj3 \
   --config configs/eda-pager.json \
-  --out real-cases/eda-pager/reports \
+  --out demo/out/eda-pager \
   --report-name eda-pager-host \
   --llm host \
-  --llm-responses docs/host-run/ip5306-responses.json \
-  --llm-requests-out docs/host-run/ip5306-requests.json \
+  --llm-responses docs/host-run/ip5306-bound.json \
+  --llm-requests-out demo/out/eda-pager/ip5306-requests.json \
   --redact
 ```
 
 ## 10. 限制
 
-- 只审查了 1 个原理图页；多页工程需要确认所有页都能导出。
+- 本工程只有 1 个原理图页。多页导出见 [X86-PC 及 H610 的复验](BOARD_BENCHMARK.md)。
 - 规则只对电压、电阻功率、可推算电流做降额；电感/开关/连接器的电流需要人工提供工作电流。
 - `$1Nx` 和 `LET_ANT` 等网络的映射是人工按原理图给出的**上限假设**，不是 EDA 自动推导；映射错误会产生误报（本次 `SPK+` 已修正一次）。
 - 报告中的器件额定值优先来自库属性，其次 `part_ratings`、本地料号缓存；都没有时才由 host LLM 从提供的手册文本抽取。缓存值有抓取日期和来源，超过 `max_age_days` 会被跳过；本报告不使用任何未授权 API。

@@ -1,12 +1,22 @@
 // Only changes the supplied editor's view and selection. Never saves a document.
 const target = __CLI__.args;
+// Opening a large local copy may take tens of seconds after "open" succeeds.
+// Bound wall-clock time explicitly: waitForReady may also return immediately.
+const deadline = Date.now() + 90000;
 let project;
-for (let i = 0; i < 30; i++) {
-  if (await eda.dmt_Project.waitForReady()) project = await eda.dmt_Project.getCurrentProjectInfo();
-  if (project?.data?.some(b => b.schematic?.page?.length)) break;
+while (Date.now() < deadline) {
+  const budget = Math.max(1, Math.min(5000, deadline - Date.now()));
+  if (await eda.dmt_Project.waitForReady(undefined, budget)) {
+    const current = await eda.dmt_Project.getCurrentProjectInfo();
+    if (current?.name && current.name !== target.project) throw new Error("project mismatch; rescan");
+    if (current?.name && current.data?.some(b => b.schematic?.page?.length)) {
+      project = current;
+      break;
+    }
+  }
   await new Promise(done => setTimeout(done, 400));
 }
-if (!project || project.name !== target.project) throw new Error("project mismatch; rescan");
+if (!project) throw new Error("schematic project not ready after 90 s; wait for it to load and retry");
 const pages = project.data.filter(b => b.schematic?.uuid === target.sheet)
   .flatMap(b => b.schematic.page || []);
 if (!pages.some(p => p.uuid === target.page)) throw new Error("page mismatch; rescan");
