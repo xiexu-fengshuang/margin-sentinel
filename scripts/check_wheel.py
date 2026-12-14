@@ -1,0 +1,54 @@
+"""Install the local wheel offline and exercise the real CLI outside the source tree."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check(wheel: Path, work: Path) -> None:
+    site = work / "package"
+    subprocess.run([sys.executable, "-m", "pip", "--disable-pip-version-check", "install",
+                    "--no-index", "--no-deps", "--target", str(site), str(wheel)],
+                   check=True, cwd=work)
+    resources = site / "margin_sentinel" / "resources"
+    expected = {"configs/default.json", "fixtures/extractions/C14663.json",
+                "fixtures/datasheets/C14663.txt", "fixtures/datasheets/C181692.txt",
+                "fixtures/suggestions/power__R1.md"}
+    expected.update(f"data/part_ratings/C{n}.json" for n in (14663, 17414, 17606, 181692, 28319, 4328))
+    actual = {p.relative_to(resources).as_posix() for p in resources.rglob("*") if p.is_file()}
+    assert actual == expected, (expected - actual, actual - expected)
+    for filename in expected:
+        assert (resources / filename).read_bytes() == (ROOT / filename).read_bytes(), filename
+
+    # -I -S keeps editable installs, PYTHONPATH and the checkout out of imports.
+    def run(*args) -> dict:
+        code = ("import runpy,sys;sys.path.insert(0,sys.argv.pop(1));"
+                "runpy.run_module('margin_sentinel.cli',run_name='__main__')")
+        output = subprocess.check_output([sys.executable, "-I", "-S", "-c", code, str(site), *args], cwd=work)
+        result = json.loads(output)
+        assert result["ok"], result
+        return result
+
+    scan = ["scan", "--netlist", str(ROOT / "examples/study/bus.enet"), "--review"]
+    base = run(*scan, "--out", "baseline")
+    doc = json.loads(Path(base["study"]["json"]).read_text(encoding="utf-8"))
+    assert doc["config"]["rails"]["VIN_40V"] == 40
+    assert not any("not found" in w or "does not exist" in w for w in base["warnings"])
+    replay = run(*scan, "--config", str(ROOT / "examples/study/config.json"),
+                 "--llm", "host", "--llm-responses", str(ROOT / "docs/host-run/ip5306-responses.json"))
+    assert replay["llm"]["extractions"][0]["applied"] == ["voltage"]
+    reviewed = run("recheck", "--report", replay["study"]["html"], "--rail", "BUS=52",
+                   "--study", str(ROOT / "examples/study/plan.json"))
+    assert reviewed["summary"]["by_severity"]["violation"] == 2
+    assert reviewed["study"]["candidate"]["verdict"] == "pass"
+    print("OK: isolated wheel, default configuration, cache, host evidence, HTML and recheck")
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory(prefix="wheel-test-") as temp:
+        check(Path(sys.argv[1]).resolve(), Path(temp))

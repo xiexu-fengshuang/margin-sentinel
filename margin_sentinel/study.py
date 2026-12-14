@@ -11,6 +11,7 @@ from typing import Any
 from . import __version__
 from .config import _finite_number
 from .normalize import Component
+from .review import capture, digest, priorities
 from .rules import evaluate, summarize
 from .topology import apply_current_estimates
 
@@ -119,10 +120,12 @@ def run_study(plan: dict, components: dict[str, Component], cfg: dict) -> dict[s
     """Run before the baseline topology pass. No EDA or model calls here."""
     conditions = {BASE: {}, **plan["conditions"]}
     data = {
-        "schema_version": "1.0", "version": __version__, "plan": plan,
+        "schema_version": "1.1", "version": __version__, "plan": plan,
         "plan_sha256": hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest(),
         "original": _variant(components, cfg, conditions, {}),
     }
+    data["snapshot"] = capture(components, cfg)
+    data["priorities"] = priorities(components, cfg, data["original"]["runs"][0]["findings"])
     if "candidate" in plan:
         data["candidate"] = _variant(components, cfg, conditions, plan["candidate"])
     return data
@@ -131,13 +134,17 @@ def run_study(plan: dict, components: dict[str, Component], cfg: dict) -> dict[s
 def export_study(data: dict, report: dict, out: Path, name: str) -> dict:
     data.update(project=report["project"]["name"], config=report["config"],
                 warnings=report["warnings"], extractions=report["llm"]["extractions"])
+    data.pop("review_sha256", None)
+    data["review_sha256"] = digest(data)
     json_path = out / f"{name}.study.json"
     html_path = out / f"{name}.study.html"
     raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     template = Path(__file__).with_name("study.html").read_text(encoding="utf-8")
     html_path.write_text(template.replace("/*STUDY_DATA*/", raw.replace("<", r"\u003c")), encoding="utf-8")
     json_path.write_text(raw + "\n", encoding="utf-8")
-    extra = {}
+    extra = {"review_sha256": data["review_sha256"]}
+    if data.get("priorities"):
+        extra["unmapped"] = {"count": len(data["priorities"]), "top": data["priorities"][:5]}
     if "schematic" in data:
         index = data["schematic"]
         extra["schematic"] = {

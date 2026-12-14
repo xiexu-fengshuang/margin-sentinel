@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "margin-sentinel"
-version = "0.8.0"
+version = "0.9.0"
 description = "MarginSentinel: schematic electrical safety margin review agent for JLCEDA Pro .eprj3 projects"
 readme = "README.md"
 license = "MIT"
@@ -23,11 +23,33 @@ margin-sentinel = "margin_sentinel.cli:main"
 margin-sentinel-mcp = "margin_sentinel.mcp_server:main"
 
 [tool.setuptools]
-packages = ["margin_sentinel", "margin_sentinel.js"]
+# Publish only the curated defaults. Extra user datasheets and local caches
+# beside them must not leak into a wheel.
+include-package-data = false
+packages = [
+    "margin_sentinel", "margin_sentinel.js",
+    "margin_sentinel.resources.configs", "margin_sentinel.resources.data.part_ratings",
+    "margin_sentinel.resources.fixtures.datasheets", "margin_sentinel.resources.fixtures.extractions",
+    "margin_sentinel.resources.fixtures.suggestions",
+]
+
+[tool.setuptools.package-dir]
+"margin_sentinel.resources.configs" = "configs"
+"margin_sentinel.resources.data.part_ratings" = "data/part_ratings"
+"margin_sentinel.resources.fixtures.datasheets" = "fixtures/datasheets"
+"margin_sentinel.resources.fixtures.extractions" = "fixtures/extractions"
+"margin_sentinel.resources.fixtures.suggestions" = "fixtures/suggestions"
 
 [tool.setuptools.package-data]
 margin_sentinel = ["study.html"]
-"margin_sentinel.js" = ["*.js"]
+"margin_sentinel.js" = ["export.js", "locate.js"]
+"margin_sentinel.resources.configs" = ["default.json"]
+"margin_sentinel.resources.data.part_ratings" = [
+    "C14663.json", "C17414.json", "C17606.json", "C181692.json", "C28319.json", "C4328.json",
+]
+"margin_sentinel.resources.fixtures.datasheets" = ["C14663.txt", "C181692.txt"]
+"margin_sentinel.resources.fixtures.extractions" = ["C14663.json"]
+"margin_sentinel.resources.fixtures.suggestions" = ["power__R1.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

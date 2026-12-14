@@ -37,6 +37,22 @@ jobs:
           --llm host --llm-responses docs/host-run/ip5306-responses.json --out demo/out
       - name: Check the published example against the generated report
         run: python -c "from pathlib import Path; assert Path('demo/out/bus.study.html').read_text('utf-8') == Path('demo/bus.study.html').read_text('utf-8')"
+      - name: Reproduce voltage input and offline recheck reports
+        run: python scripts/reproduce_review.py
+      - uses: actions/setup-node@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        with:
+          node-version: 22
+      - name: Exercise the local report and its exported inputs
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          npm install --prefix demo/out/test-ui --ignore-scripts --no-audit --no-fund jsdom@26.1.0
+          NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_study_ui.cjs
+      - name: Test a wheel in isolation
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m pip wheel . --no-deps -w demo/out/dist
+          python scripts/check_wheel.py demo/out/dist/*.whl
       - name: MCP server end-to-end (offline netlist)
         # spawns the stdio server and runs initialize -> tools/list -> tools/call
         run: python demo/show_mcp.py

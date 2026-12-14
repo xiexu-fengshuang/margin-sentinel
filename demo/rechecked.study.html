@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>裕量哨兵 · 多工况复验</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142d3c;--muted:#526b79;--line:#d9e3e7;--accent:#006d65}
+body{margin:0;color:var(--ink);background:#f3f6f7;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header>div{width:min(1440px,94%);margin:auto}
+header{background:#102c3b;color:white}
+header>div,.row,nav,.logo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{height:64px}.logo{font-size:19px;letter-spacing:.05em;font-weight:700}
+header small{color:#aed1d6}small,footer,.sub{font-size:13px;color:var(--muted)}
+h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:-.03em}h2{font-size:17px}
+main>.row{margin:26px 0 20px}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #cddade;border-radius:7px;padding:7px 13px;cursor:pointer}input{cursor:text;width:155px}
+button:hover{border-color:#078479}button:focus-visible{outline:3px solid #178eaa}
+nav{border:1px solid var(--line);border-radius:10px;padding:4px;background:white;gap:3px}
+nav button{border:0;padding:8px 19px}nav [aria-pressed=true]{background:var(--ink);color:white;font-weight:bold}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.workspace{min-width:0}
+#units{max-width:100%;width:auto}#schematic{margin-top:18px}#schematic>.row{padding:14px 20px}
+.drawing{display:block;width:100%;height:clamp(205px,25vw,345px);background:#fffcf8;border-top:1px solid var(--line)}
+.drawing.wide{height:clamp(300px,50vw,70vh)}
+.pin{stroke:#12669b;fill:#0095ff;fill-opacity:.08;stroke-width:2;cursor:pointer}
+.pin.active{stroke:var(--fg);fill:var(--fg);stroke-width:3;cursor:default}
+.pin[role]:hover,.pin:focus{fill-opacity:.25;stroke-width:4}
+section,aside,.metrics{background:white;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.metrics{display:grid;grid-template-columns:2fr repeat(4,1fr);padding:20px 0;margin-bottom:20px;align-items:center}
+.metric{padding:0 24px;border-left:1px solid var(--line)}.metric:first-child{border:0}
+.metric strong{display:block;font-size:30px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--fg)}
+.metric:first-child strong{font-size:23px}
+section>.row,aside{padding:20px}.filters{display:flex;gap:8px}
+.scroll{overflow:auto;max-height:65vh}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;text-align:center}
+th,td{border-top:1px solid #e2e9ec;padding:8px 6px}
+th{font-weight:600;background:#f7fafb;position:sticky;top:0;z-index:1}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;padding-left:20px;background:white;z-index:1}
+th:first-child{background:#f7fafb;z-index:2}td:first-child b{margin-right:10px;display:inline-block;min-width:35px}
+td:first-child small,th small{display:block;font-weight:400}td:last-child,th:last-child{padding-right:16px}
+.violation,.fail{--fg:#b6263c;--bg:#ffebed}.critical,.warn{--fg:#92520c;--bg:#fff3d8}
+.pass{--fg:#006c5e;--bg:#e2f6f0}.unknown,.incomplete{--fg:#52647a;--bg:#edf1f7}
+.cell,.tag{background:var(--bg);color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.cell{width:100%;min-width:100px;display:flex;gap:7px;justify-content:space-between;align-items:center;padding:10px;border:2px solid transparent}
+.cell span{font-size:12px;font-weight:400}.cell:hover,.cell[aria-pressed=true]{border-color:var(--fg)}
+.tag{padding:3px 8px;border-radius:4px;font-size:13px}
+.foot{padding:14px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+aside{border-top:4px solid var(--accent);overflow-wrap:anywhere}
+aside h2{margin:13px 0 3px;font-size:21px}aside p{margin-top:5px}
+aside .ratio{font:bold 34px/1.4 Consolas,monospace;color:var(--fg);margin:10px 0}
+aside h3{font-size:13px;color:var(--muted);margin-top:16px}
+.box{background:#f2f7f7;margin-top:16px;border-radius:8px;padding:13px}
+.box h3{margin:0;color:var(--accent)}
+details{margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}
+footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;color:#90500a}
+[hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
+.railbox,.delta{padding:15px 20px;margin:0 0 16px}
+.railbox>summary{font-size:16px;cursor:pointer}.railbox>summary::marker{color:var(--accent)}
+.railbox p{margin:6px 0}.railbox .row{padding:0;gap:8px}
+.railbox .netrow{display:grid;grid-template-columns:minmax(120px,2fr) minmax(145px,1fr) minmax(100px,1fr) 125px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.netrow>input{width:100%;font-variant-numeric:tabular-nums}
+.netrow>b{font:600 14px/1.5 Consolas,monospace;overflow-wrap:anywhere}.netrow button,.delta button{padding:4px 9px;font-size:13px}
+.railbox #apply{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:12px 0 3px}
+#exportRails{background:#006d65;border-color:transparent;color:white;flex-shrink:0}
+#exportRails:disabled{background:#e2e9ec;color:#566876;cursor:default}
+.railbox details{margin:6px 0}.railbox code,.delta code{overflow-wrap:anywhere}
+.railbox #railStatus{color:var(--accent)}.railbox #railStatus[role=alert]{color:#b6263c}
+.delta{border-left:4px solid var(--accent);overflow-wrap:anywhere}
+.delta>div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.delta>div+div{margin-top:7px}
+.delta b{margin-right:6px}.delta small{margin-left:auto}
+@media(max-width:660px){.railbox .netrow{grid-template-columns:1fr 1fr;gap:4px}[hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
+.railbox,.delta{padding:12px}.railbox #apply{flex-wrap:wrap}.delta small{margin-left:0}}
+@media(min-width:1021px){
+  .mapped>.row{margin:16px 0 14px}.mapped .metrics{padding:12px 0;margin-bottom:14px}
+  .mapped section>.row,.mapped #schematic>.row{padding:10px 18px}
+  .mapped td,.mapped th{padding-top:4px;padding-bottom:4px}
+  .mapped .foot{padding:8px 18px}.mapped .scroll{max-height:46vh}
+  .mapped aside{position:sticky;top:12px}.mapped #schematic{margin-top:14px}
+  .mapped .drawing:not(.wide){height:clamp(220px,28vh,320px)}
+}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}.metric{padding:0 12px}}
+@media(max-width:660px){header small{display:none}.metrics{grid-template-columns:repeat(4,1fr);gap:12px 0}.metric:first-child{grid-column:1/-1}.metric strong{font-size:23px}.metric{padding:0 8px}h1{font-size:22px}.logo{font-size:16px}nav{width:100%}nav button{flex:1;padding:7px}.filters{width:100%}input,select{width:50%}td:first-child{white-space:normal;min-width:95px;padding-left:10px}}
+@media print{body{background:white}nav,.filters{display:none}.grid{display:block}.scroll{overflow:visible;max-height:none}aside{margin-top:18px}tr{break-inside:avoid}.cell{min-width:0;padding:4px}}
+</style>
+</head>
+<body>
+<header><div><div class="logo"><svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true"><path d="M1 17h8l5-13 7 22 5-14 3 5h6" stroke="#5ee2c4" fill="none" stroke-width="3" stroke-linejoin="round"/></svg>裕量哨兵 <small>MARGIN SENTINEL</small></div><small id="ver"></small></div></header>
+<main>
+<div class="row"><div><h1>多工况裕量复验</h1><div id="meta" class="sub"></div></div><nav aria-label="选择方案" id="variants"></nav></div>
+<div id="metrics" class="metrics" aria-live="polite"></div>
+<div id="notice"></div>
+<section class="delta" id="delta" hidden></section>
+<section class="railbox" id="railbox" hidden></section>
+<div class="grid">
+<div class="workspace">
+<section>
+<div class="row"><h2>工况矩阵</h2><div class="filters"><input id="query" placeholder="搜索位号或型号" aria-label="搜索位号或型号"><select id="filter" aria-label="按风险筛选"><option value="">全部检查项</option><option value="violation">有违规</option><option value="critical">有临界</option><option value="unknown">有待确认</option><option value="pass">全部通过</option></select></div></div>
+<div class="scroll"><table id="matrix"></table></div>
+<div class="foot">百分比为应力占限值的比例，越低余量越大。点击单元格查看依据与复验对比。统计按检查项取最严重等级，待确认另计。</div>
+</section>
+<section id="schematic" hidden></section>
+</div>
+<aside id="evidence" aria-live="polite"></aside>
+</div>
+<footer id="notes"></footer>
+</main>
+<script id="payload" type="application/json">{"schema_version":"1.1","version":"0.9.0","plan":{"conditions":{}},"plan_sha256":"a868cf5c4d6f330a3616fed4860e85b021e8e159e66321cfdac9be247ac490b2","original":{"summary":{"total":9,"by_severity":{"violation":2,"critical":1,"pass":6,"unknown":0},"by_rule":{"power":{"violation":1,"critical":0,"pass":1,"unknown":0},"voltage":{"violation":1,"critical":1,"pass":4,"unknown":0},"current":{"violation":0,"critical":0,"pass":1,"unknown":0}},"verdict":"fail","unresolved_checks":0},"envelope":[{"id":"power:bleed","rule":"power","rule_label":"功率裕量","designator":"R1","part":"","value":"10kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"额定功率","measured":"270 mW","measured_source":"P = U²/R = 52 V² / 10000 Ω","limit":"250 mW","limit_source":"property Power(Watts)=250mW","limit_class":"absolute","ratio":1.0816,"ratio_text":"108.2%","severity":"violation","severity_label":"违规","basis":"估算功耗 270 mW / 额定 250 mW = 108.2%，阈值 80%","unknown_reason":null,"unknown_reason_label":null,"inputs":{"voltage_v":52.0,"resistance_ohm":10000.0,"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"达到违规阈值，建议选择额定功率严格大于 0.338 W 的器件，或降低应力并复验。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"voltage:filter","rule":"voltage","rule_label":"耐压裕量","designator":"C1","part":"","value":"100nF","footprint":"","supplier_part":"","kind":"capacitor","parameter":"最大额定电压","measured":"52 V","measured_source":"GND=0 mV, BUS=52 V","limit":"50 V","limit_source":"property Voltage Rating=50V","limit_class":"absolute","ratio":1.04,"ratio_text":"104.0%","severity":"violation","severity_label":"违规","basis":"施加电压 52 V / 额定 50 V = 104.0%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"达到违规阈值，建议选择耐压严格大于 65 V 的器件，或降低应力并复验。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"voltage:diode","rule":"voltage","rule_label":"耐压裕量","designator":"D1","part":"","value":"TEST-60","footprint":"","supplier_part":"","kind":"diode","parameter":"最大额定电压","measured":"52 V","measured_source":"GND=0 mV, BUS=52 V","limit":"60 V","limit_source":"property Reverse Voltage=60V","limit_class":"absolute","ratio":0.8667,"ratio_text":"86.7%","severity":"critical","severity_label":"临界","basis":"施加电压 52 V / 额定 60 V = 86.7%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"达到临界阈值，建议选择耐压严格大于 65 V 的器件，或降低应力并复验。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"voltage:input","rule":"voltage","rule_label":"耐压裕量","designator":"U1","part":"IP5306","value":"IP5306","footprint":"","supplier_part":"C181692","kind":"ic","parameter":"最大额定电压","measured":"4.7 V","measured_source":"GND=0 mV, AUX=4.7 V","limit":"6 V","limit_source":"llm extraction","limit_class":"absolute","ratio":0.7833,"ratio_text":"78.3%","severity":"pass","severity_label":"通过","basis":"施加电压 4.7 V / 额定 6 V = 78.3%，阈值 80%；应力模式 to_ground","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"AUX":4.7},"rail_sources":{"GND":"ground alias","AUX":"config rails"},"stress_mode":"to_ground","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"voltage:bleed","rule":"voltage","rule_label":"耐压裕量","designator":"R1","part":"","value":"10kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"最大额定电压","measured":"52 V","measured_source":"GND=0 mV, BUS=52 V","limit":"100 V","limit_source":"property Voltage Rating=100V","limit_class":"absolute","ratio":0.52,"ratio_text":"52.0%","severity":"pass","severity_label":"通过","basis":"施加电压 52 V / 额定 100 V = 52.0%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"voltage:logic","rule":"voltage","rule_label":"耐压裕量","designator":"C2","part":"","value":"1μF","footprint":"","supplier_part":"","kind":"capacitor","parameter":"最大额定电压","measured":"5 V","measured_source":"GND=0 mV, VLOGIC=5 V","limit":"10 V","limit_source":"property Voltage Rating=10V","limit_class":"absolute","ratio":0.5,"ratio_text":"50.0%","severity":"pass","severity_label":"通过","basis":"施加电压 5 V / 额定 10 V = 50.0%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"current:load","rule":"current","rule_label":"电流裕量","designator":"R2","part":"","value":"1kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"额定电流","measured":"5 mA（估算）","measured_source":"拓扑估算 topology:divider（estimated）：R2 两端 GND=0 mV、VLOGIC=5 V，I = |V1 − V2| / R = 5 V / 1000 Ω = 5 mA","limit":"10 mA","limit_source":"property Current Rating=10mA","limit_class":"absolute","ratio":0.5,"ratio_text":"50.0%","severity":"pass","severity_label":"通过","basis":"估算电流 5 mA / 额定 10 mA = 50.0%，阈值 80%；来源 topology:divider","unknown_reason":null,"unknown_reason_label":null,"inputs":{"voltage_v":5.0,"resistance_ohm":1000.0,"current_estimate_a":0.005,"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1,"current_estimate_source":"topology:divider","estimated":true,"assumptions":["仅按 R2 两端已知网络电压计算该电阻自身电流，不推断分压中点负载电流","假设两端都是硬源。若其中一端由有源器件（GPIO、驱动器输出、被拉低的信号网）驱动，实际电流取决于该器件状态，可能明显高于此估算值；上拉、下拉电阻属于这一类，请按最坏情况（另一端被拉到相反电位）复核","网络电压来自配置映射或网络名推断，是声明值而非实测值","未考虑电阻容差、温度及并联支路，估算值需人工复核"],"topology":{"topology":"divider","nets":["GND","VLOGIC"],"voltages_v":[0.0,5.0],"voltage_sources":["ground alias","config rails"],"resistance_ohm":1000.0}},"estimated":true,"assumptions":["仅按 R2 两端已知网络电压计算该电阻自身电流，不推断分压中点负载电流","假设两端都是硬源。若其中一端由有源器件（GPIO、驱动器输出、被拉低的信号网）驱动，实际电流取决于该器件状态，可能明显高于此估算值；上拉、下拉电阻属于这一类，请按最坏情况（另一端被拉到相反电位）复核","网络电压来自配置映射或网络名推断，是声明值而非实测值","未考虑电阻容差、温度及并联支路，估算值需人工复核"],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"power:load","rule":"power","rule_label":"功率裕量","designator":"R2","part":"","value":"1kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"额定功率","measured":"25 mW","measured_source":"P = U²/R = 5 V² / 1000 Ω","limit":"100 mW","limit_source":"property Power(Watts)=100mW","limit_class":"absolute","ratio":0.25,"ratio_text":"25.0%","severity":"pass","severity_label":"通过","basis":"估算功耗 25 mW / 额定 100 mW = 25.0%，阈值 80%","unknown_reason":null,"unknown_reason_label":null,"inputs":{"voltage_v":5.0,"resistance_ohm":1000.0,"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]},{"id":"voltage:load","rule":"voltage","rule_label":"耐压裕量","designator":"R2","part":"","value":"1kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"最大额定电压","measured":"5 V","measured_source":"GND=0 mV, VLOGIC=5 V","limit":"75 V","limit_source":"property Voltage Rating=75V","limit_class":"absolute","ratio":0.0667,"ratio_text":"6.7%","severity":"pass","severity_label":"通过","basis":"施加电压 5 V / 额定 75 V = 6.7%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template","condition":"基准","unknown_in":[]}],"runs":[{"name":"基准","summary":{"total":9,"by_severity":{"violation":2,"critical":1,"pass":6,"unknown":0},"by_rule":{"voltage":{"violation":1,"critical":1,"pass":4,"unknown":0},"power":{"violation":1,"critical":0,"pass":1,"unknown":0},"current":{"violation":0,"critical":0,"pass":1,"unknown":0}},"verdict":"fail"},"findings":[{"id":"voltage:filter","rule":"voltage","rule_label":"耐压裕量","designator":"C1","part":"","value":"100nF","footprint":"","supplier_part":"","kind":"capacitor","parameter":"最大额定电压","measured":"52 V","measured_source":"GND=0 mV, BUS=52 V","limit":"50 V","limit_source":"property Voltage Rating=50V","limit_class":"absolute","ratio":1.04,"ratio_text":"104.0%","severity":"violation","severity_label":"违规","basis":"施加电压 52 V / 额定 50 V = 104.0%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"达到违规阈值，建议选择耐压严格大于 65 V 的器件，或降低应力并复验。","suggestion_source":"rule-template"},{"id":"power:bleed","rule":"power","rule_label":"功率裕量","designator":"R1","part":"","value":"10kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"额定功率","measured":"270 mW","measured_source":"P = U²/R = 52 V² / 10000 Ω","limit":"250 mW","limit_source":"property Power(Watts)=250mW","limit_class":"absolute","ratio":1.0816,"ratio_text":"108.2%","severity":"violation","severity_label":"违规","basis":"估算功耗 270 mW / 额定 250 mW = 108.2%，阈值 80%","unknown_reason":null,"unknown_reason_label":null,"inputs":{"voltage_v":52.0,"resistance_ohm":10000.0,"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"达到违规阈值，建议选择额定功率严格大于 0.338 W 的器件，或降低应力并复验。","suggestion_source":"rule-template"},{"id":"voltage:diode","rule":"voltage","rule_label":"耐压裕量","designator":"D1","part":"","value":"TEST-60","footprint":"","supplier_part":"","kind":"diode","parameter":"最大额定电压","measured":"52 V","measured_source":"GND=0 mV, BUS=52 V","limit":"60 V","limit_source":"property Reverse Voltage=60V","limit_class":"absolute","ratio":0.8667,"ratio_text":"86.7%","severity":"critical","severity_label":"临界","basis":"施加电压 52 V / 额定 60 V = 86.7%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"达到临界阈值，建议选择耐压严格大于 65 V 的器件，或降低应力并复验。","suggestion_source":"rule-template"},{"id":"voltage:logic","rule":"voltage","rule_label":"耐压裕量","designator":"C2","part":"","value":"1μF","footprint":"","supplier_part":"","kind":"capacitor","parameter":"最大额定电压","measured":"5 V","measured_source":"GND=0 mV, VLOGIC=5 V","limit":"10 V","limit_source":"property Voltage Rating=10V","limit_class":"absolute","ratio":0.5,"ratio_text":"50.0%","severity":"pass","severity_label":"通过","basis":"施加电压 5 V / 额定 10 V = 50.0%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template"},{"id":"voltage:bleed","rule":"voltage","rule_label":"耐压裕量","designator":"R1","part":"","value":"10kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"最大额定电压","measured":"52 V","measured_source":"GND=0 mV, BUS=52 V","limit":"100 V","limit_source":"property Voltage Rating=100V","limit_class":"absolute","ratio":0.52,"ratio_text":"52.0%","severity":"pass","severity_label":"通过","basis":"施加电压 52 V / 额定 100 V = 52.0%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"BUS":52.0},"rail_sources":{"GND":"ground alias","BUS":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template"},{"id":"current:load","rule":"current","rule_label":"电流裕量","designator":"R2","part":"","value":"1kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"额定电流","measured":"5 mA（估算）","measured_source":"拓扑估算 topology:divider（estimated）：R2 两端 GND=0 mV、VLOGIC=5 V，I = |V1 − V2| / R = 5 V / 1000 Ω = 5 mA","limit":"10 mA","limit_source":"property Current Rating=10mA","limit_class":"absolute","ratio":0.5,"ratio_text":"50.0%","severity":"pass","severity_label":"通过","basis":"估算电流 5 mA / 额定 10 mA = 50.0%，阈值 80%；来源 topology:divider","unknown_reason":null,"unknown_reason_label":null,"inputs":{"voltage_v":5.0,"resistance_ohm":1000.0,"current_estimate_a":0.005,"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1,"current_estimate_source":"topology:divider","estimated":true,"assumptions":["仅按 R2 两端已知网络电压计算该电阻自身电流，不推断分压中点负载电流","假设两端都是硬源。若其中一端由有源器件（GPIO、驱动器输出、被拉低的信号网）驱动，实际电流取决于该器件状态，可能明显高于此估算值；上拉、下拉电阻属于这一类，请按最坏情况（另一端被拉到相反电位）复核","网络电压来自配置映射或网络名推断，是声明值而非实测值","未考虑电阻容差、温度及并联支路，估算值需人工复核"],"topology":{"topology":"divider","nets":["GND","VLOGIC"],"voltages_v":[0.0,5.0],"voltage_sources":["ground alias","config rails"],"resistance_ohm":1000.0}},"estimated":true,"assumptions":["仅按 R2 两端已知网络电压计算该电阻自身电流，不推断分压中点负载电流","假设两端都是硬源。若其中一端由有源器件（GPIO、驱动器输出、被拉低的信号网）驱动，实际电流取决于该器件状态，可能明显高于此估算值；上拉、下拉电阻属于这一类，请按最坏情况（另一端被拉到相反电位）复核","网络电压来自配置映射或网络名推断，是声明值而非实测值","未考虑电阻容差、温度及并联支路，估算值需人工复核"],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template"},{"id":"power:load","rule":"power","rule_label":"功率裕量","designator":"R2","part":"","value":"1kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"额定功率","measured":"25 mW","measured_source":"P = U²/R = 5 V² / 1000 Ω","limit":"100 mW","limit_source":"property Power(Watts)=100mW","limit_class":"absolute","ratio":0.25,"ratio_text":"25.0%","severity":"pass","severity_label":"通过","basis":"估算功耗 25 mW / 额定 100 mW = 25.0%，阈值 80%","unknown_reason":null,"unknown_reason_label":null,"inputs":{"voltage_v":5.0,"resistance_ohm":1000.0,"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template"},{"id":"voltage:load","rule":"voltage","rule_label":"耐压裕量","designator":"R2","part":"","value":"1kΩ","footprint":"","supplier_part":"","kind":"resistor","parameter":"最大额定电压","measured":"5 V","measured_source":"GND=0 mV, VLOGIC=5 V","limit":"75 V","limit_source":"property Voltage Rating=75V","limit_class":"absolute","ratio":0.0667,"ratio_text":"6.7%","severity":"pass","severity_label":"通过","basis":"施加电压 5 V / 额定 75 V = 6.7%，阈值 80%；应力模式 differential","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"VLOGIC":5.0},"rail_sources":{"GND":"ground alias","VLOGIC":"config rails"},"stress_mode":"differential","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template"},{"id":"voltage:input","rule":"voltage","rule_label":"耐压裕量","designator":"U1","part":"IP5306","value":"IP5306","footprint":"","supplier_part":"C181692","kind":"ic","parameter":"最大额定电压","measured":"4.7 V","measured_source":"GND=0 mV, AUX=4.7 V","limit":"6 V","limit_source":"llm extraction","limit_class":"absolute","ratio":0.7833,"ratio_text":"78.3%","severity":"pass","severity_label":"通过","basis":"施加电压 4.7 V / 额定 6 V = 78.3%，阈值 80%；应力模式 to_ground","unknown_reason":null,"unknown_reason_label":null,"inputs":{"pins":{"GND":0.0,"AUX":4.7},"rail_sources":{"GND":"ground alias","AUX":"config rails"},"stress_mode":"to_ground","distinct_potentials":1},"estimated":false,"assumptions":[],"suggestion":"无需整改；建议在高温或批次波动场景下复核降额。","suggestion_source":"rule-template"}]}]},"snapshot":{"components":[{"component_id":"filter","designator":"C1","part":"","value":"100nF","footprint":"","manufacturer":"","supplier_part":"","tolerance_pct":null,"tolerance_source":"","kind":"capacitor","capacitor_profile":"","voltage_limit_v":50.0,"voltage_limit_source":"property Voltage Rating=50V","voltage_limit_class":"absolute","power_limit_w":null,"power_limit_source":"","current_limit_a":null,"current_limit_source":"","current_estimate_a":null,"current_estimate_source":"","current_estimate_estimated":false,"current_estimate_assumptions":[],"current_estimate_detail":"","current_estimate_evidence":{},"resistance_ohm":null,"capacitance_f":1.0000000000000001e-07,"inductance_h":null,"pins":{"1":"GND","2":"BUS"},"pin_names":{"1":"1","2":"2"}},{"component_id":"bleed","designator":"R1","part":"","value":"10kΩ","footprint":"","manufacturer":"","supplier_part":"","tolerance_pct":null,"tolerance_source":"","kind":"resistor","capacitor_profile":"","voltage_limit_v":100.0,"voltage_limit_source":"property Voltage Rating=100V","voltage_limit_class":"absolute","power_limit_w":0.25,"power_limit_source":"property Power(Watts)=250mW","current_limit_a":null,"current_limit_source":"","current_estimate_a":null,"current_estimate_source":"","current_estimate_estimated":false,"current_estimate_assumptions":[],"current_estimate_detail":"","current_estimate_evidence":{},"resistance_ohm":10000.0,"capacitance_f":null,"inductance_h":null,"pins":{"1":"GND","2":"BUS"},"pin_names":{"1":"1","2":"2"}},{"component_id":"diode","designator":"D1","part":"","value":"TEST-60","footprint":"","manufacturer":"","supplier_part":"","tolerance_pct":null,"tolerance_source":"","kind":"diode","capacitor_profile":"","voltage_limit_v":60.0,"voltage_limit_source":"property Reverse Voltage=60V","voltage_limit_class":"absolute","power_limit_w":null,"power_limit_source":"","current_limit_a":null,"current_limit_source":"","current_estimate_a":null,"current_estimate_source":"","current_estimate_estimated":false,"current_estimate_assumptions":[],"current_estimate_detail":"","current_estimate_evidence":{},"resistance_ohm":null,"capacitance_f":null,"inductance_h":null,"pins":{"1":"GND","2":"BUS"},"pin_names":{"1":"1","2":"2"}},{"component_id":"logic","designator":"C2","part":"","value":"1μF","footprint":"","manufacturer":"","supplier_part":"","tolerance_pct":null,"tolerance_source":"","kind":"capacitor","capacitor_profile":"","voltage_limit_v":10.0,"voltage_limit_source":"property Voltage Rating=10V","voltage_limit_class":"absolute","power_limit_w":null,"power_limit_source":"","current_limit_a":null,"current_limit_source":"","current_estimate_a":null,"current_estimate_source":"","current_estimate_estimated":false,"current_estimate_assumptions":[],"current_estimate_detail":"","current_estimate_evidence":{},"resistance_ohm":null,"capacitance_f":null,"inductance_h":null,"pins":{"1":"GND","2":"VLOGIC"},"pin_names":{"1":"1","2":"2"}},{"component_id":"load","designator":"R2","part":"","value":"1kΩ","footprint":"","manufacturer":"","supplier_part":"","tolerance_pct":null,"tolerance_source":"","kind":"resistor","capacitor_profile":"","voltage_limit_v":75.0,"voltage_limit_source":"property Voltage Rating=75V","voltage_limit_class":"absolute","power_limit_w":0.1,"power_limit_source":"property Power(Watts)=100mW","current_limit_a":0.01,"current_limit_source":"property Current Rating=10mA","current_estimate_a":null,"current_estimate_source":"","current_estimate_estimated":false,"current_estimate_assumptions":[],"current_estimate_detail":"","current_estimate_evidence":{},"resistance_ohm":1000.0,"capacitance_f":null,"inductance_h":null,"pins":{"1":"GND","2":"VLOGIC"},"pin_names":{"1":"1","2":"2"}},{"component_id":"input","designator":"U1","part":"IP5306","value":"IP5306","footprint":"","manufacturer":"","supplier_part":"C181692","tolerance_pct":null,"tolerance_source":"","kind":"ic","capacitor_profile":"","voltage_limit_v":6.0,"voltage_limit_source":"llm extraction","voltage_limit_class":"absolute","power_limit_w":null,"power_limit_source":"","current_limit_a":null,"current_limit_source":"","current_estimate_a":null,"current_estimate_source":"","current_estimate_estimated":false,"current_estimate_assumptions":[],"current_estimate_detail":"","current_estimate_evidence":{},"resistance_ohm":null,"capacitance_f":null,"inductance_h":null,"pins":{"1":"GND","2":"AUX"},"pin_names":{"1":"1","2":"2"}}],"defaults":{"GND":[0.0,"ground alias"]}},"priorities":[],"recheck":{"resolved":9,"new_unknown":0,"new_violations":2,"changes":[{"id":"power:bleed","before":"unknown","after":"violation","was_unresolved":true,"is_unresolved":false},{"id":"voltage:filter","before":"unknown","after":"violation","was_unresolved":true,"is_unresolved":false},{"id":"voltage:diode","before":"unknown","after":"critical","was_unresolved":true,"is_unresolved":false},{"id":"voltage:input","before":"unknown","after":"pass","was_unresolved":true,"is_unresolved":false},{"id":"voltage:bleed","before":"unknown","after":"pass","was_unresolved":true,"is_unresolved":false},{"id":"voltage:logic","before":"unknown","after":"pass","was_unresolved":true,"is_unresolved":false},{"id":"current:load","before":"unknown","after":"pass","was_unresolved":true,"is_unresolved":false},{"id":"power:load","before":"unknown","after":"pass","was_unresolved":true,"is_unresolved":false},{"id":"voltage:load","before":"unknown","after":"pass","was_unresolved":true,"is_unresolved":false}],"parent_sha256":"5c5f7f8ec493bfaca4b1811207be93be7f3430f3f8392691d8761b888f0a837f","rails":{"BUS":52,"VLOGIC":5,"AUX":4.7},"plan_changed":false,"previous":{"total":9,"by_severity":{"violation":0,"critical":0,"pass":0,"unknown":9},"by_rule":{"voltage":{"violation":0,"critical":0,"pass":0,"unknown":6},"power":{"violation":0,"critical":0,"pass":0,"unknown":2},"current":{"violation":0,"critical":0,"pass":0,"unknown":1}},"verdict":"incomplete","unresolved_checks":9}},"project":"bus","config":{"name":"synthetic-dc-study","severity":{"violation_at":1.0,"critical_at":0.8},"checks":{"voltage":true,"power":true,"current":true},"rails":{"BUS":52,"VLOGIC":5,"AUX":4.7},"rail_name_patterns":["^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+)V(\\d+)$","^(?:VCC|VDD|VIN|VBUS|VSYS|VOUT|VREF|\\+)?[_-]?(\\d+(?:\\.\\d+)?)V$"],"part_ratings":{},"current_estimates":{},"capacitor_derating":{},"topology":{"enabled":true,"led_series":true,"divider":true},"part_ratings_cache":null},"warnings":[],"extractions":[{"part":"C181692","datasheet":"C181692.txt","source":"llm-host","values":{"voltage_max_v":6.0,"power_w":null,"current_rating_a":null},"source_lines":{"voltage_max_v":10},"text_sha256":"ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10","source_section":{},"limit_class":{},"evidence":"第6节 极限参数：端口输入电压范围 VIN = -0.3 ~ 6 V；第7节 推荐工作条件：输入电压最大 5.5 V。取绝对最大值 6 V 作为耐压上限。","confidence":0.95,"applied":["voltage"],"rejected":{}}],"review_sha256":"06e2cc7a99d0ddce1f032992ebf62942d10226a803e60e1531d0987354bac5ed"}</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('payload').textContent);
+if(data.schematic)document.querySelector('main').classList.add('mapped');
+if(!data.candidate)document.getElementById('variants').hidden=true;
+if(data.original.runs.length===1)document.querySelector('h1').textContent='器件裕量审查';
+const $=id=>document.getElementById(id);
+function el(tag, parent, text, cls){
+  const n=document.createElement(tag);
+  if(text!=null)n.textContent=text;
+  if(cls)n.className=cls;
+  parent.append(n);
+  return n;
+}
+const labels={fail:'发现违规',warn:'需要复核',pass:'通过',incomplete:'数据不全'};
+const modes={original:'原方案',candidate:'候选复验'};
+let mode='original', selected=null, column=0;
+const maps={};
+for(const k of Object.keys(modes)){
+  if(!data[k])continue;
+  maps[k]=data[k].runs.map(run=>new Map(run.findings.map(f=>[f.id,f])));
+  const b=el('button',$('variants'),modes[k]);
+  b.onclick=()=>{mode=k;$('filter').value='';render()};
+  b.dataset.mode=k;
+}
+$('ver').textContent='离线审查   /   v'+data.version;
+$('meta').textContent=(data.config.name==='synthetic-dc-study'?'合成示例 / ':'')+data.project+'　·　'+data.original.runs.length+' 个工况　·　'+data.original.summary.total+' 项检查';
+$('notice').textContent=data.warnings.join(' · ');
+function focusCheck(id,baseline){
+  mode='original';selected=id;
+  const item=data.original.envelope.find(f=>f.id===id);
+  column=baseline?0:data.original.runs.findIndex(r=>r.name===item.condition);
+  $('query').value='';$('filter').value='';render();
+  const cell=$('matrix').querySelector('[aria-pressed=true]');
+  if(cell){cell.scrollIntoView({block:'center',inline:'nearest'});cell.focus({preventScroll:true})}
+}
+function showChanges(){
+  const diff=data.recheck;
+  if(!diff)return;
+  const panel=$('delta');panel.hidden=false;
+  const head=el('div',panel);
+  el('b',head,'离线复算 · 原方案对比');
+  el('span',head,'待确认 '+diff.previous.unresolved_checks+' → '+data.original.summary.unresolved_checks+' 项');
+  el('span',head,'新发现 '+diff.new_violations+' 项违规','tag '+(diff.new_violations?'fail':'unknown'));
+  el('small',head,'来源快照 '+diff.parent_sha256.slice(0,12));
+  const info=el('div',panel,null,'sub');
+  for(const [net,value] of Object.entries(diff.rails))el('code',info,net+' = '+value+' V');
+  if(diff.plan_changed)el('span',info,'工况计划已替换，变化可能来自条件差异。');
+  const row=el('div',panel),words={pass:'通过',critical:'临界',unknown:'待确认',violation:'违规'};
+  const index=new Map(data.original.envelope.map(f=>[f.id,f]));
+  let offset=0;
+  function more(){
+    for(const change of diff.changes.slice(offset,offset+8)){
+      const f=index.get(change.id);
+      const grade=change.before!==change.after?words[change.before]+' → '+words[change.after]:
+        (change.is_unresolved?'新增待确认':'待确认已消除');
+      const b=el('button',row,f.designator+' '+f.rule_label+' · '+grade);
+      b.onclick=()=>focusCheck(f.id,false);
+    }
+    offset+=8;
+    if(offset<diff.changes.length){
+      const b=el('button',row,'更多变化（'+(diff.changes.length-offset)+'）');
+      b.onclick=()=>{b.remove();more()};
+    }
+  }
+  if(diff.changes.length)more();
+  else el('span',row,'检查等级与待确认状态未变。请在矩阵中核对占用比例。','sub');
+}
+function voltageEditor(){
+  const items=data.priorities;
+  if(!items?.length)return;
+  const panel=$('railbox');panel.hidden=false;
+  const content=el('details',panel);content.open=items.length<=5;
+  el('summary',content,'补录基准电压 · '+items.length+' 个相关网络');
+  el('p',content,'按只缺这一条网络电压的检查数排序。同一项可关联多个网络，补齐后仍可能需要人工确认。仅填写有依据的数值。','sub');
+  const tools=el('div',content,null,'row');
+  const search=el('input',tools);search.placeholder='搜索网络';search.setAttribute('aria-label','搜索未映射网络');
+  search.id='railSearch';
+  const status=el('small',tools);status.id='railStatus';status.setAttribute('aria-live','polite');
+  const rows=el('div',content);rows.id='netrows';
+  const pager=el('div',content,null,'row');
+  const bar=el('div',content);bar.id='apply';
+  el('small',bar,'当前报告保持原值。导出后用 recheck 生成新报告，单独指定的工况电压优先。');
+  const save=el('button',bar,'导出补录文件');save.id='exportRails';
+  const help=el('details',content);
+  el('summary',help,'如何离线复算');
+  el('p',help,'把本报告保存为 review.study.html，与下载的 rails.json 放在同一目录。在已安装裕量哨兵的环境中执行');
+  el('code',help,'margin-sentinel recheck --report review.study.html --inputs rails.json --out reports');
+  const values=new Map(),invalid=new Set(),limit=6;
+  let offset=0;
+  const names=new Map(data.original.runs[0].findings.map(f=>[f.id,f]));
+  function update(){
+    status.textContent=invalid.size?'请修正 '+invalid.size+' 个无效电压':'已填 '+values.size+' 个网络';
+    status.setAttribute('role',invalid.size?'alert':'status');
+    save.disabled=!values.size||invalid.size>0;
+  }
+  function refresh(){
+    const query=search.value.trim().toLowerCase();
+    const matches=items.filter(r=>r.net.toLowerCase().includes(query));
+    rows.replaceChildren();pager.replaceChildren();
+    for(const item of matches.slice(offset,offset+limit)){
+      const row=el('div',rows,null,'netrow');
+      el('b',row,item.net);
+      el('span',row,'仅缺此电压 '+item.sole+' · 关联 '+item.affected,'sub');
+      const first=names.get(item.examples[0]);
+      const jump=el('button',row,'定位 '+first.designator);jump.onclick=()=>focusCheck(first.id,true);
+      const input=el('input',row);input.type='text';input.inputMode='decimal';input.placeholder='输入 V';
+      input.setAttribute('aria-label',item.net+' 电压 V');input.value=values.get(item.net)??'';
+      input.setAttribute('aria-invalid',invalid.has(item.net));
+      input.oninput=()=>{
+        const raw=input.value.trim();
+        if(raw)values.set(item.net,raw);else values.delete(item.net);
+        if(raw&&(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)||!Number.isFinite(Number(raw)))){
+          invalid.add(item.net);
+        }else invalid.delete(item.net);
+        input.setAttribute('aria-invalid',invalid.has(item.net));update();
+      };
+    }
+    if(!matches.length)el('p',rows,'无匹配网络');
+    if(matches.length>limit){
+      const prev=el('button',pager,'上一页');prev.disabled=!offset;
+      prev.onclick=()=>{offset-=limit;refresh()};
+      el('small',pager,(offset+1)+'–'+Math.min(offset+limit,matches.length)+' / '+matches.length);
+      const next=el('button',pager,'下一页');next.disabled=offset+limit>=matches.length;
+      next.onclick=()=>{offset+=limit;refresh()};
+    }
+  }
+  search.oninput=()=>{offset=0;refresh()};
+  save.onclick=()=>{
+    const rails=Object.fromEntries(Array.from(values,([net,v])=>[net,Number(v)]));
+    const blob=new Blob([JSON.stringify({review_sha256:data.review_sha256,rails},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=el('a',content);
+    a.href=url;a.download='rails.json';a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);help.open=true;
+  };
+  update();refresh();
+}
+showChanges();
+voltageEditor();
+let wholePage=false, focusPage=null, focusPrimitive=null;
+const uidOf=f=>f.id.slice(f.id.indexOf(':')+1);
+function schematic(f){
+  const root=$('schematic'),index=data.schematic;
+  root.replaceChildren();
+  root.hidden=!index||!f;
+  if(root.hidden)return;
+  const lookup=index.targets[uidOf(f)];
+  if(!lookup||lookup.ref!==f.designator){
+    el('div',root,f.designator+' 没有唯一匹配的图元，请按位号人工复核。','foot');return;
+  }
+  const symbols=lookup.units||[lookup];
+  const t=symbols.find(p=>p.page===focusPage&&p.primitive===focusPrimitive)||symbols[0];
+  const page=index.pages[t.page],head=el('div',root,null,'row');
+  const label=el('div',head);
+  el('h2',label,'原理图定位 · '+t.ref);
+  el('small',label,page.title+'　 X '+t.x+'　 Y '+t.y);
+  if(symbols.length>1){
+    const units=el('select',head);units.id='units';units.setAttribute('aria-label','选择器件单元');
+    symbols.forEach((p,i)=>{
+      const o=el('option',units,p.unit+' · '+index.pages[p.page].title);
+      o.value=i;o.selected=p===t;
+    });
+    units.onchange=()=>{
+      const target=symbols[Number(units.value)];
+      focusPage=target.page;focusPrimitive=target.primitive;schematic(f);
+      $('units').focus({preventScroll:true});
+    };
+  }
+  if(!page.svg){el('div',root,'本页没有可用预览，可用 locate 查询坐标。','foot');return}
+  const toggle=el('button',head,wholePage?'聚焦器件':'查看整页');
+  toggle.onclick=()=>{wholePage=!wholePage;schematic(f);root.querySelector('button').focus({preventScroll:true})};
+  function graphic(type,parent,attrs){
+    const node=document.createElementNS('http://www.w3.org/2000/svg',type);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    parent.append(node);return node;
+  }
+  const [x,y,width,height]=page.viewBox;
+  const box=wholePage?page.viewBox:[t.x-180,-t.y-95,360,190];
+  const canvas=graphic('svg',root,{viewBox:box.join(' '),'aria-label':page.title+' · '+t.ref,
+    class:wholePage?'drawing wide':'drawing'});
+  graphic('image',canvas,{x,y,width,height,preserveAspectRatio:'none',href:'data:image/svg+xml;base64,'+page.svg});
+  const seen=new Set(),points=[];
+  for(const item of data[mode].envelope){
+    const uid=uidOf(item),entry=index.targets[uid];
+    if(!entry||entry.ref!==item.designator||seen.has(uid))continue;
+    seen.add(uid);
+    for(const p of entry.units||[entry])if(p.page===t.page)points.push([p,item]);
+  }
+  // Append the current pin last, so overlapping hit areas do not hide it.
+  points.sort(([p],[q])=>Number(p===t)-Number(q===t));
+  for(const [point,item] of points){
+    const cx=point.x,cy=-point.y,active=point===t;
+    const inBox=wholePage||(Math.abs(cx-t.x)<=180&&Math.abs(cy+t.y)<=95);
+    const radius=wholePage?Math.max(width,height)/(points.length>30?145:58):14;
+    const dot=graphic('circle',canvas,{cx,cy,r:active?radius:Math.min(radius,10),
+      class:active?'pin active '+f.severity:'pin','vector-effect':'non-scaling-stroke',
+      'aria-label':[point.ref,point.unit].filter(Boolean).join(' · '),'data-ref':point.ref});
+    graphic('title',dot,{}).textContent=dot.getAttribute('aria-label');
+    if(active)continue;
+    dot.setAttribute('role','button');dot.setAttribute('tabindex',inBox?'0':'-1');
+    dot.onclick=()=>{
+      focusPage=point.page;focusPrimitive=point.primitive;
+      if(point.uid!==t.uid)selected=item.id;
+      $('filter').value='';$('query').value='';render();
+      const cell=$('matrix').querySelector('[aria-pressed=true]');
+      cell.focus({preventScroll:true});
+      const scroll=cell.closest('.scroll');
+      scroll.scrollTop+=cell.getBoundingClientRect().top-scroll.getBoundingClientRect().top-scroll.clientHeight/2;
+    };
+    dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick()}};
+  }
+  el('div',root,'点选图中圆圈切换器件，保留当前工况。图纸为原工程快照，候选复验仅改变计算参数。','foot');
+}
+function detail(){
+  const root=$('evidence');root.replaceChildren();
+  const f=maps[mode][column].get(selected);
+  schematic(f);
+  if(!f){el('p',root,'没有匹配的检查项');return}
+  const bar=el('div',root,null,'row');
+  el('b',bar,data[mode].runs[column].name+' · '+modes[mode]);
+  el('span',bar,f.severity_label,'tag '+f.severity);
+  el('h2',root,f.designator+'  /  '+f.rule_label);
+  el('small',root,[f.part,f.value,f.footprint].filter(Boolean).join(' · '));
+  el('div',root,f.ratio_text||'待确认','ratio '+f.severity);
+  el('p',root,f.measured+'  /  '+f.limit);
+  function field(label,value){el('h3',root,label);el('p',root,value)}
+  if(data.candidate){
+    const compare=k=>{const v=maps[k][column].get(selected);return v.limit+' ('+(v.ratio_text||v.severity_label)+')'};
+    field('原方案 → 候选额定值',compare('original')+' → '+compare('candidate'));
+  }
+  field('计算依据',f.basis);
+  field('输入来源',f.measured_source||'无');
+  field('限值来源',f.limit_source||'无');
+  for(const a of f.assumptions)el('p',root,a,'sub');
+  const box=el('div',root,null,'box');el('h3',box,'复核建议');el('p',box,f.suggestion);
+}
+function render(){
+  const d=data[mode],s=d.summary,counts=s.by_severity;
+  for(const b of $('variants').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+  const metrics=$('metrics');metrics.replaceChildren();
+  for(const [label,value,cls] of [['最坏工况结论',labels[s.verdict],s.verdict],['违规',counts.violation,'violation'],['临界',counts.critical,'critical'],['含待确认',s.unresolved_checks,'unknown'],['全程通过',counts.pass,'pass']]){
+    const m=el('div',metrics,null,'metric '+cls);el('small',m,label);el('strong',m,value);
+  }
+  const text=$('query').value.trim().toLowerCase(),filter=$('filter').value;
+  const rows=d.envelope.filter(f=>[f.designator,f.supplier_part,f.part].join(' ').toLowerCase().includes(text)
+    &&(!filter||(filter==='pass'?f.severity==='pass':maps[mode].some(m=>m.get(f.id).severity===filter))));
+  if(!rows.some(f=>f.id===selected)){
+    selected=rows[0]?.id;
+    column=Math.max(0,d.runs.findIndex(r=>r.name===rows[0]?.condition));
+  }
+  if(selected && filter && filter!=='pass' && maps[mode][column].get(selected).severity!==filter){
+    column=maps[mode].findIndex(m=>m.get(selected).severity===filter);
+  }
+  const table=$('matrix');table.replaceChildren();
+  const head=el('tr',el('thead',table));el('th',head,'位号 / 规则');
+  const nets=[...new Set(Object.values(data.plan.conditions).flatMap(o=>Object.keys(o)))];
+  for(const run of d.runs){
+    const th=el('th',head,run.name);
+    for(const net of nets){
+      const v=data.plan.conditions[run.name]?.[net]??data.config.rails[net];
+      el('small',th,net+' '+(v==null?'按基准':v+' V'));
+    }
+  }
+  const body=el('tbody',table);
+  if(!rows.length)el('td',el('tr',body),'无匹配结果').colSpan=d.runs.length+1;
+  rows.forEach(f=>{
+    const row=el('tr',body),label=el('td',row);
+    el('b',label,f.designator);el('span',label,f.rule_label);el('small',label,f.value||f.part);
+    maps[mode].forEach((m,i)=>{
+      const item=m.get(f.id);
+      const b=el('button',el('td',row),item.ratio_text||'—','cell '+item.severity);
+      el('span',b,item.severity_label);
+      b.title=item.basis;
+      b.setAttribute('aria-label',[f.designator,f.rule_label,d.runs[i].name,b.textContent].join(' '));
+      b.setAttribute('aria-pressed',selected===f.id&&column===i);
+      b.onclick=()=>{
+        selected=f.id;column=i;
+        for(const c of table.querySelectorAll('button[aria-pressed=true]'))c.setAttribute('aria-pressed',false);
+        b.setAttribute('aria-pressed',true);detail();
+        if(!$('schematic').hidden||innerWidth<=1020)($('schematic').hidden?$('evidence'):$('schematic')).scrollIntoView({block:'nearest'});
+      };
+    });
+  });
+  detail();
+}
+$('query').oninput=render;$('filter').onchange=render;
+const notes=$('notes');
+if(data.extractions.length){
+  const details=el('details',notes);el('summary',details,'手册抽取记录 · '+data.extractions.length);
+  for(const x of data.extractions)el('p',details,[x.part,x.source,x.evidence,'手册行号 '+JSON.stringify(x.source_lines),'采用 '+(x.applied.join(', ')||'无'),'拒绝 '+JSON.stringify(x.rejected)].join(' · '));
+}
+el('p',notes,'仅复算列出的直流工况。候选只覆盖指定额定值，保留原器件其余属性，不修改工程。实际换料需另核对手册、封装、温升与瞬态。');
+el('small',notes,'工况计划 SHA-256 · '+data.plan_sha256);
+render();
+</script>
+</body>
+</html>

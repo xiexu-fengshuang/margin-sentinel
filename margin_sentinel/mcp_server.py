@@ -28,6 +28,7 @@ from .eda import EdaClient, EdaError
 from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
 from .schematic import locate
+from .recheck import recheck
 
 SERVER_NAME = "margin-sentinel"
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -56,6 +57,7 @@ _COMMON_SCAN_PROPERTIES: dict[str, Any] = {
     "llm_base_url": {"type": "string", "description": "覆盖厂商端点（网关或中转）"},
     "llm_api_key_env": {"type": "string", "description": "存放密钥的环境变量名"},
     "llm_responses": {"type": "string", "description": "host 模式的抽取响应 JSON 路径"},
+    "review": {"type": "boolean", "description": "保存可离线补录电压和复验的基准审查，与 redact 互斥"},
     "study": {"type": "string", "description": "工况与候选额定值 JSON 路径，另返回最坏工况统计和交互报告，与 redact 互斥"},
     "rails": _RAIL_SCHEMA,
     "redact": {"type": "boolean", "description": "省略器件表、网络与 rail 映射，只保留结论与 findings"},
@@ -109,13 +111,30 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "margin_sentinel_locate",
-        "title": "定位原理图器件",
-        "description": "按位号查询 .study.json。仅指定 session 时切换该会话的图页、选择和缩放，不保存工程。",
+        "name": "margin_sentinel_recheck",
+        "title": "离线复算审查快照",
+        "description": "对同版本 .study.json 或 .study.html 补录网络电压或替换工况计划，返回新报告、变化摘要和原方案最坏结论。不会连接 EDA 或模型。",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "report": {"type": "string", "description": "启用 schematic 的 .study.json 路径"},
+                "report": {"type": "string"},
+                "inputs": {"type": "string", "description": "匹配原报告的补录 JSON 文件"},
+                "rails": _RAIL_SCHEMA,
+                "study": {"type": "string", "description": "新的工况与候选计划路径，会替换原计划"},
+                "out_dir": {"type": "string"},
+            },
+            "required": ["report"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "margin_sentinel_locate",
+        "title": "定位原理图器件",
+        "description": "按位号查询 .study.json 或 .study.html。仅指定 session 时切换该会话的图页、选择和缩放，不保存工程。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "report": {"type": "string", "description": "启用 schematic 的 .study.json 或 .study.html 路径"},
                 "ref": {"type": "string", "description": "位号，如 C1"},
                 "unit": {"type": "string", "description": "分单元器件的子部件名，缺省时离线列出所有位置"},
                 "session": {"type": "string", "description": "可选，已打开的编辑器会话 ID"},
@@ -214,6 +233,7 @@ def _scan_common(args: dict[str, Any]) -> dict[str, Any]:
         "llm_mode": args.get("llm") or "none",
         "report_name": _optional_str(args, "report_name"),
         "rewrite_suggestions": False,
+        "review": _optional_bool(args, "review"),
         "study_path": Path(_optional_str(args, "study")) if args.get("study") is not None else None,
         "rail_overrides": _rails(args),
         "redact": _optional_bool(args, "redact"),
@@ -277,6 +297,14 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
     return _scan_payload(result, args)
 
 
+def _tool_recheck(args: dict[str, Any]) -> dict[str, Any]:
+    inputs = _optional_str(args, "inputs")
+    study = _optional_str(args, "study")
+    return recheck(Path(_require_str(args, "report")), Path(_optional_str(args, "out_dir") or "reports"),
+                   rails=_rails(args), inputs=Path(inputs) if inputs else None,
+                   study=Path(study) if study else None)
+
+
 def _tool_locate(args: dict[str, Any]) -> dict[str, Any]:
     return locate(Path(_require_str(args, "report")), _require_str(args, "ref"),
                   _optional_str(args, "session"), unit=_optional_str(args, "unit"), binary=_optional_str(args, "eda_binary"),
@@ -308,6 +336,7 @@ def _tool_list_vendors(args: dict[str, Any]) -> dict[str, Any]:
 TOOL_IMPLEMENTATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "margin_sentinel_scan_netlist": _tool_scan_netlist,
     "margin_sentinel_scan_project": _tool_scan_project,
+    "margin_sentinel_recheck": _tool_recheck,
     "margin_sentinel_locate": _tool_locate,
     "margin_sentinel_doctor": _tool_doctor,
     "margin_sentinel_list_vendors": _tool_list_vendors,

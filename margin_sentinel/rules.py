@@ -124,6 +124,10 @@ def rail_voltage(net: str | None, cfg: dict[str, Any]) -> tuple[float | None, st
             return float(rails[net]), "config rails"
         except (TypeError, ValueError):
             return None, ""
+    if "_review_defaults" in cfg:
+        # Replay already-resolved aliases, never run patterns from a report.
+        value, source = cfg["_review_defaults"].get(net, (None, ""))
+        return value, source
     upper = net.strip().upper().replace(" ", "")
     if upper in {"GND", "AGND", "DGND", "VSS", "0V", "0"}:
         return 0.0, "ground alias"

@@ -157,7 +157,12 @@ def _load_rules(
     rail_overrides: dict[str, float] | None,
     disable_topology: bool = False,
 ) -> tuple[dict, Path]:
-    repo_root = Path(__file__).resolve().parent.parent
+    # The wheel has its own private resource directory. A source checkout
+    # keeps the editable configs, caches and example extracts at its root.
+    package = Path(__file__).resolve().parent
+    repo_root = package / "resources"
+    if not (repo_root / "configs" / "default.json").is_file():
+        repo_root = package.parent
     if config_path is None:
         candidate = repo_root / "configs" / "default.json"
         config_path = candidate if candidate.exists() else None
@@ -373,6 +378,7 @@ def scan_project(
     llm_api_key_env: str | None = None,
     disable_topology: bool = False,
     study_path: Path | None = None,
+    review: bool = False,
     schematic: bool = False,
     board: str | None = None,
 ) -> dict[str, Any]:
@@ -386,7 +392,11 @@ def scan_project(
     if not project.is_dir() or project.suffix != ".eprj3":
         raise ValueError(f"not an .eprj3 folder project: {project}")
 
+    if review and redact:
+        raise ValueError("--review includes component and net details and cannot be used with --redact")
     study_plan = load_study(study_path, redact)
+    if review and not study_plan:
+        study_plan = {"conditions": {}}
     cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
 
     if schematic and not study_plan:
@@ -498,6 +508,7 @@ def scan_netlist(
     llm_api_key_env: str | None = None,
     disable_topology: bool = False,
     study_path: Path | None = None,
+    review: bool = False,
 ) -> dict[str, Any]:
     """Review an exported JLCEDA .enet netlist without launching the editor.
 
@@ -512,7 +523,11 @@ def scan_netlist(
     if bom is not None and not Path(bom).is_file():
         raise ValueError(f"BOM file not found: {bom}")
 
+    if review and redact:
+        raise ValueError("--review includes component and net details and cannot be used with --redact")
     study_plan = load_study(study_path, redact)
+    if review and not study_plan:
+        study_plan = {"conditions": {}}
     cfg, repo_root = _load_rules(config_path, rail_overrides, disable_topology)
     raw = read_netlist(netlist)
     warnings: list[str] = []

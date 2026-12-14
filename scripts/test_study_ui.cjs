@@ -80,3 +80,61 @@ assert.equal(q(".ratio").textContent, "65.0%");
 assert.equal(multi.window.document.querySelectorAll(".pin").length, 1);
 multi.window.close();
 console.log("OK: one check across split units, page switching, preserving the case and candidate");
+
+// Exercise the real export handler, including the Blob. No downloads or network.
+async function supplement(){
+  const review = new JSDOM(fs.readFileSync("demo/review.study.html", "utf8"), {runScripts:"dangerously"});
+  const w=review.window;
+  const pick=s=>w.document.querySelector(s);
+  w.HTMLElement.prototype.scrollIntoView=function(){this.dataset.scrolled='true'};
+  let blob, filename;
+  w.URL.createObjectURL=b=>{blob=b;return "blob:local"};
+  w.HTMLAnchorElement.prototype.click=function(){filename=this.download};
+  const input=(selector,value)=>{
+    const field=pick(selector);field.value=value;field.dispatchEvent(new w.Event("input"));
+  };
+  const save=pick("#exportRails");
+  assert.ok(save.disabled);
+  assert.equal(w.document.querySelectorAll(".netrow").length,3);
+  assert.equal(pick("#netrows b").textContent,"BUS");
+  pick("#netrows button").click();
+  assert.ok(pick('[aria-pressed="true"].cell').dataset.scrolled);
+  const bus='[aria-label="BUS 电压 V"]';
+  for(const bad of ["3V","NaN","1e999","--12","0xff"]){
+    input(bus,bad);assert.ok(save.disabled);
+    assert.equal(pick(bus).getAttribute("aria-invalid"),"true");
+  }
+  input(bus,"-12");
+  assert.equal(save.disabled,false);
+  input("#railSearch","aux");
+  assert.equal(pick("#netrows b").textContent,"AUX");
+  input("#railSearch","abc");
+  assert.match(pick("#netrows").textContent,/无匹配/);
+  input("#railSearch","");
+  assert.equal(pick(bus).value,"-12");
+  input(bus,"");assert.ok(save.disabled);
+  input(bus,"52");input('[aria-label="VLOGIC 电压 V"]',"5");input('[aria-label="AUX 电压 V"]',"4.7");
+  save.click();
+  assert.equal(filename,"rails.json");assert.equal(blob.type,"application/json");
+  const exported=await new Promise((resolve,reject)=>{
+    const reader=new w.FileReader();reader.onload=()=>resolve(reader.result);
+    reader.onerror=reject;reader.readAsText(blob);
+  });
+  assert.deepEqual(JSON.parse(exported),JSON.parse(fs.readFileSync("demo/rails.json","utf8")));
+  assert.equal(pick(".metric strong").textContent,"数据不全");
+  w.close();
+  const rerun=new JSDOM(fs.readFileSync("demo/rechecked.study.html","utf8"),{runScripts:"dangerously"});
+  rerun.window.HTMLElement.prototype.scrollIntoView=function(){};
+  const area=rerun.window.document;
+  assert.ok(area.querySelector("#railbox").hidden);
+  const delta=area.querySelector("#delta");
+  assert.match(delta.textContent,/待确认 9 → 0 项/);assert.match(delta.textContent,/新发现 2 项违规/);
+  const findButton=re=>Array.from(delta.querySelectorAll("button")).find(b=>re.test(b.textContent));
+  findButton(/更多变化/).click();
+  assert.equal(delta.querySelectorAll("button").length,9);
+  findButton(/C1 耐压裕量/).click();
+  assert.equal(area.querySelector(".ratio").textContent,"104.0%");
+  rerun.window.close();
+  console.log("OK: pending rails, validation, filter, focus, Blob roundtrip, delta and rerun");
+}
+supplement().catch(error=>{console.error(error);process.exitCode=1});

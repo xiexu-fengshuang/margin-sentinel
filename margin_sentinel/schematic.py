@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 from collections import Counter, defaultdict
-import json
 import math
 from pathlib import Path
 import re
@@ -12,6 +11,7 @@ import zipfile
 import zlib
 
 from .eda import EdaClient, EdaError
+from .recheck import read_review
 
 MAX_SVG_BYTES = 16 * 1024 * 1024
 
@@ -140,7 +140,7 @@ def _location(target, pages, uid, ref):
 def locate(report: Path, ref: str, session: str | None = None, *, unit: str | None = None,
            binary: str | None = None, user: str | None = "user", display: str = ":1") -> dict:
     """Resolve a designator. A live selection must identify exactly one graphical unit."""
-    data = json.loads(report.read_text(encoding="utf-8-sig"))
+    data = read_review(report)
     index = data.get("schematic") if isinstance(data, dict) else None
     if not isinstance(index, dict) or not isinstance(index.get("targets"), dict):
         raise ValueError("expected a .study.json generated with --schematic")

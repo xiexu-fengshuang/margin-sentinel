@@ -55,6 +55,23 @@ aside h3{font-size:13px;color:var(--muted);margin-top:16px}
 .box h3{margin:0;color:var(--accent)}
 details{margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}
 footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;color:#90500a}
+[hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
+.railbox,.delta{padding:15px 20px;margin:0 0 16px}
+.railbox>summary{font-size:16px;cursor:pointer}.railbox>summary::marker{color:var(--accent)}
+.railbox p{margin:6px 0}.railbox .row{padding:0;gap:8px}
+.railbox .netrow{display:grid;grid-template-columns:minmax(120px,2fr) minmax(145px,1fr) minmax(100px,1fr) 125px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.netrow>input{width:100%;font-variant-numeric:tabular-nums}
+.netrow>b{font:600 14px/1.5 Consolas,monospace;overflow-wrap:anywhere}.netrow button,.delta button{padding:4px 9px;font-size:13px}
+.railbox #apply{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:12px 0 3px}
+#exportRails{background:#006d65;border-color:transparent;color:white;flex-shrink:0}
+#exportRails:disabled{background:#e2e9ec;color:#566876;cursor:default}
+.railbox details{margin:6px 0}.railbox code,.delta code{overflow-wrap:anywhere}
+.railbox #railStatus{color:var(--accent)}.railbox #railStatus[role=alert]{color:#b6263c}
+.delta{border-left:4px solid var(--accent);overflow-wrap:anywhere}
+.delta>div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.delta>div+div{margin-top:7px}
+.delta b{margin-right:6px}.delta small{margin-left:auto}
+@media(max-width:660px){.railbox .netrow{grid-template-columns:1fr 1fr;gap:4px}[hidden]{display:none!important}input[aria-invalid=true]{border-color:#b6263c;background:#fff3f4}
+.railbox,.delta{padding:12px}.railbox #apply{flex-wrap:wrap}.delta small{margin-left:0}}
 @media(min-width:1021px){
   .mapped>.row{margin:16px 0 14px}.mapped .metrics{padding:12px 0;margin-bottom:14px}
   .mapped section>.row,.mapped #schematic>.row{padding:10px 18px}
@@ -74,6 +91,8 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 <div class="row"><div><h1>多工况裕量复验</h1><div id="meta" class="sub"></div></div><nav aria-label="选择方案" id="variants"></nav></div>
 <div id="metrics" class="metrics" aria-live="polite"></div>
 <div id="notice"></div>
+<section class="delta" id="delta" hidden></section>
+<section class="railbox" id="railbox" hidden></section>
 <div class="grid">
 <div class="workspace">
 <section>
@@ -92,6 +111,8 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 'use strict';
 const data=JSON.parse(document.getElementById('payload').textContent);
 if(data.schematic)document.querySelector('main').classList.add('mapped');
+if(!data.candidate)document.getElementById('variants').hidden=true;
+if(data.original.runs.length===1)document.querySelector('h1').textContent='器件裕量审查';
 const $=id=>document.getElementById(id);
 function el(tag, parent, text, cls){
   const n=document.createElement(tag);
@@ -114,6 +135,117 @@ for(const k of Object.keys(modes)){
 $('ver').textContent='离线审查   /   v'+data.version;
 $('meta').textContent=(data.config.name==='synthetic-dc-study'?'合成示例 / ':'')+data.project+'　·　'+data.original.runs.length+' 个工况　·　'+data.original.summary.total+' 项检查';
 $('notice').textContent=data.warnings.join(' · ');
+function focusCheck(id,baseline){
+  mode='original';selected=id;
+  const item=data.original.envelope.find(f=>f.id===id);
+  column=baseline?0:data.original.runs.findIndex(r=>r.name===item.condition);
+  $('query').value='';$('filter').value='';render();
+  const cell=$('matrix').querySelector('[aria-pressed=true]');
+  if(cell){cell.scrollIntoView({block:'center',inline:'nearest'});cell.focus({preventScroll:true})}
+}
+function showChanges(){
+  const diff=data.recheck;
+  if(!diff)return;
+  const panel=$('delta');panel.hidden=false;
+  const head=el('div',panel);
+  el('b',head,'离线复算 · 原方案对比');
+  el('span',head,'待确认 '+diff.previous.unresolved_checks+' → '+data.original.summary.unresolved_checks+' 项');
+  el('span',head,'新发现 '+diff.new_violations+' 项违规','tag '+(diff.new_violations?'fail':'unknown'));
+  el('small',head,'来源快照 '+diff.parent_sha256.slice(0,12));
+  const info=el('div',panel,null,'sub');
+  for(const [net,value] of Object.entries(diff.rails))el('code',info,net+' = '+value+' V');
+  if(diff.plan_changed)el('span',info,'工况计划已替换，变化可能来自条件差异。');
+  const row=el('div',panel),words={pass:'通过',critical:'临界',unknown:'待确认',violation:'违规'};
+  const index=new Map(data.original.envelope.map(f=>[f.id,f]));
+  let offset=0;
+  function more(){
+    for(const change of diff.changes.slice(offset,offset+8)){
+      const f=index.get(change.id);
+      const grade=change.before!==change.after?words[change.before]+' → '+words[change.after]:
+        (change.is_unresolved?'新增待确认':'待确认已消除');
+      const b=el('button',row,f.designator+' '+f.rule_label+' · '+grade);
+      b.onclick=()=>focusCheck(f.id,false);
+    }
+    offset+=8;
+    if(offset<diff.changes.length){
+      const b=el('button',row,'更多变化（'+(diff.changes.length-offset)+'）');
+      b.onclick=()=>{b.remove();more()};
+    }
+  }
+  if(diff.changes.length)more();
+  else el('span',row,'检查等级与待确认状态未变。请在矩阵中核对占用比例。','sub');
+}
+function voltageEditor(){
+  const items=data.priorities;
+  if(!items?.length)return;
+  const panel=$('railbox');panel.hidden=false;
+  const content=el('details',panel);content.open=items.length<=5;
+  el('summary',content,'补录基准电压 · '+items.length+' 个相关网络');
+  el('p',content,'按只缺这一条网络电压的检查数排序。同一项可关联多个网络，补齐后仍可能需要人工确认。仅填写有依据的数值。','sub');
+  const tools=el('div',content,null,'row');
+  const search=el('input',tools);search.placeholder='搜索网络';search.setAttribute('aria-label','搜索未映射网络');
+  search.id='railSearch';
+  const status=el('small',tools);status.id='railStatus';status.setAttribute('aria-live','polite');
+  const rows=el('div',content);rows.id='netrows';
+  const pager=el('div',content,null,'row');
+  const bar=el('div',content);bar.id='apply';
+  el('small',bar,'当前报告保持原值。导出后用 recheck 生成新报告，单独指定的工况电压优先。');
+  const save=el('button',bar,'导出补录文件');save.id='exportRails';
+  const help=el('details',content);
+  el('summary',help,'如何离线复算');
+  el('p',help,'把本报告保存为 review.study.html，与下载的 rails.json 放在同一目录。在已安装裕量哨兵的环境中执行');
+  el('code',help,'margin-sentinel recheck --report review.study.html --inputs rails.json --out reports');
+  const values=new Map(),invalid=new Set(),limit=6;
+  let offset=0;
+  const names=new Map(data.original.runs[0].findings.map(f=>[f.id,f]));
+  function update(){
+    status.textContent=invalid.size?'请修正 '+invalid.size+' 个无效电压':'已填 '+values.size+' 个网络';
+    status.setAttribute('role',invalid.size?'alert':'status');
+    save.disabled=!values.size||invalid.size>0;
+  }
+  function refresh(){
+    const query=search.value.trim().toLowerCase();
+    const matches=items.filter(r=>r.net.toLowerCase().includes(query));
+    rows.replaceChildren();pager.replaceChildren();
+    for(const item of matches.slice(offset,offset+limit)){
+      const row=el('div',rows,null,'netrow');
+      el('b',row,item.net);
+      el('span',row,'仅缺此电压 '+item.sole+' · 关联 '+item.affected,'sub');
+      const first=names.get(item.examples[0]);
+      const jump=el('button',row,'定位 '+first.designator);jump.onclick=()=>focusCheck(first.id,true);
+      const input=el('input',row);input.type='text';input.inputMode='decimal';input.placeholder='输入 V';
+      input.setAttribute('aria-label',item.net+' 电压 V');input.value=values.get(item.net)??'';
+      input.setAttribute('aria-invalid',invalid.has(item.net));
+      input.oninput=()=>{
+        const raw=input.value.trim();
+        if(raw)values.set(item.net,raw);else values.delete(item.net);
+        if(raw&&(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)||!Number.isFinite(Number(raw)))){
+          invalid.add(item.net);
+        }else invalid.delete(item.net);
+        input.setAttribute('aria-invalid',invalid.has(item.net));update();
+      };
+    }
+    if(!matches.length)el('p',rows,'无匹配网络');
+    if(matches.length>limit){
+      const prev=el('button',pager,'上一页');prev.disabled=!offset;
+      prev.onclick=()=>{offset-=limit;refresh()};
+      el('small',pager,(offset+1)+'–'+Math.min(offset+limit,matches.length)+' / '+matches.length);
+      const next=el('button',pager,'下一页');next.disabled=offset+limit>=matches.length;
+      next.onclick=()=>{offset+=limit;refresh()};
+    }
+  }
+  search.oninput=()=>{offset=0;refresh()};
+  save.onclick=()=>{
+    const rails=Object.fromEntries(Array.from(values,([net,v])=>[net,Number(v)]));
+    const blob=new Blob([JSON.stringify({review_sha256:data.review_sha256,rails},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=el('a',content);
+    a.href=url;a.download='rails.json';a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);help.open=true;
+  };
+  update();refresh();
+}
+showChanges();
+voltageEditor();
 let wholePage=false, focusPage=null, focusPrimitive=null;
 const uidOf=f=>f.id.slice(f.id.indexOf(':')+1);
 function schematic(f){

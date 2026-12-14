@@ -13,6 +13,7 @@ from .eda import EdaClient, EdaError
 from .llm import list_vendors, llm_modes
 from .pipeline import scan_netlist, scan_project
 from .schematic import locate
+from .recheck import recheck
 
 
 def _parse_rails(items: list[str] | None) -> dict[str, float]:
@@ -30,6 +31,8 @@ def _parse_rails(items: list[str] | None) -> dict[str, float]:
             raise ValueError(f"--rail voltage is not a number: {item!r}") from exc
         if not math.isfinite(voltage):
             raise ValueError(f"--rail voltage must be finite: {item!r}")
+        if net in rails:
+            raise ValueError(f"duplicate --rail for {net}")
         rails[net] = voltage
     return rails
 
@@ -57,6 +60,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         llm_base_url=args.llm_base_url,
         llm_api_key_env=args.llm_api_key_env,
         disable_topology=args.no_topology,
+        review=args.review,
         study_path=Path(args.study) if args.study else None,
     )
     if args.netlist:
@@ -102,7 +106,10 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     if args.print_markdown:
         print(result["markdown"])
 
-    fail_on = args.fail_on
+    return _gate(summary, args.fail_on)
+
+
+def _gate(summary: dict, fail_on: str) -> int:
     if fail_on == "violation" and summary["by_severity"]["violation"]:
         return 1
     if fail_on == "critical" and (summary["by_severity"]["violation"] or summary["by_severity"]["critical"]):
@@ -111,6 +118,14 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     if fail_on in ("unknown", "incomplete") and (not summary["total"] or unresolved):
         return 1
     return 0
+
+
+def _cmd_recheck(args: argparse.Namespace) -> int:
+    result = recheck(Path(args.report), Path(args.out), rails=_parse_rails(args.rail),
+                     inputs=Path(args.inputs) if args.inputs else None,
+                     study=Path(args.study) if args.study else None)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return _gate(result["summary"], args.fail_on)
 
 
 def _cmd_locate(args: argparse.Namespace) -> int:
@@ -174,6 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan.add_argument("--board", help="exact board name, required for projects with multiple schematic boards")
     scan.add_argument("--schematic", action="store_true", help="embed original schematic images and component coordinates in the study (project only)")
+    scan.add_argument("--review", action="store_true", help="save a single-condition offline review and replay snapshot")
     scan.add_argument("--study", help="JSON conditions and optional candidate ratings. --fail-on gates the original across all conditions")
     scan.add_argument("--bom", help="offline mode: BOM CSV exported together with --netlist")
     scan.add_argument("--config", help="rules config JSON (default: configs/default.json)")
@@ -232,8 +248,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan.set_defaults(func=_cmd_scan)
 
+    rerun = sub.add_parser("recheck", help="recompute a frozen study without EDA or model calls")
+    rerun.add_argument("--report", required=True, help="path to a .study.json or .study.html containing a snapshot")
+    rerun.add_argument("--inputs", help="rail updates exported from the matching HTML report")
+    rerun.add_argument("--rail", action="append", metavar="NET=VOLT", help="override a baseline voltage")
+    rerun.add_argument("--study", help="replace the conditions and candidate plan")
+    rerun.add_argument("--out", default="reports")
+    rerun.add_argument("--fail-on", default="never",
+                       choices=["never", "violation", "critical", "unknown", "incomplete"])
+    rerun.set_defaults(func=_cmd_recheck)
+
     lookup = sub.add_parser("locate", help="find a component in a schematic report, optionally select in an open EDA session")
-    lookup.add_argument("--report", required=True, help="path to .study.json from scan --schematic")
+    lookup.add_argument("--report", required=True, help="path to .study.json or .study.html from scan --schematic")
     lookup.add_argument("--ref", required=True, help="exact component designator")
     lookup.add_argument("--unit", help="exact subpart name for one symbol of a split component")
     lookup.add_argument("--session", help="existing EDA session ID (omit for offline lookup)")
