@@ -44,13 +44,37 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 | --- | --- | --- |
 | `margin_sentinel_scan_netlist` | 审查导出的 `.enet` 网表（可选 BOM），离线可用 | `netlist` |
 | `margin_sentinel_scan_project` | 通过 `lceda-pro` headless 审查 `.eprj3` 文件夹工程 | `project` |
+| `margin_sentinel_triage` | 按工况列出高影响缺项与两端阻容压差阈值 | `report`，可选 `condition`、`candidate`、`out_dir` |
+| `margin_sentinel_recheck` | 读取同版本交互报告，离线复算电压或替换工况计划 | `report` 加 `inputs`、`rails` 或 `study` 至少一项 |
 | `margin_sentinel_locate` | 按位号查询图页与坐标，指定已有 `session` 后在 EDA 中选中并缩放 | `report`、`ref` |
 | `margin_sentinel_doctor` | 默认查询状态。传入 `{"probe":true}` 会打开临时无界面会话，核对连接及版本后关闭 | 无 |
 | `margin_sentinel_list_vendors` | 列出已实现适配器的厂商、协议、默认模型与密钥环境变量 | 无 |
 
-两个 scan 工具共用的可选参数：`study`、`llm_responses`、`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `schematic`、`eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
+两个 scan 工具共用的可选参数：`review`、`study`、`datasheets`、`llm_requests_out`、`llm_responses`、`config`、`out_dir`、`report_name`、`llm`、`llm_model`、`llm_base_url`、`llm_api_key_env`、`rails`（`{网络名: 电压}`）、`redact`、`no_topology`、`include_findings`（默认 `true`）、`include_markdown`（默认 `false`）。`margin_sentinel_scan_project` 另有 `board`、`schematic`、`eda_user`、`display`、`eda_binary`、`work_root`、`keep_work`。
 
-返回值是 `content[0].text` 里的一段 JSON：
+在大板上建议先用 `review: true` 和 `include_findings: false` 读取摘要、前五个待补电压及本地报告路径。`schematic: true` 会额外保存图纸。多板工程须明确指定 `board`。对分单元器件调用 `margin_sentinel_locate` 时，先省略 `session` 和 `unit` 查全部位置，再传入准确的 `unit` 和目标会话。已有会话由调用者管理。
+
+### 缺项优先级与反算阈值
+
+```json
+{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"margin_sentinel_triage","arguments":{"report":"demo/corners.study.html","condition":"边界 3","out_dir":"demo/out"}}}
+```
+
+在返回的 `top_pairs` 中查找 BUS 与 GND。R1 的功率违规线约为 48.734 V，选中工况的实际输入假设为 49 V。传入 `candidate: true` 可反算候选。改用 `demo/review.study.html` 并移除 `condition` 可读取缺失输入的优先级。只返回前五条摘要，完整清单见输出的 `html` 和 `json`。不得将单项压差阈值作为供电建议。[公式与适用范围](TRIAGE.md)
+
+### 离线补录与复算
+
+下面的请求可以在初始化后发送，路径相对服务器的工作目录。
+
+```json
+{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"margin_sentinel_recheck","arguments":{"report":"demo/review.study.html","inputs":"demo/rails.json","out_dir":"demo/out/mcp-recheck"}}}
+```
+
+结果应含 `recheck.resolved=9`、`recheck.new_violations=2`、`verdict="fail"`。如果改用 `report="demo/bus.study.html"` 和 `study="examples/study/corners.json"`，移除 `inputs`，将得到 4 组边界和 1 个仅在边界越限的检查项。详见[复算规则](RECHECK.md)。
+
+### 工具返回值
+
+返回值是 `content[0].text` 里的一段 JSON。
 
 ```json
 {
@@ -99,7 +123,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"margin_sentinel_scan_netlist","arguments":{"netlist":"examples/offline/demo.enet","bom":"examples/offline/demo_bom.csv","out_dir":"reports-mcp","report_name":"mcp-offline","include_findings":false}}}' \
   | python -m margin_sentinel.mcp_server
 
-python -m pytest tests/test_mcp_server.py -q   # 18 项：握手、协议错误、五个工具、stdio 端到端
+python -m pytest tests/test_mcp_server.py -q   # 握手、协议错误、七个工具、stdio 端到端
 ```
 
 服务器输出为 UTF-8；在仍使用 GBK 代码页的 Windows 传统控制台里可能看到乱码，可先执行 `chcp 65001`，或改用 `python -X utf8 -m margin_sentinel.mcp_server`。把输出接到其他程序时，请让对方也按 UTF-8 读取（GBK 解码会把 UTF-8 中文解码出多余的 `\`）。

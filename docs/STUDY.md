@@ -4,6 +4,40 @@
 
 这是合成直流网表。AUX 上的 U1 用来展示如何核对手册，和 BUS 上的器件没有供电关系。候选额定值是假设值，实际选型还要核对封装、温升、瞬态与具体料号。工具不写回原理图或 BOM。
 
+## 电压与电阻公差同时变化
+
+[下载边界复验报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html) 后打开。点 R1 的“标称阻值”格，再点上方 49 V 与 9.5 kΩ 对应的格子。两次输入都为 49 V，结论却不同。
+
+| 合成网表 R1 | 45 V | 49 V |
+| --- | ---: | ---: |
+| 9.5 kΩ，−5% | 85.3% 临界 | **101.1% 违规** |
+| 10.5 kΩ，+5% | 77.1% 通过 | 91.5% 临界 |
+
+同一电阻按 10 kΩ 标称阻值计算，49² / 10000 = 240.1 mW，占 250 mW 的 96.04%。阻值落到 9.5 kΩ，功耗约 252.74 mW。换成 500 mW 的候选功率等级后，同一点占用约 50.5%。示例中 ±5% 由计划指定。
+
+```shell
+python -m margin_sentinel.cli recheck --report demo/bus.study.html --study examples/study/corners.json --out demo/out --fail-on violation
+```
+
+退出码 1。`study.corners.additional_violations` 是只在边界组合中越限、基准和已命名工况都未越限的检查项数。`examples` 最多列出前五项。临界和未知另行统计。当前例子中，基准 9 项通过，四个边界组合带来 1 项新增违规。
+
+[计划文件](../examples/study/corners.json)中的 `corners.rails` 为各网络独立的 [低值, 高值]，单位 V。`corners.resistors` 按唯一位号指定对称百分比，`5` 表示 ±5%，也可用 `"property"` 读取明确标注的对称公差。电阻标称值、原额定值与来源保留在快照中。每个边界按本工况的实际试算阻值重新计算功率和拓扑电流，配置指定的电流仍优先。
+
+```json
+{
+  "corners": {
+    "rails": {"VIN_40V": [36, 52]},
+    "resistors": {"R1": "property", "R2": "property"}
+  }
+}
+```
+
+上面的计划可直接配合 `demo/marginal.study.html` 复算。自建工程中两只 100 kΩ 电阻都有 ±1% 的属性，组合数为 2 × 2 × 2 = 8。缺少明确公差、位号冲突、阻值无效都会在执行前报错。
+
+- 选择 1 至 5 个独立变量，展开所有端点组合。基准固定保留，另计的具名工况与组合总数不超过 32。具名工况和边界各自从基准出发。没有独立变量时仍可只用 `conditions`。
+- 只计算列出的点。内部点、变量相关性、实际容差分布、温度漂移或开关瞬态可能改变结果。多个组合都通过，也不能据此宣布整个连续区间安全。
+- [反算压差阈值](TRIAGE.md) · [补录未知网络并复算](RECHECK.md) · [使用自己的手册](DATASHEETS.md) · [四个公开工程的定位与复算基准](BOARD_BENCHMARK.md)
+
 ## 原理图定位
 
 [原理图联动示例](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)来自仓库的 marginal 工程。下载 HTML 后双击打开。选中 C1 的上限格，聚焦图显示电容所在支路。点“查看整页”，选择 R1 或 R2 的圆圈即可反查当前工况下该器件的首条检查。切换器件会清空搜索与筛选。计算使用的候选值不会覆盖图纸上的原始标注。
@@ -26,6 +60,8 @@ python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal120503
 python -m margin_sentinel.cli locate --report demo/out/marginal.study.json --ref C1 --session SESSION_ID
 ```
 
+大工程打开后可能仍在加载。程序在 90 秒内等待工程树与图页就绪。已加载的工程名称不匹配时，会在切换图页前停止。
+
 本地工程的运行时 UUID 可能随副本路径改变。定位按工程名、原理图及图页 UUID、位号、器件唯一 ID、图元 ID 和坐标核对。它会激活图页、清除上一次选择、按图元 ID 选择并缩放，回读选中 ID 和视口后才返回 `live=true`。不保存设计，不关闭传入的会话。定位只确认位置，改值、换料或改线后要重新扫描才能确认电气结果。
 
 **图纸保密**　`--schematic` 仅适用于 `--project`，与 `--redact` 互斥。HTML 与 JSON 都可能含完整图纸、标注和网络信息。仅分享有权公开的工程。单次嵌入的 SVG 原始数据上限为 16 MiB。多页 ZIP 按原理图名、序号、页名共同匹配，无法确认时只返回坐标并提示原因。
@@ -41,7 +77,7 @@ python -m margin_sentinel.cli locate --report demo/out/marginal.study.json --ref
 Python 3.10 及以上，运行时只用标准库。以下单行命令适用于 PowerShell 和 Bash，Linux 可将 `python` 换成 `python3`。
 
 ```shell
-python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm host --llm-responses docs/host-run/ip5306-responses.json --out demo/out
+python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm host --llm-responses docs/host-run/ip5306-bound.json --out demo/out
 ```
 
 | 检查项 | 基准 36 V | 低输入 30 V | 升压 40 V | 上限 52 V | 候选在 52 V |
@@ -53,7 +89,7 @@ python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config ex
 R1 的阻值保持 10 kΩ。52² / 10000 = 0.2704 W，原限值占用率为 108.16%。按默认 80% 临界线，应选严格大于 0.338 W 的功率等级才可能通过本项检查。可以把计划中的 0.5 改成 0.3 再运行，观察该项变成临界。
 
 - **基准**的 9 项检查全部通过。原方案合并四个工况后为 2 项违规、1 项临界、6 项全程通过。候选复验 9 项全程通过。
-- **缺少资料**时，去掉 `--llm host --llm-responses docs/host-run/ip5306-responses.json`。示例配置关闭了缓存，U1 没有耐压属性，候选结论变为 `incomplete`。恢复参数后复用历史宿主响应，不会调用在线模型。
+- **缺少资料**时，去掉 `--llm host --llm-responses docs/host-run/ip5306-bound.json`。示例配置关闭了缓存，U1 没有耐压属性，候选结论变为 `incomplete`。恢复参数后复用历史宿主响应，不会调用在线模型。
 - **自动化拦截**时，给完整命令追加 `--fail-on violation`，退出码为 1。假设换料不会消除原方案的违规。默认成功运行退出 0，输入错误退出 2。
 - **核对证据**时，展开“手册抽取记录”。[IP5306 摘录](../fixtures/datasheets/C181692.txt)中有 6 V 与 5.5 V 两个上限。宿主选择第 6 节 VIN 极限值 6 V，工具记录匹配数量和单位的行号及文本 SHA-256。只匹配数量和单位无法证明引脚、章节或测试条件适用。显式标为 operating / other 的模型值以及找不到对应数量的值不会填入绝对额定值。多行表格、单位单列和 OCR 错误可能造成漏匹配，需人工复核。
 
@@ -76,8 +112,8 @@ R1 的阻值保持 10 kΩ。52² / 10000 = 0.2704 W，原限值占用率为 108.
 }
 ```
 
-1. 基准来自规则配置和 `--rail`。另列 1 至 32 个有名字的工况。各工况只覆盖自己的网络，一次可以改变多条轨。不会沿用上一工况的电压或推断电流。手动配置的工作电流保持不变。
-2. 可省略 `candidate`。候选按唯一位号覆盖额定值，单位为 V、W、A。仅电阻检查功率，`current_rating_a` 只接受已有额定电流的器件。器件种类、限值类型、容差、拓扑、封装和阻值保持不变。
+1. 基准来自规则配置和 `--rail`。可另列具名工况或枚举独立边界，合计 1 至 32 组。各工况只覆盖自己的网络，一次可以改变多条轨。不会沿用上一工况的电压或推断电流。手动配置的工作电流保持不变。
+2. 可省略 `candidate`。候选按唯一位号覆盖额定值，单位为 V、W、A。仅电阻检查功率，`current_rating_a` 只接受已有额定电流的器件。候选不会改变器件种类、限值类型、拓扑、封装或标称阻值。原方案与候选使用相同的工况及公差组合。
 3. 网表导出和手册抽取在工况循环外完成。每一列独立运行原有拓扑估算与降额规则。只覆盖显式列出的直流工况，不搜索连续区间，也不做瞬态仿真。报告含网名与手册证据，和 `--redact` 互斥。
 4. 匹配键为检查规则与器件 ID。汇总按违规、临界、待确认、通过的顺序取最严重项，同级取占用率较高的一项。单项在不同工况下可以同时存在违规和未知，`unknown_in` 保留全部未知工况，`unresolved_checks` 独立计数，不能直接和违规项数相加。检查集为空时返回数据不全。
 

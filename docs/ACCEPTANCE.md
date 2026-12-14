@@ -1,6 +1,6 @@
-# 验收记录：裕量哨兵（MarginSentinel）v0.8.0
+# 裕量哨兵 v0.9.0 验收记录
 
-2026-12-13 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 460 项通过，无跳过。非 e2e 为 455 passed, 5 deselected。[视频运行证据](../demo/evidence.json) · [工况复验](STUDY.md)
+2026-12-15 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 601 项通过，无跳过。非 e2e 为 596 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -34,12 +34,12 @@
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
 | A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb）；`python scripts/run_tests.py` 为跨平台等价入口，Windows 上跳过 Xvfb 与 e2e | 本地实测（Windows 11 x64 / Python 3.12.10）`python -m pytest -m "not e2e"` 388 passed, 4 deselected；`python scripts/run_tests.py` 388 passed + 4 skipped；`python scripts/run_offline.py` 结果与 Linux 一致；CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套测试，数字以 GitHub Actions 为准 | 通过 |
-| A20b | 电阻连续工作电压优先 | `normalize.py` 电阻电压别名表先取 `Operating Voltage (Max)` / `Max. Working Voltage` / `Working Voltage` / `Rated Voltage` / `Voltage Rating` / `Voltage-Supply(Max)`，`Overload Voltage (Max)` 仅作回退 | `tests/test_normalize.py`：同时存在 150 V 过载与 75 V 工作电压时取 75 V；各别名回退用例 | 通过 |
+| A20b | 电阻连续工作电压优先 | `normalize.py` 电阻电压别名表先取 `Operating Voltage (Max)` / `Max. Working Voltage` / `Working Voltage` / `Rated Voltage` / `Voltage Rating` / `Voltage-Supply(Max)`，`Overload Voltage (Max)` 仅供核对，不能用作稳态限值 | `tests/test_normalize.py`：同时存在 150 V 过载与 75 V 工作电压时取 75 V；各别名回退用例 | 通过 |
 | A20c | 按电容种类的耐压阈值（可选） | 配置 `capacitor_derating`：`aluminum_electrolytic` / `tantalum` / `ceramic_class2` 各自 `critical_at`；种类来自类型/描述/介质字段；只收紧不放宽（取与通用阈值的较小值）；不作用于 `operating` 限值；finding 的 `basis` 与 `inputs` 记录所用阈值；示例配置 `configs/strict-derating.json` | `tests/test_rules.py` 7 个用例（未配置不变、收紧阈值、三档种类、不放宽、operating 不受影响、非电容不受影响、非法配置项忽略）；`tests/test_config.py` 3 个用例（合法配置、非法配置报错、示例配置可加载）；`tests/test_offline.py` 2 个端到端离线用例（铝电解电容 40 V/52 V 由通过变为临界；示例配置不改变 `examples/offline` 参考结果） | 通过 |
 | A56 | 误报率统计工具 | `scripts/false_positive_report.py`：`init` 从报告生成空白标注表（UTF-8 带 BOM 的 CSV）；`summarize` 按 `agree` / `disagree` / `uncertain` 把违规/临界计为确认或误报、通过计为确认或被推翻、待确认计为理由成立或应能判定，并统计 `kind=missed` 的漏报；`--require-complete` 在未标注时退出码 1，标注表错误时退出码 2；流程见 `docs/FALSE_POSITIVE.md` | `tests/test_false_positive_report.py` 16 个用例（同一结论可按报告分别判定、留空行对所有报告生效且指定报告的行优先、指定报告的校验、init 合并多报告、同一标注作用于多份报告、未标注与 uncertain 单独计数、无样本时比例为空、非法标注报错、无 findings 的报告被拒绝、CLI 输出与完整性检查、Markdown 转义、未署名或 `self` 署名不输出百分比、一行未署名即整表未经复核、第三方署名后输出百分比、无 `reviewer` 列的旧标注表可读取、init 写出空的 `reviewer` 列）；`real-cases/eda-pager/labels/eda-pager.csv` 为 95 行，`reviewer` 列为 `self`，统计产物按「未经独立复核」只给绝对计数 | 工具通过；标注待独立复核 |
 | A57 | 新增真实工程的一键流程 | `scripts/add_real_case.py`：对同一个 `.eprj3` 用默认配置和指定配置各扫描一次，脱敏报告写入 `real-cases/<name>/reports/`，原始网表与 BOM 复制到已被 `.gitignore` 忽略的 `real-cases/<name>/exports/`，写出 `source.json` 并生成空白标注表；临时工程副本在成功和失败时都会删除 | `tests/test_add_real_case.py` 4 个用例（带配置时扫描两次并复制导出文件、不带配置时只跑基线、扫描失败时清理工作目录、CLI 错误退出码）；脚本本身尚未在装有 `lceda-pro` 的 Linux 上实际运行 | 工具通过；待实际运行 |
 | A58 | 厂商注册表与批量验证汇总 | `llm.py` 用 `VendorSpec` 注册表取代硬编码（19 个适配器、4 种协议），新增 Cohere v2 chat 原生协议与免密钥本地模式；报告与记录新增 `protocol` / `vendor_label`；`verify_vendor.py` 记录 `transport`（按端点主机判定 direct/relay/local）与 `model_vendor`，schema 升到 1.2；`verify_matrix.py` 按矩阵批量验证并生成 `docs/vendor-runs/SUMMARY.md`；旧记录的模型厂商由 `annotations.json` 人工补充，不能把中转写成直连 | `tests/test_vendor_registry.py` 46 个用例（注册表完整性、每个厂商的协议与端点、Cohere v2/旧式响应/异常信封、免密钥模式、厂商前缀配置、报告 provenance、`vendors` 子命令、`verify_vendor` 的 transport 与 model_vendor、矩阵 argv/汇总分类/标注/dry-run）；`margin-sentinel vendors` | 通过（适配器与工具）；其余 15 家厂商的真实运行待密钥 |
-| A59 | MCP stdio 服务器 | `margin_sentinel/mcp_server.py`：零依赖、换行分隔 JSON-RPC 2.0，支持 `2025-06-18` / `2025-03-26` / `2024-11-05` 协议版本协商；5 个工具（`scan_netlist` / `scan_project` / `locate` / `doctor` / `list_vendors`）；工具执行失败返回 `isError` 结果，结构性错误才返回 JSON-RPC 错误；工具执行期间 stdout 重定向到 stderr，避免污染协议流；`margin-sentinel-mcp` 控制台脚本 | `tests/test_mcp_server.py` 18 个用例（握手、版本回落、通知无响应、未知方法、非法 JSON 不中断、批量请求、`tools/list`、离线审查工具、findings/markdown 开关、rail 覆盖、缺失文件、缺参/未知参数、rails 类型校验、doctor 结构化失败、vendors 工具、stdio 子进程端到端）；`docs/MCP.md` | 通过 |
+| A59 | MCP stdio 服务器 | `margin_sentinel/mcp_server.py`：零依赖、换行分隔 JSON-RPC 2.0，支持 `2025-06-18` / `2025-03-26` / `2024-11-05` 协议版本协商；7 个工具（`scan_netlist` / `scan_project` / `triage` / `recheck` / `locate` / `doctor` / `list_vendors`）；工具执行失败返回 `isError` 结果，结构性错误才返回 JSON-RPC 错误；工具执行期间 stdout 重定向到 stderr，避免污染协议流；`margin-sentinel-mcp` 控制台脚本 | `tests/test_mcp_server.py` 等用例（握手、版本回落、通知无响应、未知方法、非法 JSON 不中断、批量请求、`tools/list`、离线审查工具、findings/markdown 开关、rail 覆盖、缺失文件、缺参/未知参数、rails 类型校验、doctor 结构化失败、vendors 工具、stdio 子进程端到端）；`docs/MCP.md` | 通过 |
 | A21 | 中文 README | 安装、运行、规则、输出、案例、离线模式、真实工程、宿主运行、厂商验证、限制 | `README.md` | 通过 |
 | A22 | 验收表 | 本文件 | `docs/ACCEPTANCE.md` | 通过 |
 | A23 | 已知限制 | README 第「已知限制」节，20 条 | `README.md` | 通过 |
@@ -57,7 +57,7 @@
 | A35 | 多电源域保守判定 | 单额定值 + 多电位：超限 → `multi_rail_ambiguous`；通过边界与 50% 下界之间 → `multi_rail_understated`；低于下界 → 正常通过。两个已连接端子的两端负载按压差，连接器/开关等触点类、IC/模块/MOSFET（即使只连两脚）及更多已连接引脚器件按对地电压 | `tests/test_rules.py` 多电源域回归、下界与按已连接引脚数选模式用例 | 通过 |
 | A36 | 编码与合并 | 无 BOM UTF-16LE/BE 按 NUL 字节识别；多页器件合并引脚；BOM 去重策略统一为首行 | `tests/test_netlist.py` 三个用例 | 通过 |
 | A37 | 四值 verdict 与脱敏 | `fail/warn/incomplete/pass`；`--redact` 省略器件表/网络引脚/未映射清单/rail 映射 | `tests/test_rules.py`、`tests/test_report.py`；真实工程报告脱敏 | 通过 |
-| A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.8.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
+| A38 | 版本与 CI | `pyproject`/`__init__`/`--version` 统一 0.9.0；GitHub Actions 跑非 e2e + 离线示例 | `tests/test_cli.py`；`.github/workflows/ci.yml` | 通过 |
 | A39 | 离线网表审查 | `scan --netlist --bom` 直接读取 `.enet`/BOM，不依赖 lceda-pro；报告标记 `offline (no lceda-pro)` | `examples/offline/`；`tests/test_offline.py`；实测 `verdict=fail total=8 violation=2 critical=1 unknown=2 pass=3` | 通过 |
 | A40 | 厂商注册表与适配器 | 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）、4 种线路协议（OpenAI 兼容 / Anthropic Messages / Gemini `generateContent` / Cohere v2 chat）；密钥仅从环境变量读取，本地运行时免密钥；HTTP 请求默认带 `margin-sentinel/<版本>` UA，可用 `llm.user_agent` 覆盖；`margin-sentinel vendors` 输出注册表 | `tests/test_vendors.py`、`tests/test_vendor_registry.py` 本地 mock 服务器验证路径、鉴权头、请求体、UA、错误处理、Cohere v2 解析、免密钥模式 | 通过（mock；真实运行记录见 A46，其余厂商待补跑） |
 | A41 | 厂商验证脚本 | `scripts/verify_vendor.py` 用真实 IP5306 手册抽取 6.0 V，记录厂商/模型/端点/协议/传输/模型厂商/命令/哈希/耗时/证据；`scripts/verify_matrix.py` 按 `scripts/vendor_matrix.json` 批量验证并生成 `docs/vendor-runs/SUMMARY.md` | `--help`、真实样例文件；6 条真实 API 记录（厂商模式 DeepSeek 直连、Anthropic/Gemini 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`/`gpt-5.6-terra`/`glm-5` 经 `eazydata.org/v1`）；`docs/VENDOR_RUN.md`；`tests/test_vendor_registry.py` 覆盖 transport 判定、model_vendor、矩阵 argv、汇总分类与 dry-run | 通过（6 条真实 API 运行） |
@@ -76,6 +76,21 @@
 | A54 | 电源轨电压草稿推断 | `scripts/infer_rails.py` 从 `.enet` 生成 `{schema_version, generated_at, source_netlist, rails, conflicts, warnings}`；网络名复用 `rail_name_patterns`，`Output Voltage`/`输出电压`/`Vout` 需定位到 `VOUT`/`OUT`/`OUTPUT` 引脚，电源符号仅在带电压属性时纳入；每条候选带 evidence 与 confidence；同网不同值列入 `conflicts` 且不写入 `rails`；`--config-snippet` 只输出未确认草稿；脚本只读，`scan` 行为不变 | `tests/test_infer_rails.py` 14 个用例（网络名、属性+输出引脚、引脚缺失/未连接、冲突、无候选、单位、电源符号、多输出、非法值、自定义模式、确定性顺序、CLI 草稿与 snippet 输出）；EDA-Pager 实测 3 个候选、0 冲突、0 警告 | 通过 |
 | A55 | 串联回路电流估算 | `pinInfoMap` 的引脚名保留到内部模型；`topology.py` 仅对两类明确拓扑估算：LED 的 `A`/`K` 可识别且与单只电阻构成唯一串联支路、两端网络电压已知时 `I=(V_supply−V_return−Vf)/R`（Vf 取属性，区间取低值，缺失按 2 V 假设）；电阻两端电压均已知时 `I=|V1−V2|/R`，不推断分压中点负载电流。来源 `topology:led_series`/`topology:divider`，带 `estimated: true` 与 `assumptions[]`；配置 `current_estimates` 优先；电阻两端估算在 `assumptions[]` 中注明两端按硬源处理、由有源器件驱动的上拉/下拉电阻实际电流可能明显高于估算值。配置 `topology.enabled` / `led_series` / `divider` 或命令行 `--no-topology` 可关闭估算，关闭后的配置写入报告 `config` 段，显式 `current_estimates` 不受影响。finding 的 `measured` 标「（估算）」、`basis` 显示来源，JSON 顶层含 `estimated`/`assumptions`；脱敏报告移除拓扑网络明细。多路径、LED 并联旁路、开路、电压缺失、候选不唯一、0Ω 均不估算并保持 `current_stress_unavailable` | `tests/test_topology.py` 17 个用例（LED 正常/缺 Vf/单位/区间/多电阻/并联旁路/中点多余引脚/开路/反接/无 A-K 名、分压正常/中点缺失、配置覆盖、脱敏、缺 Vf 说明不承诺固定百分比、分压假设提示有源器件、开关整体关闭/分别关闭/保留配置估算/返回计数）；本地实测 `388 passed, 4 deselected`；EDA-Pager 复跑覆盖 0 条，电流 unknown 仍为 13（12 `current_stress_unavailable` + 1 `zero_voltage_differential`），总 unknown 52、通过 42、临界 1 不变 | 通过 |
 
+### v0.9.0 增量验收
+
+| 编号 | 目标 | 验证与范围 | 状态 |
+| --- | --- | --- | --- |
+| A66 | 多板隔离、图纸包与分单元选择 | [四板实机](BOARD_BENCHMARK.md)导出 71 页，2,225 个可定位位号。每板抽查两次真实选中，含多页及分单元。`scripts/test_eda_ready.cjs` 覆盖延迟就绪与错误项目。 | 通过 |
+| A67 | 缺电压时可补录与离线复算 | [复算指南](RECHECK.md)、`tests/test_recheck.py`。9 项待确认复算为 2 违规、1 临界、6 通过。拒绝串用和损坏的文件。 | 通过 |
+| A68 | 手册数值可回溯，章节冲突时拒绝 | `tests/test_datasheet_flow.py` 和[宿主证据](DATASHEETS.md)。拒绝错标的 5.5 V，接受第 10 行的 6 V。同料号多位号共用请求。 | 通过 |
+| A69 | 负电源与电阻工作限值 | `tests/test_working_limits.py` 核对正负电源间压差、过载与稳态的区别、27 条新增型号的功率约束。四板 663 条检查补到稳态限值但仍缺网络电压。 | 通过 |
+| A70 | 枚举输入电压与电阻公差组合 | `tests/test_corners.py`、[示例](../demo/corners.study.html)。R1 从 96.0% 上升到 101.1%，500 mW 假设下为 50.5%。原方案仍触发拦截。 | 通过 |
+| A71 | 反算压差并列出优先核对的资料 | `tests/test_triage.py` 检查临界与违规点的两侧、正负压差、工作上限及电容降额。四板可反算 2,371 项，[适用范围](TRIAGE.md)限于两端阻容。 | 通过 |
+| A72 | 新装环境与浏览器交互 | `scripts/check_wheel.py` 隔离安装，`scripts/build_kit.py` 在无 pip 的虚拟环境解压复验。真实 Chrome 点选六份报告和七个视频章节，检查手机端宽度。 | 通过 |
+| A73 | 无声视频和命令复现 | [19 段字幕](../demo/walkthrough.srt)、[实测数据](../demo/walkthrough-evidence.json)、[复拍步骤](../demo/README.md)。110 秒，完整解码 2,750 帧，无音轨。非实时模式读取已有导出。 | 通过 |
+
+`python scripts/quickcheck.py` 执行六组离线校验。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
+
 ### v0.8.0 增量验收
 
 | 编号 | 目标 | 证据 | 结果 |
@@ -88,10 +103,10 @@
 
 | 编号 | 目标 | 证据 | 结果 |
 | --- | --- | --- | --- |
-| A56 | 工况变化应触发复验，候选不覆盖原结论 | `tests/test_study.py`，36 V 基准通过，52 V 两项违规、1 项临界，候选通过 | 通过 |
-| A57 | 保留未知项，避免空表和阈值误判 | `tests/test_review_boundaries.py`，空网表、浮点边界、异常输入 | 通过 |
-| A58 | 模型值可定位，虚构量值不得填入 | `tests/test_rating_trace.py`，手册数量单位匹配、错误单位、拒绝 999 V | 通过 |
-| A59 | 同一份离线报告可复验 | `scripts/test_study_ui.cjs`，jsdom 测试方案切换、选择、筛选、无匹配项；未人工检查浏览器布局 | 交互测试通过 |
+| A56b | 工况变化应触发复验，候选不覆盖原结论 | `tests/test_study.py`，36 V 基准通过，52 V 两项违规、1 项临界，候选通过 | 通过 |
+| A57b | 保留未知项，避免空表和阈值误判 | `tests/test_review_boundaries.py`，空网表、浮点边界、异常输入 | 通过 |
+| A58b | 模型值可定位，虚构量值不得填入 | `tests/test_rating_trace.py`，手册数量单位匹配、错误单位、拒绝 999 V | 通过 |
+| A59b | 同一份离线报告可复验 | `scripts/test_study_ui.cjs`，jsdom 测试方案切换、选择、筛选、无匹配项；未人工检查浏览器布局 | 交互测试通过 |
 | A60 | 限定同版本、同样例的厂商比较 | `tests/test_vendor_registry.py`，不同版本、样例及提示词分组，跨传输方式去重 | 逻辑通过，历史 6 条未计入新版实测 |
 | A61 | Windows 无界面导出 | `doctor --probe` 实测连接成功且版本匹配，三个 .eprj3 均生成网表和 BOM，`tests/test_e2e.py` 四项通过 | 通过 |
 | A62 | 视频和实测记录一致 | [18 段分镜](../demo/SCRIPT.md)、[导出摘要](../demo/evidence.json)、[同款工况报告](../demo/marginal.study.html)，FFmpeg 完整解码 | 通过 |
@@ -119,6 +134,8 @@ python3 -m margin_sentinel.cli scan --project cases/<case>/*.eprj3 \
 
 ## 3. 真实公开工程（EDA-Pager）
 
+以下为历史记录。当前版本另有[四板导出与对照数据](BOARD_BENCHMARK.md)，包含最新 EDA-Pager 复验。
+
 来源与许可：OSHWHub `https://oshwhub.com/course-examples/eda-pager`，作者 JasonYANG170，GPL 3.0，`allow_reprint=false`；附件匿名下载成功，无需登录。原始 `.epro2` 通过 `importProjectByProjectFile`（Offline Client Local Path，`fileFormat: eprj3`）转为 `.eprj3`。详细记录见 `docs/REAL_CASE.md`。
 
 规模：64 个元件、50 个网络、244 个已连接引脚、1 个原理图页。审查耗时约 10–11 s。
@@ -144,7 +161,7 @@ B 的 42 个通过项都是非零应力项（36 个耐压 + 6 个电阻功率）
 | `tests/test_llm.py` | fixture 标注、host 请求/响应、none、openai 缺密钥、抽取只补缺失、提示词约束、来源章节/限值分类契约、抽取电流门禁、旧 schema 兼容、人工配置与缓存优先 |
 | `tests/test_vendors.py` | OpenAI/DeepSeek/Anthropic/Google 的路径、鉴权头、请求体、默认与可覆盖 User-Agent、错误处理、建议改写、缺密钥；厂商默认值；错误回显脱敏、非 JSON 降级、记录文件不含 Key |
 | `tests/test_vendor_registry.py` | 注册表完整性与厂商数量、每个厂商的协议/端点/默认值、Cohere v2 解析与异常信封、免密钥本地模式、厂商前缀配置、报告中的 protocol/vendor_label、`vendors` 子命令、`verify_vendor` 的 transport 与 model_vendor、`verify_matrix` 的 argv/汇总分类/标注/dry-run |
-| `tests/test_mcp_server.py` | MCP 握手与协议版本回落、通知无响应、未知方法、非法 JSON 不中断、批量请求、`tools/list`、五个工具的参数与错误语义、stdio 子进程端到端 |
+| `tests/test_mcp_server.py` | MCP 握手与协议版本回落、通知无响应、未知方法、非法 JSON 不中断、批量请求、`tools/list`、七个工具的参数与错误语义、stdio 子进程端到端 |
 | `tests/test_offline.py` | 离线 `.enet` + BOM 摘要与关键 finding、`--fail-on`、参数组合错误、缺失文件、脱敏 |
 | `tests/test_config.py` | 缺失配置、非法 JSON、NaN rail、critical>violation、非法正则、零/负 rail、缓存目录/有效期校验 |
 | `tests/test_report.py` | Markdown「判定依据」「无法判定原因」「未映射网络」、`diagnostics`、限值类型统计、未知项不混入通过、JSON 往返、脱敏 |
@@ -168,20 +185,20 @@ CI 在 `ubuntu-latest` / `windows-latest`（Python 3.10 / 3.12）跑同一套非
 
 ## 5. 未验证 / 限制
 
-1. 只在 JLCEDA Pro 4.1.126 Linux x64 上验证；其他版本/平台的 CLI 行为未验证。
-2. 三个自建案例是自动生成的测试电路；另审查了 1 个公开 EDA-Pager 工程，但未对真实商业产品做设计签核级人工复核。
-3. 没有做 GUI 目视检查；连接关系以导出的网表为准。T 型连接、junction、自动网络名仍需人工复核；真实工程中 `$1Nx` 的电压来自人工按原理图配置。
+1. 实测包含 Linux 4.1.126 和 Windows 4.1.128。其他版本和平台仍需验证。
+2. 三个自建案例是测试电路。四个公开工程主要验证导出、定位和规则复算，没有进行量产设计签核。
+3. 浏览器已做目视和交互验证。连接关系仍以导出网表为准，T 型连接、junction 及自动网络名需要人工复核。
 4. 没有做热、浪涌、EMC、寿命、降额曲线等检查；规则范围见 README。
 5. 器件库额定值可能缺失或过时；`part_ratings`、本地料号缓存与 LLM 抽取都需要可追溯出处，缓存超过 `max_age_days` 会被跳过。
 6. 真实 API 记录共 6 条，适配器共 19 个：厂商模式 3 条为 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 3 条为 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）经 `eazydata.org/v1`（均 `ok=true`，2026-12-05），记录 `vendor=openai`，只验证兼容适配器与中转入口，不代表对应厂商原生协议。六条记录的 `current_rating_a` 均返回 2.4 A（典型负载电流），说明模型对额定值语义仍有偏差；这些值现在只作为元数据保留、不参与判定，需人工复核。5 条中转记录不代表厂商直连。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）只有本地 mock HTTP 测试，没有真实运行记录。
 7. 宿主模式只用 1 个真实器件（IP5306）验证，`pdftotext` 只处理过这一份可复制文本 PDF；未做多器件抽取准确率评估，扫描版 PDF 需要 OCR。
-8. host 模式只校验 JSON 结构与类型，不校验证据语义；`confidence` 不参与判定，结果仍须工程师复核。
+8. 手册核对支持数值、单位、可识别的章节及摘要。多列表格、引脚适用性和具体工况仍需工程师核对。置信度不参与判定。
 9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。
-10. 端到端测试依赖本机 `/home/user/margin-work` 与 `user` 用户；不同部署需通过 `--eda-user` / `--display` / 工作目录调整。
+10. 端到端测试要求可用的 EDA CLI。Windows 使用 `MARGIN_EDA_BINARY`，必要时设置 `MARGIN_EDA_WORK_ROOT`。Linux 还需显示服务和适用的非 root 用户。
 11. 同网两脚、不同网络但声明电压相同、0Ω 电阻一律判 `unknown`，可能把确实无应力的项目也列入待确认；这是有意的保守策略。
 12. 多电源域器件只有一个额定值：最高电位超过它时判 `multi_rail_ambiguous`；通过边界（绝对最大值按降额线，工作上限为 100%）与其 50% 下界之间判 `multi_rail_understated`；更低的比值按正常通过。绝对最大值 80%–100% 区间仍按单一限值判 `critical`，不按单引脚限值细分，需要人工按引脚复核。两个已连接端子的两端负载按引脚间压差；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按最高引脚对地电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按最高引脚对地电压；其余按已连接引脚数而非识别类型选择，封装空置引脚不计。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力，需人工复核。蜂鸣器、保险丝是两端负载，仍按压差；连接器/开关/保险丝等单一触点额定值通常不触发多电源域守卫。
 13. 公开真实工程报告已脱敏，不能从仓库重建上游 64 器件/50 网络的完整连接；复现需自行下载 `.epro2`。
-14. 所有厂商 API 模式都会把 finding（含位号、料号、网络名）发往第三方端点；README 已披露，保密设计应使用 `host` 模式。
+14. 厂商模式向选定端点发送手册文本，启用改写时还可能发送位号及网络等信息。脱敏输出不代表禁止外发。见[数据流向](DATASHEETS.md#数据流向)。
 15. 离线模式只读取已导出的 `.enet`/BOM，不重新打开工程，也没有 EDA 版本、页面和导出警告；工程变更后必须重新导出。
 16. 统一参赛话题以官方原文为准：`#嘉立创EDA AI生态热身赛`。README、demo 文案、SUBMISSION 与视频标题/简介必须完整保留该字符串，不得增删空格或使用其他长短变体。
 17. 电源轨推断只读且仅作草稿：网络名模式不是电气测量，`Output Voltage` 也不是绝对最大额定值；引脚名不可用或多输出时脚本只告警不猜值，冲突项不进入 `rails`。确认前不得把 `--config-snippet` 直接用于正式审查。

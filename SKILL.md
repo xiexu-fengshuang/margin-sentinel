@@ -9,6 +9,14 @@ Use this skill when a user asks for a schematic/BOM electrical safety-margin rev
 
 The CLI is the source of truth. Do not invent measurements, ratings or conclusions. Run it, read the JSON, and report exactly what it found.
 
+## Plan the review
+
+For a multi-board project select one board with `--board`. Set `MARGIN_EDA_WORK_ROOT` to an existing editor-approved projects directory when the client restricts access to temporary files. Use `--review` to retain a local snapshot. Use `--study` for explicit conditions or independently varied supply endpoints and resistor tolerances. All three interactive modes (`--review`, `--study`, `--schematic`) can expose design details and are mutually exclusive with `--redact`.
+
+1. Use `margin-sentinel triage --report <study.html>` to list missing inputs, datasheet groups, and two-terminal R/C differential thresholds. Select `--condition` by exact name and `--candidate` only for the hypothetical variant. Report scope and coverage, including checks without an inverse. These limits do not specify a recommended operating voltage. See `docs/TRIAGE.md`.
+2. When the user provides voltages, run `margin-sentinel recheck --report <study.html> --inputs <rails.json> --fail-on violation`, or supply `--rail NET=V`. Preserve signs. This uses the original rule settings and topology without contacting the editor or a model. A condition-specific value takes precedence over an updated baseline.
+3. Summarize newly detected violations, unresolved checks, and any new unknowns. The severity gate always uses the original design. A digest guards against mismatched data and does not establish authorship. Rescan after design or evidence changes. See `docs/RECHECK.md`.
+
 ## Locate a component
 
 For a requested schematic view, use `scan --project ... --schematic` with an optional study. Both study files may contain full page images. Keep them private unless the user intends to share them. Never combine with redaction or an offline netlist. Use `locate --report <study.json path> --ref C1` or `margin_sentinel_locate` to return the page and coordinates. Only pass an explicit session for a requested live selection in that project. Report live success only when `live` is true. Rescan after edits before drawing conclusions about electrical margins.
@@ -162,8 +170,7 @@ margin-sentinel scan --project MyBoard.eprj3 \
 }
 ```
 
-Requests are only created when a matching file exists at
-`fixtures/datasheets/<supplier_part or part>.{txt,md,pdf}`.
+Use `--datasheets <folder>` to restrict input to the provided directory. The default is `fixtures/datasheets`. Requests require a matching supplier part or MPN with `.txt`, `.md` or `.pdf` extension. Copy `text_sha256` from the request into the response. The host should identify the section and class of each supplied limit. Verify the source, pin and conditions before using any value. See `docs/DATASHEETS.md`.
 
 ### Step 2 — host fills responses
 
@@ -232,7 +239,7 @@ Extracted `current_rating_a` is metadata only: it is never written to `current_l
 
 For resistors the voltage rating is the continuous working voltage (`Operating Voltage (Max)`, `Max. Working Voltage`, `Working Voltage`, `Rated Voltage`, `Voltage Rating`, `Voltage-Supply(Max)`, in that order); `Overload Voltage (Max)` is a short-pulse rating and cannot substitute for a missing DC working voltage. Report such cases as unresolved. See `docs/WORKING_LIMITS.md`. `capacitor_derating` is an optional config section that tightens the critical threshold per capacitor family (`aluminum_electrolytic`, `tantalum`, `ceramic_class2`); it only ever lowers the threshold, never applies to `operating` limits, and an unconfigured family keeps `severity.critical_at`. When it applies, the finding's `basis` names the family and `inputs.derating_profile` / `inputs.voltage_critical_at` record the threshold used.
 
-The CLI validates JSON keys, value types and null handling, but it cannot verify that the evidence actually supports the number. Keep the quoted datasheet text in `evidence`; return `null` rather than a guess. `confidence` is recorded but does not affect severity.
+The CLI checks quantities, units and recognizable headings. Evidence matches may still refer to other pins, conditions or part variants. Keep the quoted datasheet text in `evidence`; return `null` rather than a guess. `confidence` is recorded but does not affect severity.
 
 A real end-to-end host run on IP5306 (public datasheet PDF → `voltage_max_v = 6.0` → U6 critical at 5/6 = 83.3%) is archived in `docs/HOST_RUN.md` with the exact requests, responses and commands.
 
@@ -240,7 +247,7 @@ A real end-to-end host run on IP5306 (public datasheet PDF → `voltage_max_v = 
 
 `--llm fixture` reads `fixtures/extractions/<part>.json` and `fixtures/suggestions/<id with ':' replaced by '__'>.md`. It is explicitly labelled `llm-fixture` in the report and requires no API key. Fixture data is for tests only; never present it as a real model result or a real datasheet.
 
-The repository's datasheet fixture starts with `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`.
+The synthetic C14663 fixture starts with `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`.
 
 ## Vendor API modes
 
@@ -279,7 +286,7 @@ python -m margin_sentinel.mcp_server --list-tools   # tool definitions as JSON
 python -m margin_sentinel.mcp_server                # stdio server (installed: margin-sentinel-mcp)
 ```
 
-Tools: `margin_sentinel_scan_netlist`, `margin_sentinel_scan_project`, `margin_sentinel_doctor`, `margin_sentinel_list_vendors`. The scan tools accept the same options as the CLI (`config`, `out_dir`, `report_name`, `llm`, `llm_model`, `rails`, `redact`, `no_topology`, `include_findings`, `include_markdown`) and return the same verdict, summary and findings. Tool failures come back as `isError` results with a readable `error`, so retry with corrected arguments; only malformed calls are JSON-RPC errors. `margin_sentinel_doctor` returns `ok: false` (not an error) when the editor CLI is missing. Host configuration and error semantics: [`docs/MCP.md`](docs/MCP.md).
+The seven tools are `margin_sentinel_scan_netlist`, `margin_sentinel_scan_project`, `margin_sentinel_triage`, `margin_sentinel_recheck`, `margin_sentinel_locate`, `margin_sentinel_doctor` and `margin_sentinel_list_vendors`. The scan tools accept the same options as the CLI (`config`, `out_dir`, `report_name`, `llm`, `llm_model`, `rails`, `redact`, `no_topology`, `include_findings`, `include_markdown`) and return the same verdict, summary and findings. Tool failures come back as `isError` results with a readable `error`, so retry with corrected arguments; only malformed calls are JSON-RPC errors. `margin_sentinel_doctor` returns `ok: false` (not an error) when the editor CLI is missing. Host configuration and error semantics: [`docs/MCP.md`](docs/MCP.md).
 
 ## Error handling
 
@@ -294,7 +301,7 @@ Tools: `margin_sentinel_scan_netlist`, `margin_sentinel_scan_project`, `margin_s
 | `PERSIST_TIMEOUT` | save took too long | retry with a larger timeout; check disk space |
 | `no netlist could be exported` | all pages skipped | inspect `warnings`, verify the project in the editor |
 | `exactly one of --project or --netlist is required` | both or neither passed | pass one input mode; `--bom` only works with `--netlist` |
-| `config not found` / `invalid JSON` / `must be ...` | bad or missing rule config | fix the path/JSON; all thresholds and rails must be finite positive numbers |
+| `config not found` / `invalid JSON` / `must be ...` | bad or missing rule config | fix the path/JSON; thresholds must be finite and positive, rail voltages may be signed or zero |
 | `MARGIN_LLM_API_KEY` / `DEEPSEEK_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` (or any vendor key from `margin-sentinel vendors`) not set | vendor mode without key | export the matching key, or switch to `none`/`fixture`/`host`; do not block the rule report |
 | LLM HTTP error / invalid JSON | endpoint or model failure | keep rule-template suggestions, report the failure as a warning |
 | PDF text extraction failed | no `pdftotext`, or scanned PDF | install `poppler-utils` or supply text; no OCR is performed |
@@ -314,6 +321,6 @@ Always return:
 - the `diagnostics` counts (limit sources, limit classes, unmapped nets) when explaining coverage; if `--redact` was used, `components`/`nets`/`unmapped_nets` are empty by design and only findings/statistics remain;
 - zero-differential, zero-resistance and multi-rail-ambiguous items under **待人工确认**, not under pass;
 - skipped pages / warnings;
-- the applicable limitations from `README.md` (active-document export, junctions, automatic net names needing explicit rails, non-root/Xvfb, UTF-16 BOM, limited rule scope, `.epro2` needs official import, offline netlists are snapshots, host evidence not machine-verified, real vendor API runs still needing a user key).
+- the applicable limitations from `README.md` (active-document export, junctions, automatic net names needing explicit rails, non-root/Xvfb, UTF-16 BOM, limited rule scope, `.epro2` needs official import, offline netlists are snapshots, limits of automatic evidence matching, real vendor API runs still needing a user key).
 
 Use the user's language. Keep the report's measurement units (V, mW/W, mA/A) and do not round away a violation.

@@ -2,17 +2,50 @@
 
 `#嘉立创EDA AI生态热身赛`
 
-**原理图在 36 V 下全部通过，输入升到 52 V，哪些器件先越限？**
+**同样是 49 V，10 kΩ 电阻为什么会从临界变成越限？**
 
-裕量哨兵读取嘉立创 EDA 专业版 `.eprj3` 工程或导出的网表与 BOM，检查耐压、功率和电流。Agent 从手册提取限值，规则引擎复算每个工况。点开任意一格，就能查到位号、应力、限值来源和整改建议。
+裕量哨兵是面向嘉立创 EDA 专业版的原理图审查 Agent。它读取 `.eprj3` 工程或网表与 BOM，核对手册里的限值，按电压、功率和电流规则计算裕量。可以从越限项回到图纸，核对器件公差、比较候选额定值，也可以列出还缺哪些资料。
 
-**[下载原理图联动报告 · v0.8](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)**　保存到本地后直接打开，无需安装 EDA。点击 C1 的“上限”格，查看原图中被圈出的电容。切换到“候选复验”，对比 52 V 下的 104% 与 65%。点击“查看整页”，再点 R1 的圆圈，查看同一工况下的电阻检查。此报告来自仓库的 `.eprj3` 样例。
+**[下载完整项目 ZIP](https://github.com/xiexu-fengshuang/margin-sentinel/archive/refs/heads/main.zip)**　解压后打开根目录的 `index.html`，可直接播放视频、按章节跳转并操作六份报告。查看无需安装 Python、EDA 或配置密钥。
+
+[观看 1 分 50 秒无声演示](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4)　·　[下载交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[目标验收表](docs/ACCEPTANCE.md)　·　[Agent / MCP](docs/MCP.md)
+
+| 合成网表中的 R1 | 两端压差 | 电阻值 | 功率限值 | 功率占用 | 判定 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 标称阻值 | 49 V | 10 kΩ | 250 mW | 96.0% | 临界 |
+| 阻值下偏 5% | 49 V | 9.5 kΩ | 250 mW | **101.1%** | 违规 |
+| 假设提高额定功率 | 49 V | 9.5 kΩ | 500 mW | 50.5% | 通过 |
+
+在边界 3，P = 49² / 9,500 ≈ 253 mW。反算这条功率规则的越限点，√(0.25 × 9,500) ≈ **48.734 V**。点击下图下载 HTML，打开后点选 R1 的不同组合并切换“候选复验”。[反算公式与适用范围](docs/TRIAGE.md)
+
+[![在电压与阻值的四组边界中，49 V 与 9.5 kΩ 的组合暴露了功率越限](demo/corners-preview.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html)
+
+## 用一条命令复现 v0.9.0
+
+在仓库根目录运行，Python 3.10+ 即可。默认使用保存的工程导出与宿主回答，不访问在线模型。
+
+```shell
+python scripts/quickcheck.py
+```
+
+预期显示 `1/6` 到 `6/6` 和 `OK`。脚本验证保存的图纸坐标、错误手册回答、正确手册回答、公差边界、离线补录和压差反算。模拟越限触发退出码 1 也是校验的一部分。打开 `demo/out/check/corners.study.html` 可逐项查看结果。
+
+| 工程师要回答的问题 | 可复核的结果 |
+| --- | --- |
+| [手册中出现过这个数字，就能用吗？](docs/DATASHEETS.md) | 故意把 IP5306 的 5.5 V 推荐上限标错，工具拒绝采用。宿主给出的 6 V 极限值可回溯至手册摘录第 10 行。 |
+| [电压不全时先查什么？](docs/RECHECK.md) | 从影响范围大的网络开始，补齐三条示例电压。9 项待确认变成 2 项违规、1 项临界、6 项通过。 |
+| [能处理多大的图纸？](docs/BOARD_BENCHMARK.md) | 4 个公开工程、71 页、2,225 个器件。实机抽查 8 次定位并回读选中对象。3,210 条检查里有 3,158 条初始待确认。图纸定位和电气判定分开统计。 |
+| [缺少电压时，手册还能帮什么忙？](docs/WORKING_LIMITS.md) | 同一批网表补入 27 个已核对料号后，能反算压差阈值的检查从 1,708 条增至 2,371 条。新增的 663 条仍需核实电压。 |
+
+## 从越限项定位到原理图
+
+**[下载原理图联动报告 · v0.9](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)**　保存到本地后直接打开，无需安装 EDA。点击 C1 的“上限”格，查看原图中被圈出的电容。切换到“候选复验”，对比 52 V 下的 104% 与 65%。点击“查看整页”，再点 R1 的圆圈，查看同一工况下的电阻检查。此报告来自仓库的 `.eprj3` 样例。
 
 [![52 V 工况下 C1 越限，原理图同步圈出电容，点击下载离线报告](demo/schematic-preview.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)
 
 用 Agent 查图时，可调用 `margin_sentinel_locate`。在仓库根目录运行 `python -m margin_sentinel.cli locate --report demo/marginal.study.json --ref C1` 可离线得到图页和坐标。[如何在 EDA 里选中并缩放](docs/STUDY.md#原理图定位)
 
-**[下载合成网表交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [演示视频 v0.7 · 无声字幕版](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
+**[下载合成网表交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/bus.study.html)** · [复现实验](docs/STUDY.md) · [历史视频 v0.7 · 无声字幕版](demo/margin-sentinel-demo.mp4) · [真实工程 EDA-Pager](docs/REAL_CASE.md) · [目标验收表](docs/ACCEPTANCE.md) · [MCP 接入](docs/MCP.md)
 
 | 合成示例 · 原方案 | 30 V | 基准 36 V | 40 V | 52 V | 候选复验 · 52 V |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -20,10 +53,10 @@
 | R1 功率 | 36% | 51.8% | 64% | **108.2% 违规** | 54.1% |
 | D1 反向耐压 | 50% | 60% | 66.7% | **86.7% 临界** | 65% |
 
-**从源码复验 v0.8.0**　Python 3.10+，无需 EDA、密钥或第三方运行库。在仓库根目录执行下方命令，打开 `demo/out/bus.study.html`，点选 C1 的“上限”格，再切换到“候选复验”。
+**单独复验上表的合成示例**　运行下方命令，打开 `demo/out/bus.study.html`，点选 C1 的“上限”格，再切换到“候选复验”。
 
 ```shell
-python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm host --llm-responses docs/host-run/ip5306-responses.json --out demo/out
+python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm host --llm-responses docs/host-run/ip5306-bound.json --out demo/out
 ```
 
 基准 9 项通过。原方案跨工况为 **2 项违规、1 项临界、6 项通过**，候选 9 项通过。去掉两个 `--llm` 相关参数，U1 缺少手册限值，候选变为数据不全。示例回放已存的宿主抽取结果，本次运行不访问模型服务。
@@ -46,7 +79,7 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
 | 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
 | 模型接入 | 19 个厂商适配器（4 种线路协议）；真实 API 运行记录 6 条，见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) |
-| 验证 | 本地实测 460 项测试（含 5 项 EDA 端到端）、3 个真实 `.eprj3` 端到端案例、1 个公开工程（EDA-Pager） |
+| 验证 | 本地 601 项测试通过（含 5 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
 | 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
 
 ## 已实测环境
@@ -67,9 +100,13 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 
 ```powershell
 $env:MARGIN_EDA_BINARY = 'D:\EDA\lceda-pro.exe'
+$env:MARGIN_EDA_WORK_ROOT = "$HOME\Documents\LCEDA-Pro\projects"
 python -m margin_sentinel.cli doctor --probe
-python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --out demo/out --report-name marginal
+python scripts/quickcheck.py --live
+python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --schematic --study demo/conditions.json --out demo/out --report-name marginal
 ```
+
+工程目录请填写客户端允许访问的实际已有目录。多板工程用 `--board "板名"` 选择。`--schematic` 报告含原始图纸，勿用于需要脱敏的交付。
 
 普通 `doctor` 查询当前状态，编辑器尚未启动时可能显示 `connected: false`。`--probe` 会建立临时无界面会话，要求连接成功且版本匹配，然后关闭会话。上述扫描会生成 `demo/out/marginal.study.html`，原工况为临界，52 V 工况违规，80 V 候选复验通过。
 
@@ -192,7 +229,7 @@ py -3.12 scripts/run_tests.py
 | 方式 | 入口 | 说明 |
 | --- | --- | --- |
 | Agent Skill | [`SKILL.md`](SKILL.md) | 宿主读取 `SKILL.md` 后自行拼 `margin-sentinel` 命令；含 host 模式提示词与错误处理表 |
-| MCP 服务器 | [`docs/MCP.md`](docs/MCP.md) | 零依赖 stdio 服务器，暴露 `margin_sentinel_scan_netlist` / `margin_sentinel_scan_project` / `margin_sentinel_locate` / `margin_sentinel_doctor` / `margin_sentinel_list_vendors` 五个工具 |
+| MCP 服务器 | [`docs/MCP.md`](docs/MCP.md) | 零依赖 stdio 服务器，暴露 `margin_sentinel_scan_netlist` / `margin_sentinel_scan_project` / `margin_sentinel_triage` / `margin_sentinel_recheck` / `margin_sentinel_locate` / `margin_sentinel_doctor` / `margin_sentinel_list_vendors` 七个工具 |
 
 ```bash
 # MCP：打印工具定义 / 作为 stdio 服务器运行
@@ -583,7 +620,7 @@ margin-sentinel scan \
 
 ## 真实公开工程验证（EDA-Pager）
 
-除自建案例外，已对一个公开的立创 EDA 工程完成真实审查：
+已对 [RA6E2、X86-PC、H610 和 EDA-Pager 四个公开工程](docs/BOARD_BENCHMARK.md)完成实机复验。下方保留 EDA-Pager 早期运行记录。当前版本的连续工作电压处理见[电阻限值复核](docs/WORKING_LIMITS.md)。
 
 - 来源：[EDA-Pager寻呼机](https://oshwhub.com/course-examples/eda-pager)（OSHWHub，GPL 3.0，`allow_reprint=false`）。原始附件匿名下载，无需登录。
 - 原始工程是 `.epro2`，通过官方编辑器 API `importProjectByProjectFile` 转为 `.eprj3`；转换脚本为 `scripts/import_project.js`，一键复现为 `scripts/fetch_real_case.sh`。
@@ -744,7 +781,7 @@ Windows 4.1.128 已验证原生无界面导出。旧版 3.2.175 可改用已导�
 | GitHub 公开仓库、中文 README、目标验收表 | 本文件、[`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) |
 | 真实、连续的 Commit / PR 记录 | `git log`；提交时保留开发过程，不做一次性导入 |
 | 至少 3 个可运行测试案例、安装步骤、命令、预期结果 | `cases/normal`、`cases/marginal`、`cases/violation`，命令与预期见上文；另有 `examples/offline` 离线案例 |
-| 真实输入、操作过程、可核验输出、异常处理、功能与限制 | `demo/SCRIPT.md` 分镜、[`demo/README.md`](demo/README.md) 录制说明、本文件「已知限制」 |
+| 真实输入、操作过程、可核验输出、异常处理、功能与限制 | [六组运行记录](demo/walkthrough-evidence.json)、[`demo/README.md`](demo/README.md) 录制说明、本文件「已知限制」 |
 | 至少验证一家模型厂商，注明模型版本、样例、预期、命令 | [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)、`scripts/verify_vendor.py`、`scripts/verify_matrix.py`、`docs/vendor-runs/`（6 条 `ok=true` 记录：DeepSeek 直连；Anthropic `claude-sonnet-4.5`、Gemini `gemini-3.1-pro` 与 3 条经 `eazydata.org` OpenAI 兼容入口的 `grok-4.7` / `gpt-5.6-terra` / `glm-5` 为中转；汇总见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md)） |
 | Agent 接入（Skill / Workflow / MCP） | [`SKILL.md`](SKILL.md)、[`docs/MCP.md`](docs/MCP.md)、`margin_sentinel/mcp_server.py`、`margin-sentinel vendors` |
 | 统一话题 | 本 README 顶部与视频文案模板 |
@@ -767,7 +804,7 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-2026-12-13 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**460 passed，无跳过**。其中 5 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 455 passed, 5 deselected。
+2026-12-15 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**601 passed，无跳过**。其中 5 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 596 passed, 5 deselected。
 
 GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.10 / 3.12 上测试无 EDA 路径。Windows 实机测试需显式设置 `MARGIN_EDA_BINARY`，Linux 需要命令行和显示服务。
 
@@ -795,7 +832,7 @@ margin-sentinel/
 │   ├── rules.py                 # 耐压 / 功率 / 电流规则
 │   ├── topology.py              # 唯一串联回路的电流估算（LED / 分压）
 │   ├── llm.py                   # 厂商注册表与适配器（4 种协议、19 个厂商）
-│   ├── mcp_server.py            # MCP stdio 服务器（5 个工具，零依赖）
+│   ├── mcp_server.py            # MCP stdio 服务器（7 个工具，零依赖）
 │   ├── pipeline.py              # 端到端与离线流水线
 │   └── report.py                # JSON + Markdown 报告
 ├── cases/
@@ -838,7 +875,7 @@ margin-sentinel/
 
 ## 已知限制
 
-1. **导出依赖“已打开并激活”的文档。** 未激活页面的网表/BOM 为空；`export.js` 已逐页 `openDocument` 并等待一致性，但跳过页仍会在 `warnings` 中列出。报告只代表成功导出的页面。
+1. **扫描按板隔离。** 客户端需打开并激活正确的文档。每板导出一份完整网表和 BOM，图纸定位另逐页核对文档及图元。多板项目一次选择一板，导出异常应先查看错误和警告。
 2. **T 型连接需要 junction。** 自动生成的导线如果只是端点相交而未放置 junction，电气连接可能不符合预期。`scripts/build_case.js` 生成的工程虽已用导出的网表验证网络名，但版图/布线仍需在 GUI 中目视复核。
 3. **自动网络名不会自动有电压。** 如 `$1N5`、`$1N17` 这类网络必须写入 `rails` 或通过 `--rail` 映射，否则相关检查为「待确认」。映射值来自人工/配置，工具不会从原理图拓扑自动推断电源轨。
 4. **Linux 下的 headless 条件。** 必须有 X display（如 Xvfb）、必须以非 root 用户运行；`--no-sandbox` 不被 CLI 接受；没有 DISPLAY 会报 `SPAWN_OWNER_TIMEOUT` / `GLDisplayEGL::Initialize failed`。Windows 上没有可用的 headless 导出路径，只能用离线模式审查已导出的 `.enet` 与 BOM。
@@ -848,16 +885,16 @@ margin-sentinel/
 8. **额定值来自器件库/配置/料号缓存，可能缺失或过时。** 工具不会猜；缺失即「待确认」。缓存的 `fetched_at` 超过 `max_age_days` 会被跳过并给出警告；使用 `part_ratings`、缓存或手册抽取时都必须能给出出处。
 9. **手册抽取依赖可复制文本。** 扫描版 PDF 需要 OCR；`pdftotext` 失败会作为警告，不会伪造抽取结果。
 10. **案例是自动生成的测试电路。** 已通过导出的网表验证连接关系，但没有做人工原理图审美/布线评审；它们用于验证审查流水线，不代表可直接投产的设计。
-11. **真实工程只覆盖 1 个公开项目。** EDA-Pager 的库属性、网络命名和电源拓扑不代表所有工程；加入料号缓存后仍有 52 个待确认项，主要为缺耐压属性、电位差为 0、无法推算电流，以及 1 个多电源域单一额定值可能低估应力。更多工程需要继续补充验证。
+11. **公开样本有边界。** 四板实测验证了导出、位号、图纸和假设输入下的复算。没有逐位号实测电压或专业签核，也没有测得工业设计上的误报率。
 12. **`.epro2` 依赖编辑器 API 转换。** 旧格式不能直接 `open`，必须通过 `importProjectByProjectFile` 转为 `.eprj3`；该 API 的可用性随编辑器版本变化。
-13. **宿主/厂商抽取只校验结构与来源，不证明数值真实。** CLI 校验数值为正数，并对 `current_rating_a` 额外校验 `source_section` 必须是绝对最大额定值章节；但无法证明电压/功率确实来自所附手册，`confidence` 不参与判定。宿主必须保留可复核的原文证据。数值必须是正数；`"6 V"` 这类带单位字符串会被解析，非数值会作为结构化错误记录在 `llm.errors` 并跳过该次抽取。即使电流来源校验通过，抽取值也不会写入 `current_limit_a`。
+13. **模型提供候选，工程师核实适用性。** 工具校验数值、量纲、可识别的章节及可用的响应摘要。无法保证每项参数适用于指定引脚、工况与器件版本。`confidence` 不参与判定，模型给出的电流不直接用于审查。
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 455 项不依赖编辑器，另 5 项需要可用的 EDA CLI。
+17. **测试数量取决于环境。** 596 项不依赖编辑器，另 5 项需要可用的 EDA CLI。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **真实厂商记录只有 6 条，适配器有 19 个。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
-20. **版本与复现范围。** v0.7.0 视频展示 Windows 真实工程运行、候选复验及宿主响应回放。单独安装 wheel 不含仓库案例和手册，复验请在源码仓库根目录执行。
+20. **版本与复现范围。** v0.9.0 演示含真实工程导出、合成网表、故意构造的错误回答和保存的宿主回复。Wheel 包含默认配置、选定的缓存和摘录。完整案例、视频和复验脚本请从仓库下载。
 21. **模型数值核对。** 扫描时，模型补入的耐压和功率必须在手册文本中匹配到同量纲数值，显式声明为工作条件或其他类型的值不采用。匹配行号只能帮助定位，仍需确认引脚和适用条件。多行、单位分列等情况可能匹配失败，详见[复验说明](docs/STUDY.md)。
 
 ## License
