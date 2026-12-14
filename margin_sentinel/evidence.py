@@ -11,8 +11,10 @@ _TRANSIENT = re.compile(
     r"overload|short[- ]?time|puls(?:e|ed)|withstand|surge|transient|\bESD\b|过载|过负荷|脉冲|浪涌|瞬态|静电", re.I)
 _OPERATING = re.compile(
     r"\b(?:recommended\s+)?operating\s+(?:conditions?|range|parameters?|voltage)\b|"
-    r"\b(?:typical|electrical)\s+characteristics\b|\btyp(?:ical)?\.?(?:\s|$)|"
-    r"推荐工作|建议工作|工作条件|电气特性|电学特性|典型值", re.I)
+    r"\b(?:typical|electrical)\s+characteristics\b|\btyp(?:ical)?\b|"
+    r"\b(?:recommended|nominal|test)\s+(?:input|supply|conditions?|voltage|power|circuit|parameters?)\b|"
+    r"推荐工作|建议工作|工作条件|电气特性|电学特性|典型值|(?:gate[- ](?:to[- ])?source|gate)\s+threshold|VGS\s*\(\s*th\s*\)|栅(?:极|源)?阈值|"
+    r"(?:推荐|建议|测试|试验|标称)(?:输入|供电|电源|电压|功率|条件|电路)", re.I)
 _RATINGS = re.compile(
     r"absolute\s+max|maximum\s+ratings?|rated\s+(?:values?|voltage|power)|极限参数|绝对最大|额定(?:值|电压|功率)", re.I)
 _QUANTITY = {
@@ -20,6 +22,27 @@ _QUANTITY = {
     for field, unit in (("voltage_max_v", "V"), ("power_w", "W"))
 }
 _UNIT = re.compile(r"\d\s*[uµmkM]?[VWA](?![a-zA-Z])")
+_DERIVED_UNIT = re.compile(
+    r"^\s*(?:[/／⁄∕·⋅×*^²³⁻√]|(?:per\b|每)|"
+    r"(?:[mµμkunp]?(?:s|sec|Hz|V|A|K|Ω|m)|°C|℃)\s*(?:\^?\s*[-−]?\s*[12]\b|[⁻¹²]))",
+    re.I,
+)
+_RANGE_FOLLOWS = re.compile(r"^\s*(?:~|～|至|到|[-–—]|\bto\b)\s*[+]?\s*\d", re.I)
+
+
+def _token_issue(line: str, match: re.Match) -> str:
+    """A substring such as '4 W' in '1/4 W' is not evidence of a 4 W rating."""
+    before, after = line[:match.start()], line[match.end():]
+    if _DERIVED_UNIT.match(after):
+        return "derived_unit"
+    if _RANGE_FOLLOWS.match(after):
+        return "range_lower_bound"
+    if re.search(r"\d\s*[,，/／⁄∕]\s*$|[+＋±∓]\s*$|[\d][  ]\s*$", before):
+        return "ambiguous_number"
+    if re.search(r"[-−]\s*$", before) and not re.search(
+            r"\d\s*(?:[uµmkM]?[VW])?\s*-\s*$", before):
+        return "ambiguous_number"
+    return ""
 
 
 def find_datasheet(directory: Path, comp: Component) -> Path | None:
@@ -77,7 +100,8 @@ def match_rating(text: str, value: float, field: str, stated_section: str) -> di
                 continue
             if parsed is None or not math.isclose(parsed, value, rel_tol=1e-12):
                 continue
-            reason = _reason(stated_section) or _reason(line) or (heading[1] if heading else "")
+            reason = (_reason(stated_section) or _reason(line)
+                      or (heading[1] if heading else "") or _token_issue(line, match))
             entry = {"line": n, "section_line": heading[0] if heading else None, "reason": reason,
                      "match": "rating_context" if heading or _RATINGS.search(line) else "quantity_only"}
             if reason:
