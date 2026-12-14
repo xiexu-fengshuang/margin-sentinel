@@ -1,0 +1,64 @@
+{
+  "version": "0.9.0",
+  "mode": "live",
+  "editor": {
+    "version": "4.1.128.eafc08c8",
+    "connected": true,
+    "versionMatch": true
+  },
+  "schematic": {
+    "page": "Board1 / P1",
+    "x": 650,
+    "y": 610,
+    "ratios": [
+      1.04,
+      0.65
+    ],
+    "source": "fresh export"
+  },
+  "negative_control": {
+    "voltage_v": 5.5,
+    "reason": "not_absolute_or_rated",
+    "exit": 1,
+    "verdict": "incomplete"
+  },
+  "host": {
+    "part": "C181692",
+    "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+    "voltage_v": 6,
+    "line": 10,
+    "requests": 1
+  },
+  "corner": {
+    "cases": 4,
+    "r1_ratios": [
+      0.9604,
+      1.0109,
+      0.5055
+    ],
+    "additional_violations": 1,
+    "exit": 1
+  },
+  "recheck": {
+    "before": {
+      "violation": 0,
+      "critical": 0,
+      "pass": 0,
+      "unknown": 9
+    },
+    "after": {
+      "violation": 2,
+      "critical": 1,
+      "pass": 6,
+      "unknown": 0
+    },
+    "source_hash": "169eb798fb89311e7076e6e1440be389cec56199bf9aa56c2293d8b7ea892265",
+    "exit": 1
+  },
+  "threshold": {
+    "ref": "R1",
+    "delta_v": 49.0,
+    "violation_v": 48.73397172404482,
+    "inverted": 6
+  }
+}

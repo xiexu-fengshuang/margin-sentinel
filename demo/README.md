@@ -1,30 +1,61 @@
-# 裕量哨兵 · v0.7.0 演示
+# 裕量哨兵 v0.9.0 · 无声演示
 
-[播放或下载 MP4](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-demo.mp4) · [字幕](subtitles.srt) · [分镜](SCRIPT.md) · [运行证据](evidence.json) · [影片中的工况报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html)
+[观看或下载 MP4](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4) · [中文字幕](walkthrough.srt) · [封面](walkthrough-cover.png) · [六组运行记录](walkthrough-evidence.json) · [四板数据](../docs/board-benchmark.json)
 
-[![50 V 电容在 52 V 下会怎样？](cover.png)](margin-sentinel-demo.mp4)
+[![同样是 49 V，为什么会越限？](walkthrough-cover.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4)
 
-**2 分 21 秒** · 1920 × 1080 · 25 fps · H.264 · 无音轨 · 内嵌中文字幕
+**1 分 50 秒，1920 × 1080，25 fps，H.264。** 19 段中文字幕直接嵌入画面，没有音轨。制片脚本已用 FFmpeg 完整解码并核对 2,750 帧。下载仓库解压后打开根目录 `index.html`，可按章节跳转和查看交互报告。
 
-本片面向投板前核对器件裕量的硬件工程师。画面由实际运行结果、EDA 导出的原理图局部和计算图表编排而成，命令行显示关键输入与输出摘录。原理图来自仓库自建的测试工程。手册环节用合成网表回放已保存的宿主响应。片中没有发起新的在线模型调用，也没有对实物通电测量。
+## 片中操作和证据
 
-## 先复验片中的 C1
+| 时间 | 画面与操作 | 如何复核 |
+| --- | --- | --- |
+| 00:00 | 合成网表，在 49 V 下点选标称 10 kΩ 和下偏 5% 的 R1，再切换候选 | [公差复验](corners.study.html)显示 96.0% → 101.1% → 50.5% |
+| 00:27 | 从 250 mW、9.5 kΩ 反算功率越限点 | [压差阈值](thresholds.html)约 48.734 V，仅针对该项 |
+| 00:33 | 自建 `.eprj3` 的实际导出，点击 C1 上限、切换候选，再点图中 R1 | [原理图联动](marginal.study.html)显示原方案 104%、候选 65% |
+| 00:59 | 故意把 5.5 V 标作极限值，随后回放宿主给出的 6 V | [章节、行号和来源摘要](../docs/DATASHEETS.md)。错误输入由脚本生成，未调用在线服务 |
+| 01:13 | 从网页导出三条示例电压，CLI 实际读取下载文件并复算 | [补录前](review.study.html) 9 项未知，[复算后](rechecked.study.html) 2 项违规、1 项临界、6 项通过 |
+| 01:29 | 四个公开工程的导出、定位及同网表料号资料对照 | [复验步骤](../docs/BOARD_BENCHMARK.md)。新增 663 项连续工作限值，实际电压仍未知 |
+| 01:43 | 离线复验命令和适用范围 | [一键脚本](../scripts/quickcheck.py)，含预期退出码校验 |
 
-影片仍为 v0.7.0 无声版。同一输入的交互报告已升级到 v0.8.0，新增图纸定位与[离线位号查询](../docs/STUDY.md#原理图定位)。
+浏览器操作由 Playwright 在本地执行。影片按分镜编排实际页面、数据摘要、说明图表与光标轨迹。自建工程导出、合成示例、反向测试和宿主回答回放在片中分别标注。没有在实物上加电测量。公开工程仅展示汇总。
 
-下载 [marginal.study.html](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/marginal.study.html) 到本地打开，选择 **C1 → 上限 → 候选复验**。原方案的 52 V / 50 V 为 104%，假设改为 80 V 耐压后为 65%。复验只改动额定值假设，原工程保持不变。[bus.study.html](bus.study.html) 是另一个包含手册抽取的合成示例。
+## 运行与制片
 
-在仓库根目录使用 Windows PowerShell，第一行填写实际支持 CLI 的嘉立创 EDA 专业版路径。实测版本 4.1.128.eafc08c8。
+仅复验数值时，在仓库根目录运行 `python scripts/quickcheck.py`。无需 EDA 或 API 密钥。使用 `--live` 会探测专业版 CLI 并从自建工程副本重新导出。以下为 Windows 复刻本次视频的示例，先改成自己的安装路径和客户端允许的工程目录。制片依赖 Node.js、Chrome、Playwright Core 和 imageio-ffmpeg。
 
 ```powershell
 $env:MARGIN_EDA_BINARY = 'D:\EDA\lceda-pro.exe'
-python -m margin_sentinel.cli doctor --probe
-python -m margin_sentinel.cli scan --project cases/marginal/MarginMarginal1205033104.eprj3 --study demo/conditions.json --schematic --out demo/out --report-name marginal --fail-on violation
+$env:MARGIN_EDA_WORK_ROOT = "$HOME\Documents\LCEDA-Pro\projects"
+python -m pip install -e ".[dev,demo]"
+python scripts/quickcheck.py --live --work-root "$env:MARGIN_EDA_WORK_ROOT"
+npm install --prefix demo/out/video-tools --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+$env:NODE_PATH = (Resolve-Path 'demo/out/video-tools/node_modules').Path
+$env:CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+node demo/record_walkthrough.cjs --preview
+node demo/record_walkthrough.cjs
 ```
 
-第二条命令只在临时会话连通、版本匹配且成功关闭后返回成功。第三条命令写出报告并按预期返回 **1**，因为被拦截的是原方案。输入或执行错误返回 **2**。在 Linux 上使用相同参数，先准备 X11 环境。
+[制片脚本](record_walkthrough.cjs)读取 `demo/out/check/evidence.json` 与发布的四板汇总，在 `demo/out/film09/` 写入分镜图、`walkthrough.mp4` 与 `walkthrough.srt`。不带 `--live` 复拍时会标明使用已保存的导出。字体、编码器和客户端版本变化可能影响画面或字节摘要。上面命令不会替换已发布的视频。
 
-## 重新采集并制片
+## 发布文案
+
+**标题**
+
+同样是 49 V，为什么会越限？裕量哨兵审查嘉立创 EDA 原理图 #嘉立创EDA AI生态热身赛
+
+**简介**
+
+投板前，电阻阻值下偏 5%，原来的功率裕量还够吗？用嘉立创 EDA 专业版导出的原理图和合成网表，演示如何找出临界工况、核实手册数值、反查器件并复算候选方案。
+片中故意构造一条错误回答，另回放已保存的宿主 Agent 抽取记录。四个公开工程共 71 页，图纸定位与电气结论分开验证。缺少电压或限值时保留待确认，实际选型仍需工程师复核。
+源码及复现步骤 https://github.com/xiexu-fengshuang/margin-sentinel
+#嘉立创EDA AI生态热身赛
+
+## 历史影片
+
+[v0.7.0 无声视频](margin-sentinel-demo.mp4)保留了早期三个案例的导出过程。另见[分镜](SCRIPT.md)、[字幕](subtitles.srt)、[证据](evidence.json)和[原封面](cover.png)。以下为旧版制片流程，复刻旧版应使用对应源码。
+
+<details><summary>旧版采集与制片</summary>
 
 ```powershell
 python -m pip install -e ".[dev,demo]"
@@ -37,16 +68,4 @@ python demo/review_film.py
 - `capture_review.py` 逐一打开三个工程副本，校验网表、BOM、基准结论、异常分支、手册回放与 MCP 结果。它另用 [export_page.js](export_page.js) 读取 P1 的原生 PNG。生成的材料位于 `demo/out/review/`，公开的 [evidence.json](evidence.json) 记录本次采集。重新导出时文件元数据可能变化，以结论和位号核验为准。
 - `review_film.py` 使用 Windows 微软雅黑、Consolas 和 imageio-ffmpeg。按 [subtitles.srt](subtitles.srt) 的时间轴分配帧，输出无音轨视频，生成 `demo/out/review.mp4`、`cover.png`、`subtitles.srt` 并整片解码。复跑不会覆盖已发布视频。旧的 `render_demo.py` 和 Linux 录屏脚本只用于历史版本。
 
-## 发布文案
-
-**标题**
-
-50 V 电容接上 52 V 会怎样？裕量哨兵自动审查嘉立创 EDA 原理图 #嘉立创EDA AI生态热身赛
-
-**简介**
-
-投板前，怎样发现原理图里的器件越限？本片用嘉立创 EDA 专业版打开三个测试工程，导出网表与 BOM，逐项核对耐压、功耗，再切换工况验证候选额定值。另用已保存的 AI 手册抽取记录演示证据缺失时的处理。所有示例与报告可在仓库复验。实际选型仍需工程师核实。
-
-https://github.com/xiexu-fengshuang/margin-sentinel
-
-#嘉立创EDA AI生态热身赛
+</details>

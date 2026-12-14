@@ -1,0 +1,144 @@
+"""Build a portable, offline review kit from curated samples and a tested wheel."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+from html.parser import HTMLParser
+import json
+import os
+from pathlib import Path, PurePosixPath
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from venv import EnvBuilder
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from margin_sentinel import __version__
+
+BASE = f"margin-sentinel-{__version__}"
+KIT = BASE + "-offline"
+PROJECT = "MarginMarginal1205033104"
+WHEEL = f"margin_sentinel-{__version__}-py3-none-any.whl"
+# Never take all of demo/, reports/, or the user's local cache.
+ASSETS = [
+    "index.html", "LICENSE", "scripts/quickcheck.py",
+    "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
+    "docs/board-benchmark.json",
+    *("examples/study/" + file for file in ("bus.enet", "config.json", "missing.json", "plan.json", "corners.json")),
+    *("demo/" + file for file in (
+        "margin-sentinel-v0.9.mp4", "walkthrough-cover.png", "walkthrough.srt", "walkthrough-evidence.json",
+        "conditions.json", "rails.json", "checklist.html", "thresholds.html", "marginal.study.json",
+        "bus.study.html", "corners.study.html", "marginal.study.html", "review.study.html", "rechecked.study.html",
+    )),
+    *(f"cases/marginal/{PROJECT}.eprj3/" + file for file in (
+        f"{PROJECT}.eprj3", "eprj3-intro.md", "panel/Panel1.epan2", "pcb/PCB1.epcb2",
+        "sch/Schematic1/P1.esch2", "sch/Schematic1/Schematic1.ecfg",
+    )),
+]
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        for key, path in attrs:
+            if key in ("src", "href", "poster") and path and not path.startswith("#"):
+                self.paths.add(path)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def collect(wheel: Path) -> dict[str, bytes]:
+    if wheel.name != WHEEL:
+        raise ValueError("expected a local wheel named " + WHEEL)
+    data = {}
+    for name in ASSETS:
+        p = ROOT / name
+        if p.resolve() != p or not p.is_file():
+            raise ValueError(f"missing or linked asset: {name}")
+        data[name] = p.read_bytes()
+    links = Links()
+    links.feed(data["index.html"].decode("utf-8"))
+    if missing := links.paths - data.keys():
+        raise ValueError(f"missing offline links: {sorted(missing)}")
+    # The unpacked package works directly in a directory with no pip/network.
+    # The original wheel is included for users who prefer a separate install.
+    data[WHEEL] = wheel.read_bytes()
+    with ZipFile(wheel) as z:
+        for info in z.infolist():
+            name = info.filename
+            if not name.startswith("margin_sentinel/") or info.is_dir():
+                continue
+            if (PurePosixPath(name).as_posix() != name or ".." in name.split("/")
+                    or ":" in name or "\\" in name or name in data):
+                raise ValueError("unexpected package path")
+            source = ROOT / name.replace("margin_sentinel/resources/", "")
+            if (not source.is_file() or source.resolve() != source
+                    or z.read(info) != source.read_bytes()):
+                raise ValueError(f"wheel does not match the working tree: {name}")
+            data[name] = z.read(info)
+    data["使用说明.txt"] = (
+        f"裕量哨兵 {__version__} · 离线演示\n\n"
+        "请先完整解压，然后双击 index.html。视频没有音轨，已内嵌中文字幕。\n"
+        "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
+        "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
+        "查看命令帮助可运行 python -m margin_sentinel.cli --help 。可选安装包位于根目录。\n"
+        "请只运行可信来源的代码与 HTML。SHA256SUMS.txt 用于核对解压后的文件内容。\n"
+        "本包只含自建工程和公开工程汇总。详细源码、测试和复现文档见项目仓库。\n"
+        "https://github.com/xiexu-fengshuang/margin-sentinel\n"
+    ).encode("utf-8-sig")
+    data["SHA256SUMS.txt"] = "".join(f"{sha(data[k])}  {k}\n" for k in sorted(data)).encode("utf-8")
+    return data
+
+
+def build(wheel: Path, out: Path):
+    files = collect(wheel)
+    out = out.resolve()
+    out.mkdir(exist_ok=True, parents=True)
+    target = out / (KIT + ".zip")
+    with TemporaryDirectory(dir=out, prefix="kit-test-") as raw:
+        work = Path(raw)
+        candidate = work / target.name
+        with ZipFile(candidate, "w", compression=ZIP_DEFLATED) as z:
+            for name in sorted(files):
+                info = ZipInfo(KIT + "/" + name)
+                info.compress_type = ZIP_DEFLATED
+                info.external_attr = 0o100644 << 16
+                z.writestr(info, files[name])
+        with ZipFile(candidate) as z:
+            if z.testzip() is not None:
+                raise ValueError("archive CRC failure")
+            z.extractall(work)
+        unpacked = work / KIT
+        for path, expected in files.items():
+            if (unpacked / path).read_bytes() != expected:
+                raise ValueError("archive changed " + path)
+        sandbox = work / "offline-env"
+        EnvBuilder(with_pip=False).create(sandbox)
+        python = sandbox / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "MARGIN_"))}
+        env.update(PYTHONUTF8="1", PYTHONNOUSERSITE="1")
+        subprocess.run([str(python), "scripts/quickcheck.py"], cwd=unpacked, env=env, check=True)
+        evidence = json.loads((unpacked/"demo/out/check/evidence.json").read_text(encoding="utf-8"))
+        live = json.loads(files["demo/walkthrough-evidence.json"])
+        for field in ("version", "host", "corner", "threshold", "recheck", "negative_control"):
+            if evidence[field] != live[field]:
+                raise ValueError(f"offline result differs from recorded evidence: {field}")
+        candidate.replace(target)
+    print(f"Verified {len(files)} files in {target}\nSHA-256  {sha(target.read_bytes())}")
+    return target
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("--out", type=Path, default=ROOT / "demo/out/dist")
+    args = parser.parse_args()
+    build(args.wheel.resolve(strict=True), args.out)

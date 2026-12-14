@@ -1,0 +1,159 @@
+"""Reproduce the judged scenarios from source with one standard-library command."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from margin_sentinel import __version__
+from margin_sentinel.recheck import read_review
+from margin_sentinel.review import digest
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def cli(*args, expected=0):
+    proc = subprocess.run([sys.executable, "-m", "margin_sentinel.cli", *map(str, args)],
+                          cwd=ROOT, capture_output=True, encoding="utf-8")
+    require(proc.returncode == expected,
+            f"{args[0]}: exit {proc.returncode}, expected {expected}\n{proc.stderr[:1000]}")
+    output = json.loads(proc.stdout)
+    require(output["ok"], f"{args[0]} did not complete")
+    return output
+
+
+def report(result):
+    data = read_review(Path(result["study"]["html"]))
+    checksum = data.pop("review_sha256")
+    require(checksum == digest(data) == result["study"]["review_sha256"], "study checksum mismatch")
+    return data
+
+
+def check(out: Path, *, live=False, work_root=None):
+    out = out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    case = ROOT / "examples/study"
+    response = ROOT / "docs/host-run/ip5306-bound.json"
+    base = ("scan", "--netlist", case/"bus.enet", "--out", out, "--config", case/"config.json",
+            "--llm", "host", "--datasheets", ROOT/"fixtures/datasheets")
+    evidence = {"version": __version__, "mode": "live" if live else "offline"}
+
+    schematic = ROOT / "demo/marginal.study.html"
+    if live:
+        doctor = cli("doctor", "--probe")
+        status = doctor["doctor"]
+        require(status["connected"] and status["versionMatch"], "editor readiness failed")
+        evidence["editor"] = {"version": doctor["version"], "connected": status["connected"],
+                              "versionMatch": status["versionMatch"]}
+        options = ["--work-root", work_root.resolve()] if work_root else []
+        project = next((ROOT/"cases/marginal").glob("*.eprj3"))
+        result = cli("scan", "--project", project, "--schematic", "--study", ROOT/"demo/conditions.json",
+                     "--report-name", "marginal", "--out", out, "--fail-on", "violation", *options, expected=1)
+        require(not result["warnings"], f"live export warnings: {result['warnings']}")
+        require(result["study"]["schematic"]["previews"] == 1, "expected one exported SVG")
+        schematic = Path(result["study"]["html"])
+    hit = cli("locate", "--report", schematic, "--ref", "C1")
+    point = hit["location"]
+    data = read_review(schematic)
+    require(digest({k:v for k,v in data.items() if k != "review_sha256"}) == data["review_sha256"],
+            "schematic report checksum mismatch")
+    require([point["x"], point["y"]] == [650,610], "unexpected C1 location")
+    ratios = [next(f["ratio"] for f in data[k]["envelope"] if f["id"] == "voltage:gge1")
+              for k in ("original", "candidate")]
+    require(ratios == [1.04,0.65], "C1 comparison changed")
+    evidence["schematic"] = dict(page=hit["page"], x=point["x"], y=point["y"], ratios=ratios,
+                                 source="fresh export" if live else "saved export")
+    print(f"1/6  C1   {hit['page']}  (650, 610)   104% -> 65%   [{evidence['schematic']['source']}]")
+
+    req = out / "requests.json"
+    missing = cli(*base, "--report-name", "missing", "--study", case/"plan.json", "--llm-requests-out", req)
+    request, = json.loads(req.read_text(encoding="utf-8"))["requests"]
+    require(missing["study"]["candidate"]["verdict"] == "incomplete", "U1 passed without evidence")
+    require(request["id"] == "datasheet:C181692", "unexpected host request")
+    # Negative control: leave the absolute-max claim intact and substitute the
+    # operating value from another section of the same datasheet.
+    wrong = json.loads(response.read_text(encoding="utf-8"))
+    wrong[request["id"]]["voltage_max_v"] = 5.5
+    wrong[request["id"]]["evidence"] = "故意填错的测试输入，把 5.5 V 推荐值标为绝对最大值。"
+    fabricated = out / "negative-control.json"
+    fabricated.write_text(json.dumps(wrong, ensure_ascii=False, indent=2), encoding="utf-8")
+    reject = cli(*base, "--report-name", "rejected", "--review", "--llm-responses", fabricated,
+                 "--fail-on", "unknown", expected=1)
+    trace, = reject["llm"]["extractions"]
+    require(trace["rejected"].get("voltage_max_v") == "not_absolute_or_rated" and not trace["applied"],
+            "accepted an operating value as absolute")
+    evidence["negative_control"] = {"voltage_v": 5.5, "reason": trace["rejected"]["voltage_max_v"],
+                                    "exit": 1, "verdict": reject["verdict"]}
+    print("2/6  U1   no response -> incomplete   |   5.5 V mislabelled as absolute -> rejected")
+
+    checked = cli(*base, "--report-name", "bus", "--study", case/"plan.json",
+                  "--llm-responses", response, "--fail-on", "violation", expected=1)
+    trace, = checked["llm"]["extractions"]
+    require(trace["host_hash_matched"] and trace["text_sha256"] == request["text_sha256"]
+            and trace["values"]["voltage_max_v"] == 6 and trace["source_lines"]["voltage_max_v"] == 10,
+            "source text no longer matches the host response")
+    require(checked["study"]["candidate"]["verdict"] == "pass" and checked["verdict"] == "fail",
+            "candidate must not override the original gate")
+    evidence["host"] = {"part": trace["part"], "text_sha256": request["text_sha256"],
+                        "voltage_v": trace["values"]["voltage_max_v"], "line": trace["source_lines"]["voltage_max_v"],
+                        "requests": checked["llm"]["extraction_requests"]}
+    print("3/6  U1   6 V confirmed at line 10   |   text SHA-256 matches the saved host response")
+
+    corners = cli(*base, "--report-name", "corners", "--study", case/"corners.json",
+                  "--llm-responses", response, "--fail-on", "violation", expected=1)
+    doc = report(corners)
+    def power(variant, name):
+        run = next(r for r in doc[variant]["runs"] if r["name"] == name)
+        return next(f["ratio"] for f in run["findings"] if f["id"] == "power:bleed")
+    values = [power("original","标称阻值"), power("original","边界 3"), power("candidate","边界 3")]
+    require(values == [0.9604, 1.0109, 0.5055] and doc["corner_summary"]["additional_violations"] == 1
+            and corners["baseline"]["verdict"] == "pass" and corners["study"]["candidate"]["verdict"] == "pass",
+            "corner gate or candidate result changed")
+    evidence["corner"] = {"cases": doc["corner_summary"]["count"], "r1_ratios": values,
+                          "additional_violations": 1, "exit": 1}
+    print("4/6  R1   96.0% -> 101.1% at -5%   |   500 mW scenario 50.5%   |   gate exit 1")
+
+    initial = cli("scan", "--netlist", case/"bus.enet", "--out", out, "--report-name", "review",
+                  "--config", case/"missing.json", "--llm", "host", "--llm-responses", response, "--review")
+    result = cli("recheck", "--report", initial["study"]["html"], "--inputs", ROOT/"demo/rails.json",
+                 "--out", out, "--fail-on", "violation", expected=1)
+    change = result["recheck"]
+    require(change["resolved"] == 9 and result["summary"]["by_severity"] ==
+            {"violation":2, "critical":1, "pass":6, "unknown":0}, "unexpected recheck result")
+    evidence["recheck"] = {"before": initial["summary"]["by_severity"], "after": result["summary"]["by_severity"],
+                           "source_hash": change["parent_sha256"], "exit": 1}
+    print("5/6  9 unresolved -> 2 violations, 1 critical and 6 passing   |   gate exit 1")
+    sheet = cli("triage", "--report", corners["study"]["html"], "--condition", "边界 3", "--out", out)
+    group = next(g for g in sheet["top_pairs"] if g["nets"] == ["BUS", "GND"])
+    check = group["first_violation"]
+    require(sheet["review_sha256"] == corners["study"]["review_sha256"]
+            and check["ref"] == "R1" and check["rule"] == "power" and check["severity"] == "violation"
+            and check["resistance_ohm"] == 9500 and check["limit"] == .25
+            and abs(group["violation_v"] - (9500*.25)**.5) < 1e-10,
+            "inverse threshold disagrees with the forward power check")
+    evidence["threshold"] = {"ref": check["ref"], "delta_v": group["delta_v"],
+                             "violation_v": group["violation_v"], "inverted": sheet["coverage"]["inverted"]}
+    require(read_review(Path(sheet["html"])) == read_review(Path(sheet["json"])), "threshold files differ")
+    print("6/6  R1   49 V exceeds the calculated 48.734 V differential threshold")
+    (out/"evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    print("OK   All expectations verified. Open", out/"corners.study.html")
+    return evidence
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=ROOT/"demo/out/check")
+    parser.add_argument("--live", action="store_true", help="probe EDA and regenerate the marginal schematic")
+    parser.add_argument("--work-root", type=Path, help="existing EDA projects root for --live")
+    options = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    check(options.out, live=options.live, work_root=options.work_root)

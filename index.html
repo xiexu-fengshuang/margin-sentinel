@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>裕量哨兵 · 原理图裕量审查</title>
+<style>
+:root{--ink:#102d3d;--body:#476372;--line:#d4e2e4;--teal:#046e63;--sea:#60e6c8}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f4f8f8;font:16px/1.7 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--teal);text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #e3a52b;outline-offset:3px}h1,h2,h3,p{margin:0}
+header,nav,.brand,.row,footer{display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header,main,footer{width:min(1280px,92%);margin:auto}header{padding:20px 0}nav{gap:26px;font-size:14px}nav a{color:#365565}
+.brand{gap:10px;font-size:21px;font-weight:bold}.brand span,.num{font:600 13px/1.5 Consolas,monospace;letter-spacing:.07em}.brand span{background:#e1f2ef;color:var(--teal);border-radius:5px;padding:2px 7px}
+.hero{display:grid;grid-template-columns:40% 60%;align-items:center;background:#112e3d;border-radius:19px;padding:36px;overflow:hidden;color:#f7ffff}
+.text{padding:8px 25px 8px 4px}.eyebrow{color:var(--sea);font-size:14px;letter-spacing:.08em;display:flex;align-items:center;gap:9px}
+.eyebrow:before{content:"";width:8px;height:8px;background:currentColor;border-radius:50%}
+h1{font-size:clamp(29px,3.25vw,48px);line-height:1.3;margin:18px 0;font-weight:700;letter-spacing:-.03em}h1 em{font-style:normal;color:var(--sea)}
+.text p{font-size:16px;color:#cce0e6;max-width:26em}.action{display:inline-flex;gap:22px;align-items:center;font-weight:bold;background:var(--sea);color:#0d3441;border-radius:8px;padding:11px 21px;margin-top:26px}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#0b202d;box-shadow:0 0 0 1px #3b5662}
+.media .row{gap:10px;margin-top:13px;color:#b9d2dc;font-size:13px}.media a{color:#e5fbff;border-bottom:1px solid #739791}
+section{margin:35px 0}h2{font-size:24px;letter-spacing:-.02em}.note,small,footer{font-size:14px;color:var(--body)}
+.grid{display:grid;gap:15px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:19px 21px;display:flex;flex-direction:column;gap:6px;color:var(--ink);transition:border-color .15s}
+.card:hover{border-color:#22a492}.card:hover b:last-child{color:var(--teal)}
+.card p{font-size:14px;color:var(--body);max-width:32em}.card h3{font-size:19px}.num{color:var(--teal)}
+.card .row{gap:10px}.card .row b{font-size:19px;color:#448d86}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;background:#fff}
+.panel>div{min-width:0;padding:24px}.panel>div+div{border-left:1px solid var(--line)}
+h3{font-size:18px}.panel p{font-size:14px;color:var(--body);margin:9px 0}
+.command{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:9px;padding:12px 15px;margin:14px 0;background:var(--ink);color:var(--sea);overflow-wrap:anywhere}
+code{font-family:Consolas,monospace;font-size:15px}button{cursor:pointer;font:inherit;font-size:14px;flex-shrink:0;background:#264654;color:white;border:1px solid #7299a8;border-radius:5px;padding:5px 9px}
+.segments{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.segments button{font-size:13px;border-color:#456575;background:#1c3e4e;color:#d6edf1;padding:5px 10px}
+.segments button:hover,.segments button[aria-current=true]{background:#2a625f;color:#e0fff7;border-color:var(--sea)}
+footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margin-bottom:25px}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding:24px;gap:24px}.text{padding:0}.text p{max-width:42em}.grid{grid-template-columns:1fr 1fr}.panel{grid-template-columns:1fr}.panel>div+div{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.row{gap:4px}header{gap:8px;padding:15px 0}nav{gap:17px}.hero{padding:18px;border-radius:12px}.text p{font-size:15px}.card{padding:16px}.panel>div{padding:17px}h2{font-size:21px}.media .row{font-size:12px}.command{font-size:13px}code{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg width="34" height="25" aria-hidden="true"><path d="M0 14H7L13 2L20 23L26 9L29 14H34" stroke="#007c72" stroke-width="3" fill="none"/></svg>裕量哨兵 <span>v0.9.0</span></div>
+<nav aria-label="演示导航"><a href="#watch">演示视频</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
+</header>
+<main>
+<div class="hero" id="watch">
+ <div class="text">
+  <div class="eyebrow">嘉立创 EDA 专业版　/　离线演示</div>
+  <h1>投板前，找出<br><em>最先越限的器件</em></h1>
+  <p>核对手册里的限值，改变电压和器件公差，再从风险项回到原理图。缺少依据的检查单列为待确认。</p>
+  <a class="action" href="demo/corners.study.html">打开公差复验 <span>→</span></a>
+ </div>
+ <div class="media">
+  <video controls muted playsinline preload="metadata" poster="demo/walkthrough-cover.png" aria-label="裕量哨兵无声中文字幕演示" src="demo/margin-sentinel-v0.9.mp4">浏览器无法播放，请使用下方视频文件。</video>
+  <div class="segments" role="group" aria-label="跳到视频章节">
+   <button data-at="0" type="button">公差</button><button data-at="27" type="button">反算</button>
+   <button data-at="33" type="button">原理图</button><button data-at="59" type="button">手册</button>
+   <button data-at="73" type="button">补录</button><button data-at="89" type="button">四板</button>
+   <button data-at="103" type="button">复现</button>
+  </div>
+  <div class="row"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
+ </div>
+</div>
+<section id="reports">
+<div class="row"><h2>亲手复核六个问题</h2><span class="note">点击任一报告，浏览器返回即可切换。无需安装软件或联网。</span></div>
+<div class="grid">
+<a class="card" href="demo/corners.study.html"><div class="row"><span class="num">01　合成网表</span><b>↗</b></div><h3>同样是 49 V，为什么会越限？</h3><p>点 R1 的“标称阻值”，再点边界 3。阻值下偏 5%，功率占用从 96.0% 升到 101.1%。</p></a>
+<a class="card" href="demo/thresholds.html"><div class="row"><span class="num">02　反算阈值</span><b>↗</b></div><h3>压差到多少时会触线？</h3><p>按 250 mW、9.5 kΩ 反算，约 48.734 V 触发功率违规。展开 R1 查看公式和来源。</p></a>
+<a class="card" href="demo/marginal.study.html"><div class="row"><span class="num">03　自建 EDA 工程</span><b>↗</b></div><h3>这颗电容在图纸哪里？</h3><p>选择 C1 上限格，查看图中红圈。点“候选复验”对比 104% 与 65%，图纸保留原设计。</p></a>
+<a class="card" href="demo/bus.study.html"><div class="row"><span class="num">04　宿主回答回放</span><b>↗</b></div><h3>模型给出的 6 V 有依据吗？</h3><p>点击 U1 耐压格，核对手册章节、行号和文本摘要。运行下方命令可复验故意填错的 5.5 V。</p></a>
+<a class="card" href="demo/checklist.html"><div class="row"><span class="num">05　缺失资料</span><b>↗</b></div><h3>应该先确认哪条电压？</h3><p>查看 BUS 影响的检查数，再切到相关压差。即使能算出阈值，电压未知时仍需确认。</p></a>
+<a class="card" href="demo/rechecked.study.html"><div class="row"><span class="num">06　补录后复算</span><b>↗</b></div><h3>填上电压后，结论有什么变化？</h3><p>按示例假设补齐三条电压，9 项待确认变成 2 项违规、1 项临界和 6 项通过。点变化栏追溯原因。</p></a>
+</div>
+</section>
+<section id="run" class="panel">
+ <div>
+  <h3>本地复验　·　Python 3.10+</h3>
+  <p>解压后在本页所在目录打开终端，运行下方命令。预期六组校验通过，报告写入 demo/out/check。</p>
+  <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
+  <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
+ </div>
+ <div>
+  <h3>四个公开工程　·　实机验证</h3>
+  <p>71 页原理图，2,225 个器件。每板抽查两次编辑器选中结果，共 8 次。3,210 条电气检查中有 3,158 条初始待确认。</p>
+  <p>在四个工程上各变更一条电压假设，99 项变得可判定。剩余 3,059 项仍需补充资料。实验电压未经实物测量。</p>
+  <a href="docs/board-benchmark.json">查看每板统计与耗时 →</a>
+ </div>
+</section>
+<p class="note below">工具仅校核指定的直流条件。候选方案只改变计算假设。投板前请核对实际器件、温度、负载和瞬态条件。</p>
+</main>
+<footer><span>MarginSentinel　/　#嘉立创EDA AI生态热身赛</span><a href="LICENSE">MIT License</a></footer>
+<script>
+const video=document.querySelector("video"),chapters=Array.from(document.querySelectorAll("[data-at]"));
+function label(){
+ const a=chapters.filter(b=>Number(b.dataset.at)<=video.currentTime).pop();
+ chapters.forEach(b=>b.setAttribute("aria-current",String(b===a)));
+}
+video.addEventListener("timeupdate",label);
+chapters.forEach(b=>b.onclick=()=>{video.currentTime=Number(b.dataset.at);video.play().catch(()=>video.focus());label()});
+label();
+const btn=document.querySelector("#copy"),cmd=document.querySelector("#cmd");
+btn.onclick=async()=>{
+ try{await navigator.clipboard.writeText(cmd.textContent);btn.textContent="已复制"}
+ catch{const range=document.createRange();range.selectNodeContents(cmd);const s=getSelection();s.removeAllRanges();s.addRange(range);btn.textContent="请手动复制"}
+ setTimeout(()=>btn.textContent="复制",2500)
+};
+</script>
+</body>
+</html>
