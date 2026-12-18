@@ -53,6 +53,8 @@ def priorities(components, cfg: dict, baseline: list[dict]) -> list[dict]:
         if f["rule"] == "current" and not (comp.resistance_ohm and comp.resistance_ohm > 0):
             continue
         nets = missing[uid]
+        if f["rule"] == "pin_voltage":
+            nets = nets.intersection(comp.pins[n] for n in f["inputs"]["pin_pair"])
         connected = {n for n in comp.pins.values() if n and n != "<unconnected>"}
         if len(connected) < 2:
             continue

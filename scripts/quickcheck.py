@@ -37,6 +37,28 @@ def report(result):
     return data
 
 
+def check_pins(out: Path):
+    """Supplement the six recorded scenarios with an independent signed DC case."""
+    directory = ROOT / "examples/pins"
+    result = cli("scan", "--netlist", directory/"bench.enet", "--config", directory/"config.json",
+                 "--study", directory/"plan.json", "--report-name", "pins", "--out", out,
+                 "--fail-on", "violation", expected=1)
+    data = report(result)
+    rows = {r["name"]: {f["id"]: f for f in r["findings"]} for r in data["original"]["runs"]}
+    part = rows["源极下移"]["voltage:switch"]
+    gate = rows["源极下移"]["pin.VGS:switch"]
+    require(part["severity"] == "pass" and gate["severity"] == "violation"
+            and gate["ratio"] == 1.0833 and gate["inputs"]["signed_v"] == 13
+            and rows["栅极负偏"]["pin.VGS:switch"]["inputs"]["signed_v"] == -13
+            and rows["基准"]["pin.VOUT_HI:regulator"]["ratio"] == 0
+            and rows["输入掉电"]["pin.VOUT_HI:regulator"]["ratio"] == 11
+            and rows["输出负偏"]["pin.VOUT_LO:regulator"]["severity"] == "violation",
+            "pin references or polarity changed")
+    print("+    Q1   part 26.7% vs VGS 108.3%   |   U2 output held after supply loss   |   gate exit 1")
+    return {"conditions": len(rows), "part_ratio": part["ratio"], "vgs_ratio": gate["ratio"],
+            "pin_checks": result["summary"]["by_rule"]["pin_voltage"], "exit": 1}
+
+
 def check(out: Path, *, live=False, work_root=None):
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -143,6 +165,7 @@ def check(out: Path, *, live=False, work_root=None):
                              "violation_v": group["violation_v"], "inverted": sheet["coverage"]["inverted"]}
     require(read_review(Path(sheet["html"])) == read_review(Path(sheet["json"])), "threshold files differ")
     print("6/6  R1   49 V exceeds the calculated 48.734 V differential threshold")
+    evidence["pins"] = check_pins(out)
     (out/"evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print("OK   All expectations verified. Open", out/"corners.study.html")
     return evidence

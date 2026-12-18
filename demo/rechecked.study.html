@@ -97,6 +97,13 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 }
 @media(max-width:1020px){.grid{grid-template-columns:1fr}.metric{padding:0 12px}}
 @media(max-width:660px){header small{display:none}.metrics{grid-template-columns:repeat(4,1fr);gap:12px 0}.metric:first-child{grid-column:1/-1}.metric strong{font-size:23px}.metric{padding:0 8px}h1{font-size:22px}.logo{font-size:16px}nav{width:100%}nav button{flex:1;padding:7px}.filters{width:100%}input,select{width:50%}td:first-child{white-space:normal;min-width:95px;padding-left:10px}}
+.pair{padding:12px 14px;margin-top:13px;border:1px solid #d4e4e5;background:#f4faf9;border-radius:10px}
+.terms{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:5px;align-items:center;text-align:center;margin:9px 0}
+.terms div{background:white;border:1px solid #d9e6e5;border-radius:7px;padding:8px 4px}
+.terms strong,.terms small{display:block}.terms strong{font-size:20px;font-variant-numeric:tabular-nums;color:#035e59}
+.pair p{font-size:13px}.related button{border:1px solid transparent;background:var(--bg);color:var(--fg);font-weight:600;font-size:13px;margin:5px 5px 0 0;padding:4px 7px}
+.related button:hover{border-color:currentColor}.related~details summary{color:var(--muted);font-weight:500;font-size:13px}
+@media(max-width:660px){.grid .scroll td:first-child{min-width:106px;max-width:124px;overflow-wrap:anywhere}}
 @media print{body{background:white}nav,.filters{display:none}.grid{display:block}.scroll{overflow:visible;max-height:none}aside{margin-top:18px}tr{break-inside:avoid}.cell{min-width:0;padding:4px}}
 </style>
 </head>
@@ -112,7 +119,7 @@ footer{margin:22px 0 28px;overflow-wrap:anywhere}#notice{margin-bottom:12px;colo
 <div class="grid">
 <div class="workspace">
 <section>
-<div class="row"><h2>工况矩阵</h2><div class="filters"><input id="query" placeholder="搜索位号或型号" aria-label="搜索位号或型号"><select id="filter" aria-label="按风险筛选"><option value="">全部检查项</option><option value="violation">有违规</option><option value="critical">有临界</option><option value="unknown">有待确认</option><option value="pass">全部通过</option></select></div></div>
+<div class="row"><h2>工况矩阵</h2><div class="filters"><input id="query" placeholder="位号、型号或规则" aria-label="位号、型号或规则"><select id="filter" aria-label="按风险筛选"><option value="">全部检查项</option><option value="violation">有违规</option><option value="critical">有临界</option><option value="unknown">有待确认</option><option value="pass">全部通过</option></select></div></div>
 <div class="scroll"><table id="matrix"></table></div>
 <div class="foot">百分比为应力占限值的比例，越低余量越大。点击单元格查看依据与复验对比。统计按检查项取最严重等级，待确认另计。</div>
 </section>
@@ -149,7 +156,7 @@ for(const k of Object.keys(modes)){
   b.dataset.mode=k;
 }
 $('ver').textContent='离线审查   /   v'+data.version;
-$('meta').textContent=(data.config.name==='synthetic-dc-study'?'合成示例 / ':'')+data.project+'　·　'+data.original.runs.length+' 个工况　·　'+data.original.summary.total+' 项检查';
+$('meta').textContent=(['synthetic-dc-study','synthetic-pin-study'].includes(data.config.name)?'合成示例 / ':'')+data.project+'　·　'+data.original.runs.length+' 个工况　·　'+data.original.summary.total+' 项检查';
 $('notice').textContent=data.warnings.join(' · ');
 function focusCheck(id,baseline){
   mode='original';selected=id;
@@ -263,6 +270,7 @@ function voltageEditor(){
 showChanges();
 voltageEditor();
 let wholePage=false, focusPage=null, focusPrimitive=null;
+const parts=new Map((data.snapshot?.components||[]).map(c=>[c.component_id,c]));
 const uidOf=f=>f.id.slice(f.id.indexOf(':')+1);
 const byComponent=new Map(data.extractions.map(t=>[t.component_id,t]));
 const fields={voltage:'voltage_max_v',power:'power_w',current:'current_rating_a'};
@@ -426,6 +434,49 @@ function cornerMap(f){
     };
   }
 }
+function pairCard(root,f){
+  const input=f.inputs, comp=parts.get(uidOf(f));
+  if(!comp||!input?.pin_pair)return;
+  const box=el('div',root,null,'pair');
+  const legend={magnitude:'双向幅值',forward:'正向压差',upper:'单向上限'};
+  el('small',box,legend[input.stress_mode]+'　·　静态电位假设');
+  const terms=el('div',box,null,'terms');
+  input.pin_pair.forEach((pin,i)=>{
+    if(i)el('b',terms,'−');
+    const n=el('div',terms),net=comp.pins[pin];
+    el('b',n,comp.pin_names[pin]+' · '+pin+' 脚');
+    const source=Object.hasOwn(input.rail_sources,net)?input.rail_sources[net]:null;
+    const v=Object.hasOwn(input.pins,net)?input.pins[net]:null;
+    el('strong',n,v==null?'未知':v+' V');
+    el('small',n,!net||net==='<unconnected>'?'未连接':net);
+    if(source)el('small',n,({'config rails':'配置或工况','ground alias':'地网别名','rail name':'网名推断'})[source]||source);
+  });
+  if(input.signed_v!=null)el('b',box,'有符号压差　'+input.signed_v+' V');
+  if(input.stress_mode==='upper'&&input.signed_v<0)el('p',box,'压差为负，该方向计入 0 V。另一方向须单独校核。');
+}
+function relatedChecks(root,f){
+  const uid=uidOf(f),all=maps[mode][column];
+  const same=data[mode].envelope.filter(x=>uidOf(x)===uid&&['pin_voltage','voltage'].includes(x.rule));
+  if(!same.some(x=>x.rule==='pin_voltage'))return;
+  const row=el('div',root,null,'related');
+  el('h3',row,'同一工况下的其他电压检查');
+  for(const x of same){
+    if(x.id===f.id)continue;
+    const item=all.get(x.id);
+    const label=x.rule==='voltage'?'整器件':x.id.split(':')[0].slice(4);
+    const b=el('button',row,label+' · '+(item.ratio_text||item.severity_label),item.severity);
+    b.setAttribute('aria-label',x.designator+' '+label+' '+item.severity_label+' '+(item.ratio_text||''));
+    b.onclick=()=>{
+      selected=x.id;$('filter').value='';$('query').value='';render();
+      const cell=$('matrix').querySelector('[aria-pressed=true]');
+      if(cell){
+        const scroll=cell.closest('.scroll');
+        scroll.scrollTop+=cell.getBoundingClientRect().top-scroll.getBoundingClientRect().top-scroll.clientHeight/2;
+        cell.focus({preventScroll:true});
+      }
+    };
+  }
+}
 function detail(){
   const root=$('evidence');root.replaceChildren();
   const f=maps[mode][column].get(selected);
@@ -450,9 +501,19 @@ function detail(){
         +' ('+(r.change_pct>0?'+':'')+r.change_pct+'%，'+(r.source==='plan'?'计划假设':'器件属性')+')')];
     field('本组边界输入',details.join(' · '));
   }
+  if(f.rule==='pin_voltage')pairCard(root,f);
+  if(data.config.pin_limits)relatedChecks(root,f);
   field('计算依据',f.basis);
-  field('输入来源',f.measured_source||'无');
-  field('限值来源',f.limit_source||'无');
+  if(f.rule==='pin_voltage'){
+    const ref=data.config.pin_limits[f.designator];
+    const proof=el('details',root);
+    el('summary',proof,'手册依据 · '+ref.manufacturer+' / '+ref.supplier_part);
+    el('p',proof,ref.section);
+    el('p',proof,ref.source);
+  }else{
+    field('输入来源',f.measured_source||'无');
+    field('限值来源',f.limit_source||'无');
+  }
   traceFor(root,f);
   for(const a of f.assumptions)el('p',root,a,'sub');
   const box=el('div',root,null,'box');el('h3',box,'复核建议');el('p',box,f.suggestion);
@@ -465,7 +526,7 @@ function render(){
     const m=el('div',metrics,null,'metric '+cls);el('small',m,label);el('strong',m,value);
   }
   const text=$('query').value.trim().toLowerCase(),filter=$('filter').value;
-  const rows=d.envelope.filter(f=>[f.designator,f.supplier_part,f.part].join(' ').toLowerCase().includes(text)
+  const rows=d.envelope.filter(f=>[f.designator,f.supplier_part,f.part,f.rule_label].join(' ').toLowerCase().includes(text)
     &&(!filter||(filter==='pass'?f.severity==='pass':maps[mode].some(m=>m.get(f.id).severity===filter))));
   if(!rows.some(f=>f.id===selected)){
     selected=rows[0]?.id;
@@ -521,6 +582,7 @@ if(data.extractions.length){
     el('code',p,x.datasheet+' · SHA-256 '+x.text_sha256);
   }
 }
+if(data.config.pin_limits)el('p',notes,'引脚限值来自配置中指定的手册。选择端子检查可核对两个电位和适用方向。整器件检查独立保留。');
 if(data.corners)el('p',notes,'边界组合按独立变量的端点逐一复算。新增违规指原方案中只在这些组合越限的检查项。内部点、变量相关性和温度漂移需另行评估。');
 el('p',notes,'仅复算列出的直流工况。候选只覆盖指定额定值，保留原器件其余属性，不修改工程。实际换料需另核对手册、封装、温升与瞬态。');
 el('small',notes,'工况计划 SHA-256 · '+data.plan_sha256);

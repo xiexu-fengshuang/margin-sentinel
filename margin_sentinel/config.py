@@ -70,7 +70,59 @@ def _positive_number(value: object, where: str) -> None:
     _finite_number(value, where, positive=True)
 
 
+PIN_IDENTITY = ("supplier_part", "manufacturer", "part", "footprint")
+
+
+def validate_pin_limits(cfg: dict) -> dict:
+    """Only accept explicit, documented pin pairs. No expressions or URL fetching."""
+    targets = cfg.get("pin_limits", {})
+    if not isinstance(targets, dict):
+        raise ValueError("pin_limits must be an object keyed by designator")
+    if targets and not cfg.get("checks", {}).get("voltage", True):
+        raise ValueError("pin_limits requires checks.voltage")
+
+    def text(value):
+        return isinstance(value, str) and bool(value.strip()) and value == value.strip() and value.isprintable()
+
+    for ref, target in targets.items():
+        where = f"pin_limits[{ref}]"
+        fields = (*PIN_IDENTITY, "source", "section")
+        if not text(ref) or not isinstance(target, dict) or set(target) != {*fields, "limits"}:
+            raise ValueError(f"{where} requires {', '.join(fields)} and limits")
+        for key in fields:
+            if not text(target[key]):
+                raise ValueError(f"{where}.{key} must be non-empty text")
+        if not isinstance(target["limits"], dict) or not target["limits"]:
+            raise ValueError(f"{where}.limits must contain named constraints")
+        for name, limit in target["limits"].items():
+            label = f"{where}.limits[{name}]"
+            if not isinstance(name, str) or not re.fullmatch("[A-Za-z][A-Za-z0-9_]{0,31}", name):
+                raise ValueError(f"invalid pin limit name {label}")
+            if not isinstance(limit, dict) or set(limit) != {"positive", "negative", "mode", "max_v"}:
+                raise ValueError(f"{label} requires positive, negative, mode and max_v")
+            for side in ("positive", "negative"):
+                pin = limit[side]
+                if not isinstance(pin, list) or len(pin) != 2 or not all(text(s) for s in pin):
+                    raise ValueError(f"{label}.{side} must be [pin number, pin name] as strings")
+            if limit["positive"][0] == limit["negative"][0]:
+                raise ValueError(f"{label} requires two distinct pins")
+            if limit["mode"] not in ("magnitude", "forward", "upper"):
+                raise ValueError(f"{label}.mode must be magnitude, forward or upper")
+            _finite_number(limit["max_v"], f"{label}.max_v", positive=True)
+    return targets
+
+
+def _unique_fields(pairs: list) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate config key: {key}")
+        result[key] = value
+    return result
+
+
 def _validate(cfg: dict) -> None:
+    validate_pin_limits(cfg)
     severity = cfg.get("severity") or {}
     critical_at = _finite_number(severity.get("critical_at"), "severity.critical_at", positive=True)
     violation_at = _finite_number(severity.get("violation_at"), "severity.violation_at", positive=True)
@@ -172,7 +224,7 @@ def load_config(path: str | Path | None) -> dict:
     if not config_path.exists():
         raise ValueError(f"config file not found: {config_path}")
     try:
-        data = json.loads(config_path.read_text(encoding="utf-8"))
+        data = json.loads(config_path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_fields)
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON in config {config_path}: {exc}") from exc
     except OSError as exc:
@@ -199,6 +251,7 @@ def dump_effective_config(cfg: dict) -> dict:
         "rails": cfg.get("rails"),
         "rail_name_patterns": cfg.get("rail_name_patterns"),
         "part_ratings": cfg.get("part_ratings"),
+        **({"pin_limits": cfg["pin_limits"]} if cfg.get("pin_limits") else {}),
         "current_estimates": cfg.get("current_estimates"),
         "capacitor_derating": cfg.get("capacitor_derating"),
         "topology": cfg.get("topology"),

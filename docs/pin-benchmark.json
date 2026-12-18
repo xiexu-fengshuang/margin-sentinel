@@ -1,0 +1,21 @@
+{
+  "case": "EDA-Pager",
+  "archive_sha256": "05aa4c54600f99ffe4b257c8b66545d6b06ec5393e3f8ae71b4f3f86101fb93e",
+  "eda": "4.1.128.eafc08c8",
+  "assumptions": "configs/eda-pager.json",
+  "limits": "examples/pins/config.json",
+  "original_unchanged": 95,
+  "extra": {
+    "violation": 0,
+    "critical": 0,
+    "pass": 7,
+    "unknown": 0
+  },
+  "combined": {
+    "violation": 0,
+    "critical": 1,
+    "pass": 49,
+    "unknown": 52
+  },
+  "live_selections": 2
+}

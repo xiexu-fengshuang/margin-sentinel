@@ -26,12 +26,13 @@ WHEEL = f"margin_sentinel-{__version__}-py3-none-any.whl"
 ASSETS = [
     "index.html", "LICENSE", "scripts/quickcheck.py",
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
-    "docs/board-benchmark.json",
+    "docs/board-benchmark.json", "docs/pin-benchmark.json",
+    *("examples/pins/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/study/" + file for file in ("bus.enet", "config.json", "missing.json", "plan.json", "corners.json")),
     *("demo/" + file for file in (
         "margin-sentinel-v0.9.mp4", "walkthrough-cover.png", "walkthrough.srt", "walkthrough-evidence.json",
         "conditions.json", "rails.json", "checklist.html", "thresholds.html", "marginal.study.json",
-        "bus.study.html", "corners.study.html", "marginal.study.html", "review.study.html", "rechecked.study.html",
+        "pins.study.html", "bus.study.html", "corners.study.html", "marginal.study.html", "review.study.html", "rechecked.study.html",
     )),
     *(f"cases/marginal/{PROJECT}.eprj3/" + file for file in (
         f"{PROJECT}.eprj3", "eprj3-intro.md", "panel/Panel1.epan2", "pcb/PCB1.epcb2",
@@ -89,6 +90,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "请先完整解压，然后双击 index.html。视频没有音轨，已内嵌中文字幕。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
+        "补充实验可打开 demo/pins.study.html 对比不同工况下的引脚间压差。\n"
         "查看命令帮助可运行 python -m margin_sentinel.cli --help 。可选安装包位于根目录。\n"
         "请只运行可信来源的代码与 HTML。SHA256SUMS.txt 用于核对解压后的文件内容。\n"
         "本包只含自建工程和公开工程汇总。详细源码、测试和复现文档见项目仓库。\n"

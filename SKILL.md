@@ -21,6 +21,10 @@ For a multi-board project select one board with `--board`. Set `MARGIN_EDA_WORK_
 
 For a requested schematic view, use `scan --project ... --schematic` with an optional study. Both study files may contain full page images. Keep them private unless the user intends to share them. Never combine with redaction or an offline netlist. Use `locate --report <study.json path> --ref C1` or `margin_sentinel_locate` to return the page and coordinates. Only pass an explicit session for a requested live selection in that project. Report live success only when `live` is true. Rescan after edits before drawing conclusions about electrical margins.
 
+## Check terminal limits
+
+When the supplied configuration includes `pin_limits`, check the exact part identity, pin numbers and pin names against the applicable datasheet before scanning. See `docs/PIN_LIMITS.md`. Report each signed voltage difference from `inputs.signed_v` and the applied stress separately. Treat an upper bound as one direction only. A missing voltage, unknown reverse limit or incompatible symbol needs review. Keep the original device-wide result and the pin-pair results separate. A rating-only candidate cannot change a terminal limit. Never copy example potentials into another design.
+
 ## Recheck operating conditions
 
 For a user-supplied DC input range or candidate rating, create a study JSON using the actual net names and designators. See `docs/STUDY.md`. Pass `--study <path>` to scan. Confirm that each condition is supported by the design requirements. Keep hypotheses separate from measured values. Never apply demo voltages to a user's board. The study includes net details and cannot be combined with `--redact`.

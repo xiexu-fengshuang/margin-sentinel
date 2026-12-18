@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 · 无声演示
 
-[观看或下载 MP4](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4) · [中文字幕](walkthrough.srt) · [封面](walkthrough-cover.png) · [六组运行记录](walkthrough-evidence.json) · [四板数据](../docs/board-benchmark.json)
+[观看或下载 MP4](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4) · [中文字幕](walkthrough.srt) · [封面](walkthrough-cover.png) · [六组运行记录](walkthrough-evidence.json) · [四板数据](../docs/board-benchmark.json) · [引脚实验与实机对照](../docs/PIN_LIMITS.md)
 
 [![同样是 49 V，为什么会越限？](walkthrough-cover.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4)
 

@@ -1,0 +1,75 @@
+{
+  "name": "synthetic-pin-study",
+  "rails": {
+    "DRIVE": 3.3,
+    "RETURN": 0,
+    "LOAD": 6,
+    "FEED": 5,
+    "HOLD": 3.3,
+    "ENABLE": 3.3
+  },
+  "pin_limits": {
+    "Q1": {
+      "supplier_part": "C347475",
+      "manufacturer": "UMW(友台半导体)",
+      "part": "AO3400A",
+      "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "source": "https://www.umw-ic.com/static/pdf/25760775cb8854b1a26dfb10132b9140.pdf#page=1",
+      "section": "UMW AO3400A · Nov. 2024 · p.1 §3–4 Absolute Maximum Ratings (25 °C)",
+      "limits": {
+        "VGS": {
+          "positive": ["1", "G"],
+          "negative": ["2", "S"],
+          "mode": "magnitude",
+          "max_v": 12
+        },
+        "VDS": {
+          "positive": ["3", "D"],
+          "negative": ["2", "S"],
+          "mode": "forward",
+          "max_v": 30
+        }
+      }
+    },
+    "U2": {
+      "supplier_part": "C427602",
+      "manufacturer": "MICRONE(南京微盟)",
+      "part": "ME6217C33M5G",
+      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+      "source": "https://datasheet.lcsc.com/lcsc/1912111437_MICRONE-Nanjing-Micro-One-Elec-ME6217C33M5G_C427602.pdf#page=2",
+      "section": "MICRONE ME6217 V02 · p.2 ME6217CXX SOT23-5 · Absolute Maximum Ratings",
+      "limits": {
+        "VIN": {
+          "positive": ["1", "VIN"],
+          "negative": ["2", "VSS"],
+          "mode": "forward",
+          "max_v": 7
+        },
+        "VOUT_HI": {
+          "positive": ["5", "VOUT"],
+          "negative": ["1", "VIN"],
+          "mode": "upper",
+          "max_v": 0.3
+        },
+        "VOUT_LO": {
+          "positive": ["2", "VSS"],
+          "negative": ["5", "VOUT"],
+          "mode": "upper",
+          "max_v": 0.3
+        },
+        "CE_HI": {
+          "positive": ["3", "CE"],
+          "negative": ["1", "VIN"],
+          "mode": "upper",
+          "max_v": 0.3
+        },
+        "CE_LO": {
+          "positive": ["2", "VSS"],
+          "negative": ["3", "CE"],
+          "mode": "upper",
+          "max_v": 0.3
+        }
+      }
+    }
+  }
+}

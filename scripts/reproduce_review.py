@@ -42,7 +42,11 @@ def reproduce(work: Path, publish: bool) -> None:
     thresholds = triage(Path(corner["html"]), work, condition="边界 3")
     assert checklist["coverage"]["missing_rails"] == 3
     assert thresholds["top_pairs"][0]["first_violation"]["ref"] == "R1"
-    for src, name in [(Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
+    pins = ROOT / "examples/pins"
+    extra = scan_netlist(pins / "bench.enet", config_path=pins / "config.json", out_dir=work,
+                         study_path=pins / "plan.json", report_name="pins")["study"]
+    assert extra["original"]["by_rule"]["pin_voltage"]["violation"] == 3
+    for src, name in [(Path(extra["html"]), "pins.study.html"), (Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
                       (Path(checklist["html"]), "checklist.html"), (Path(thresholds["html"]), "thresholds.html"),
                       (Path(corner["html"]), "corners.study.html"),
                       (Path(result["study"]["html"]), "rechecked.study.html")]:

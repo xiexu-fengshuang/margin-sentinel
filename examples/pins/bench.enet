@@ -1,0 +1,72 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-pin-bench",
+  "components": {
+    "switch": {
+      "props": {
+        "Designator": "Q1",
+        "Manufacturer Part": "AO3400A",
+        "Manufacturer": "UMW(友台半导体)",
+        "Supplier Part": "C347475",
+        "Footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+        "Type": "MOSFET",
+        "Drain Source Voltage (Vdss)": "30V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "G",
+          "net": "DRIVE"
+        },
+        "2": {
+          "number": "2",
+          "name": "S",
+          "net": "RETURN"
+        },
+        "3": {
+          "number": "3",
+          "name": "D",
+          "net": "LOAD"
+        }
+      }
+    },
+    "regulator": {
+      "props": {
+        "Designator": "U2",
+        "Manufacturer Part": "ME6217C33M5G",
+        "Manufacturer": "MICRONE(南京微盟)",
+        "Supplier Part": "C427602",
+        "Footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+        "Type": "IC",
+        "Voltage - Supply": "6.5V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "FEED"
+        },
+        "2": {
+          "number": "2",
+          "name": "VSS",
+          "net": "GND"
+        },
+        "3": {
+          "number": "3",
+          "name": "CE",
+          "net": "ENABLE"
+        },
+        "4": {
+          "number": "4",
+          "name": "NC",
+          "net": null
+        },
+        "5": {
+          "number": "5",
+          "name": "VOUT",
+          "net": "HOLD"
+        }
+      }
+    }
+  }
+}

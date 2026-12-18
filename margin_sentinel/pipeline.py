@@ -465,7 +465,7 @@ def scan_project(
             cfg.get("current_estimates") or {},
             cached_ratings,
         )
-        validate_targets(study_plan, components, cfg)
+        validate_targets(study_plan, components, cfg, netlists, boms)
         nets = net_index(merged["components"])
 
         adapter = build_adapter(
@@ -555,7 +555,7 @@ def scan_netlist(
         cfg.get("current_estimates") or {},
         cached_ratings,
     )
-    validate_targets(study_plan, components, cfg)
+    validate_targets(study_plan, components, cfg, [raw], [bom_rows])
     nets = net_index(raw["components"])
 
     adapter = build_adapter(

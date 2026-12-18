@@ -609,7 +609,10 @@ def normalize_components(
         part = _alias_text(bom, ["Manufacturer Part"]) or _alias_text(
             props, ["Manufacturer Part"]
         ) or _alias_text(props, ["Device"])
-        footprint = str(bom.get("Footprint") or props.get("Footprint") or "")
+        # Native .enet exports use Footprint for a library ID, while the
+        # human-readable package is in FootprintName and the BOM Footprint.
+        footprint = str(bom.get("Footprint") or props.get("FootprintName")
+                        or props.get("Footprint Name") or props.get("Footprint") or "")
         manufacturer = _alias_text(bom, MANUFACTURER_ALIASES) or _alias_text(
             props, MANUFACTURER_ALIASES
         )

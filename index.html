@@ -25,6 +25,8 @@ section{margin:35px 0}h2{font-size:24px;letter-spacing:-.02em}.note,small,footer
 .card:hover{border-color:#22a492}.card:hover b:last-child{color:var(--teal)}
 .card p{font-size:14px;color:var(--body);max-width:32em}.card h3{font-size:19px}.num{color:var(--teal)}
 .card .row{gap:10px}.card .row b{font-size:19px;color:#448d86}
+.extra{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#e6f4f0;color:var(--ink);padding:19px 22px;margin-top:15px;border-radius:12px;border:1px solid #c9e5dd}
+.extra:hover{border-color:#22a492}.extra p{font-size:14px;color:var(--body);margin-top:3px}.extra b{color:var(--teal);font-size:15px}.extra strong{color:#a61e34}
 .panel{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;background:#fff}
 .panel>div{min-width:0;padding:24px}.panel>div+div{border-left:1px solid var(--line)}
 h3{font-size:18px}.panel p{font-size:14px;color:var(--body);margin:9px 0}
@@ -72,11 +74,16 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <a class="card" href="demo/checklist.html"><div class="row"><span class="num">05　缺失资料</span><b>↗</b></div><h3>应该先确认哪条电压？</h3><p>查看 BUS 影响的检查数，再切到相关压差。即使能算出阈值，电压未知时仍需确认。</p></a>
 <a class="card" href="demo/rechecked.study.html"><div class="row"><span class="num">06　补录后复算</span><b>↗</b></div><h3>填上电压后，结论有什么变化？</h3><p>按示例假设补齐三条电压，9 项待确认变成 2 项违规、1 项临界和 6 项通过。点变化栏追溯原因。</p></a>
 </div>
+<a class="extra" href="demo/pins.study.html">
+ <div><span class="num">补充实验　/　合成工况</span><h3>整器件检查通过，为什么栅源电压还会越限？</h3>
+ <p>点 Q1 的“源极下移”。栅极 8 V、源极 −5 V，压差为 13 V，达到栅源限值的 <strong>108.3%</strong>。再看 U2 输入掉电时的输出电压。</p></div>
+ <b>核对引脚与手册 ↗</b>
+</a>
 </section>
 <section id="run" class="panel">
  <div>
   <h3>本地复验　·　Python 3.10+</h3>
-  <p>解压后在本页所在目录打开终端，运行下方命令。预期六组校验通过，报告写入 demo/out/check。</p>
+  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验和引脚补充实验通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>
@@ -84,7 +91,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
   <h3>四个公开工程　·　实机验证</h3>
   <p>71 页原理图，2,225 个器件。每板抽查两次编辑器选中结果，共 8 次。3,210 条电气检查中有 3,158 条初始待确认。</p>
   <p>在四个工程上各变更一条电压假设，99 项变得可判定。剩余 3,059 项仍需补充资料。实验电压未经实物测量。</p>
-  <a href="docs/board-benchmark.json">查看每板统计与耗时 →</a>
+  <a href="docs/board-benchmark.json">查看每板统计与耗时 →</a>　<a href="docs/pin-benchmark.json">引脚实测记录 →</a>
  </div>
 </section>
 <p class="note below">工具仅校核指定的直流条件。候选方案只改变计算假设。投板前请核对实际器件、温度、负载和瞬态条件。</p>

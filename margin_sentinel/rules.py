@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .normalize import Component
+from .pin_limits import bind_pin_limits, pin_stress
 
 SEVERITY_ORDER = {"violation": 3, "critical": 2, "pass": 1, "unknown": 0}
 SEVERITY_LABEL = {
@@ -16,8 +17,9 @@ SEVERITY_LABEL = {
     "pass": "通过",
     "unknown": "待确认",
 }
-RULE_LABEL = {"voltage": "耐压裕量", "power": "功率裕量", "current": "电流裕量"}
+RULE_LABEL = {"voltage": "耐压裕量", "power": "功率裕量", "current": "电流裕量", "pin_voltage": "引脚间电压"}
 UNKNOWN_REASON_LABEL = {
+    "reverse_pin_polarity": "端子电位反向，正向额定值不适用",
     "overload_only": "只有短时过载电压，缺少连续工作电压",
     "missing_voltage_rating": "缺少最大额定电压属性",
     "missing_power_rating": "缺少额定功率属性",
@@ -437,12 +439,79 @@ def _current_stress(comp: Component, stress: StressResult) -> tuple[float | None
     )
 
 
+def _pin_finding(comp: Component, cfg: dict, target: dict, key: str, spec: dict) -> dict:
+    """Evaluate just the requested pair. Other pins cannot hide its stress."""
+    pos, neg = spec["positive"], spec["negative"]
+    mode, limit = spec["mode"], float(spec["max_v"])
+    pair = [pos[0], neg[0]]
+    expression = f"{pos[1]}({pos[0]}) − {neg[1]}({neg[0]})"
+    formula = {"magnitude": f"|{expression}|", "forward": expression,
+               "upper": f"max(0, {expression})"}[mode]
+    inputs = {"stress_mode": mode, "pin_pair": pair, "pins": {}, "rail_sources": {}, "max_v": limit}
+    missing, values, detail = [], [], []
+    reason = None
+    for number, name in (pos, neg):
+        net = comp.pins[number]
+        if not net or net == "<unconnected>":
+            reason = "insufficient_pins"
+            continue
+        value, source = rail_voltage(net, cfg)
+        if value is None:
+            missing.append(f"pin {number} net {net}")
+            continue
+        inputs["pins"][net] = value
+        inputs["rail_sources"][net] = source
+        values.append(value)
+        detail.append(f"{name}({number}) · {net} = {_fmt_v(value)}")
+    if missing:
+        inputs["unmapped_nets"] = missing
+        reason = reason or "rail_unmapped"
+
+    ratio = None
+    measured = "无法判定"
+    basis = formula
+    if not reason:
+        signed, stress, issue = pin_stress(*values, mode)
+        inputs.update(signed_v=signed, stress_v=stress)
+        reason = issue or None
+        basis = f"{expression} = {_fmt_v(signed)}。"
+        if stress is not None:
+            measured = _fmt_v(stress)
+            ratio = stress / limit
+            if not math.isfinite(ratio):
+                raise ValueError(f"pin_limits[{comp.designator}] {key} ratio is outside the numeric range")
+            basis += f"按{formula}计算，占上限 {_fmt_ratio(ratio)}。"
+    if reason:
+        basis += f" {UNKNOWN_REASON_LABEL[reason]}。"
+    if mode == "upper":
+        basis += "只检查该方向的上限。"
+    severity = "unknown" if ratio is None else classify(ratio, cfg)
+    suggestion = {
+        "unknown": "核对端子连接、对应工况电位及手册适用方向。",
+        "violation": "核对两脚同时出现的电位与上电、掉电顺序，复核钳位或隔离。",
+        "critical": "复核两脚电位容差与切换尖峰，确认是否留有足够裕量。",
+        "pass": "仅覆盖已声明的静态电位，仍需核对工作条件和瞬态。",
+    }[severity]
+    result = _finding(
+        "pin_voltage", comp, expression, measured, " / ".join(detail + missing),
+        _fmt_v(limit), f"config:pin_limits · {target['section']} · {target['source']}",
+        ratio, severity, basis, suggestion, unknown_reason=reason, inputs=inputs,
+    )
+    result["id"] = f"pin.{key}:{comp.component_id}"
+    result["rule_label"] = f"引脚间电压 · {key}"
+    return result
+
+
 def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict[str, Any]]:
     checks = cfg.get("checks") or {}
     critical_at = float((cfg.get("severity") or {}).get("critical_at", 0.8))
     findings: list[dict[str, Any]] = []
+    targets = bind_pin_limits(components, cfg)
 
     for comp in sorted(components.values(), key=lambda c: (c.designator, c.component_id)):
+        if target := targets.get(comp.designator):
+            for key, spec in target["limits"].items():
+                findings.append(_pin_finding(comp, cfg, target, key, spec))
         stress = _stress(comp, cfg)
         limit_class = comp.voltage_limit_class or "absolute"
         critical_at_comp, profile = voltage_critical_at(comp, cfg, limit_class)

@@ -12,6 +12,7 @@ from . import __version__
 from .config import _finite_number
 from .corners import expand, overview, validate_axes
 from .normalize import Component
+from .pin_limits import bind_pin_limits
 from .review import capture, digest, priorities
 from .rules import evaluate, summarize
 from .topology import apply_current_estimates
@@ -66,7 +67,8 @@ def load_study(path: Path | None, redact: bool) -> dict | None:
     return plan
 
 
-def validate_targets(plan: dict | None, components: dict[str, Component], cfg: dict) -> None:
+def validate_targets(plan: dict | None, components: dict[str, Component], cfg: dict, netlists=(), boms=()) -> None:
+    bind_pin_limits(components, cfg, netlists, boms)
     if plan is None:
         return
     if "corners" in plan:

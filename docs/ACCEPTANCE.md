@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-15 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 601 项通过，无跳过。非 e2e 为 596 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-18 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 695 项通过，无跳过。非 e2e 为 690 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -33,7 +33,7 @@
 | A17 | SKILL.md | `SKILL.md`：命令、报告解读、host 提示词、错误处理、输出契约 | 文件存在并含可执行命令 | 通过 |
 | A18 | ≥3 个真实 `.eprj3` | `cases/normal`、`cases/marginal`、`cases/violation`，均由编辑器 API 创建 | `scripts/build_cases.py` 实测成功；每个工程含 `sch/`、`pcb/`、`panel/` | 通过 |
 | A19 | 端到端报告 | 三个工程均生成 JSON + Markdown | `reports/` 6 个文件 | 通过 |
-| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb）；`python scripts/run_tests.py` 为跨平台等价入口，Windows 上跳过 Xvfb 与 e2e | 本地实测（Windows 11 x64 / Python 3.12.10）`python -m pytest -m "not e2e"` 388 passed, 4 deselected；`python scripts/run_tests.py` 388 passed + 4 skipped；`python scripts/run_offline.py` 结果与 Linux 一致；CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套测试，数字以 GitHub Actions 为准 | 通过 |
+| A20 | 一键可复现测试 | `bash scripts/run_all.sh`（自动确保 Xvfb）；`python scripts/run_tests.py` 为跨平台等价入口，Windows 无需 Xvfb。配置 `MARGIN_EDA_BINARY` 可执行 e2e。右侧为历史记录 | 本地实测（Windows 11 x64 / Python 3.12.10）`python -m pytest -m "not e2e"` 388 passed, 4 deselected；`python scripts/run_tests.py` 388 passed + 4 skipped；`python scripts/run_offline.py` 结果与 Linux 一致；CI（`ubuntu-latest` / `windows-latest`，Python 3.10 / 3.12）跑同一套测试，数字以 GitHub Actions 为准 | 通过 |
 | A20b | 电阻连续工作电压优先 | `normalize.py` 电阻电压别名表先取 `Operating Voltage (Max)` / `Max. Working Voltage` / `Working Voltage` / `Rated Voltage` / `Voltage Rating` / `Voltage-Supply(Max)`，`Overload Voltage (Max)` 仅供核对，不能用作稳态限值 | `tests/test_normalize.py`：同时存在 150 V 过载与 75 V 工作电压时取 75 V；各别名回退用例 | 通过 |
 | A20c | 按电容种类的耐压阈值（可选） | 配置 `capacitor_derating`：`aluminum_electrolytic` / `tantalum` / `ceramic_class2` 各自 `critical_at`；种类来自类型/描述/介质字段；只收紧不放宽（取与通用阈值的较小值）；不作用于 `operating` 限值；finding 的 `basis` 与 `inputs` 记录所用阈值；示例配置 `configs/strict-derating.json` | `tests/test_rules.py` 7 个用例（未配置不变、收紧阈值、三档种类、不放宽、operating 不受影响、非电容不受影响、非法配置项忽略）；`tests/test_config.py` 3 个用例（合法配置、非法配置报错、示例配置可加载）；`tests/test_offline.py` 2 个端到端离线用例（铝电解电容 40 V/52 V 由通过变为临界；示例配置不改变 `examples/offline` 参考结果） | 通过 |
 | A56 | 误报率统计工具 | `scripts/false_positive_report.py`：`init` 从报告生成空白标注表（UTF-8 带 BOM 的 CSV）；`summarize` 按 `agree` / `disagree` / `uncertain` 把违规/临界计为确认或误报、通过计为确认或被推翻、待确认计为理由成立或应能判定，并统计 `kind=missed` 的漏报；`--require-complete` 在未标注时退出码 1，标注表错误时退出码 2；流程见 `docs/FALSE_POSITIVE.md` | `tests/test_false_positive_report.py` 16 个用例（同一结论可按报告分别判定、留空行对所有报告生效且指定报告的行优先、指定报告的校验、init 合并多报告、同一标注作用于多份报告、未标注与 uncertain 单独计数、无样本时比例为空、非法标注报错、无 findings 的报告被拒绝、CLI 输出与完整性检查、Markdown 转义、未署名或 `self` 署名不输出百分比、一行未署名即整表未经复核、第三方署名后输出百分比、无 `reviewer` 列的旧标注表可读取、init 写出空的 `reviewer` 列）；`real-cases/eda-pager/labels/eda-pager.csv` 为 95 行，`reviewer` 列为 `self`，统计产物按「未经独立复核」只给绝对计数 | 工具通过；标注待独立复核 |
@@ -88,8 +88,10 @@
 | A71 | 反算压差并列出优先核对的资料 | `tests/test_triage.py` 检查临界与违规点的两侧、正负压差、工作上限及电容降额。四板可反算 2,371 项，[适用范围](TRIAGE.md)限于两端阻容。 | 通过 |
 | A72 | 新装环境与浏览器交互 | `scripts/check_wheel.py` 隔离安装，`scripts/build_kit.py` 在无 pip 的虚拟环境解压复验。真实 Chrome 点选六份报告和七个视频章节，检查手机端宽度。 | 通过 |
 | A73 | 无声视频和命令复现 | [19 段字幕](../demo/walkthrough.srt)、[实测数据](../demo/walkthrough-evidence.json)、[复拍步骤](../demo/README.md)。110 秒，完整解码 2,750 帧，无音轨。非实时模式读取已有导出。 | 通过 |
+| A74 | 独立校核引脚电压 | [正负偏压与掉电实验](PIN_LIMITS.md)和[EDA-Pager 实机对照](pin-benchmark.json)。原 95 项逐项一致，新增 7 项，实机选中 Q1 与 U2。 | 通过 |
+| A75 | 拒绝错误的数量与单位 | [手册说明](DATASHEETS.md)。`tests/test_evidence_units.py` 覆盖压摆率、增益、分数、相对电压及开启阈值。 | 通过 |
 
-`python scripts/quickcheck.py` 执行六组离线校验。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
+`python scripts/quickcheck.py` 执行视频中的六组校验和引脚补充实验。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 
 ### v0.8.0 增量验收
 
@@ -195,8 +197,8 @@ CI 在 `ubuntu-latest` / `windows-latest`（Python 3.10 / 3.12）跑同一套非
 8. 手册核对支持数值、单位、可识别的章节及摘要。多列表格、引脚适用性和具体工况仍需工程师核对。置信度不参与判定。
 9. `.epro2` 不能直接打开，依赖编辑器 `importProjectByProjectFile` 转换；其他旧格式未验证。
 10. 端到端测试要求可用的 EDA CLI。Windows 使用 `MARGIN_EDA_BINARY`，必要时设置 `MARGIN_EDA_WORK_ROOT`。Linux 还需显示服务和适用的非 root 用户。
-11. 同网两脚、不同网络但声明电压相同、0Ω 电阻一律判 `unknown`，可能把确实无应力的项目也列入待确认；这是有意的保守策略。
-12. 多电源域器件只有一个额定值：最高电位超过它时判 `multi_rail_ambiguous`；通过边界（绝对最大值按降额线，工作上限为 100%）与其 50% 下界之间判 `multi_rail_understated`；更低的比值按正常通过。绝对最大值 80%–100% 区间仍按单一限值判 `critical`，不按单引脚限值细分，需要人工按引脚复核。两个已连接端子的两端负载按引脚间压差；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按最高引脚对地电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按最高引脚对地电压；其余按已连接引脚数而非识别类型选择，封装空置引脚不计。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力，需人工复核。蜂鸣器、保险丝是两端负载，仍按压差；连接器/开关/保险丝等单一触点额定值通常不触发多电源域守卫。
+11. 常规两端负载检查中，同网两脚、不同网络但声明电压相同、0Ω 电阻一律判 `unknown`，可能把确实无应力的项目也列入待确认；这是有意的保守策略。
+12. 多电源域器件只有一个额定值：最高电位超过它时判 `multi_rail_ambiguous`；通过边界（绝对最大值按降额线，工作上限为 100%）与其 50% 下界之间判 `multi_rail_understated`；更低的比值按正常通过。绝对最大值 80%–100% 区间仍按单一限值判 `critical`，用户可另配 `pin_limits` 对指定端子进行独立复核。两个已连接端子的两端负载按引脚间压差；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按最高引脚对地电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按最高引脚对地电压；其余按已连接引脚数而非识别类型选择，封装空置引脚不计。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力，需人工复核。蜂鸣器、保险丝是两端负载，仍按压差；连接器/开关/保险丝等单一触点额定值通常不触发多电源域守卫。
 13. 公开真实工程报告已脱敏，不能从仓库重建上游 64 器件/50 网络的完整连接；复现需自行下载 `.epro2`。
 14. 厂商模式向选定端点发送手册文本，启用改写时还可能发送位号及网络等信息。脱敏输出不代表禁止外发。见[数据流向](DATASHEETS.md#数据流向)。
 15. 离线模式只读取已导出的 `.enet`/BOM，不重新打开工程，也没有 EDA 版本、页面和导出警告；工程变更后必须重新导出。
