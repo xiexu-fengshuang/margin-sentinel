@@ -1,0 +1,6 @@
+Engineering sample D
+Absolute maximum ratings
+OUT: voltage at output 26 V
+Supply pin VCC 0 to 18 V
+Recommended operating conditions
+VCC range 5.0 to 14 V

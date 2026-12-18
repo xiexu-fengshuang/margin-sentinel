@@ -1,0 +1,6 @@
+Engineering sample F
+Absolute Maximum Ratings
+Logic signal at input 5 V
+VOUT maximum output voltage 36 V
+Test conditions
+VIN supply voltage 8 V

@@ -1,0 +1,7 @@
+Synthetic test B
+Recommended Operating Conditions
+Supply voltage VIN 3.3 V to 5.5 V
+Absolute Maximum Ratings
+ESD voltage VIN 2000 V
+VIN slew rate 20 V/µs
+Output voltage VOUT 12 V

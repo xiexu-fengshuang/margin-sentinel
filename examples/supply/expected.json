@@ -1,0 +1,52 @@
+{
+  "C181692": {
+    "part": "IP5306",
+    "line": 10,
+    "voltage_max_v": 6.0
+  },
+  "C427602": {
+    "part": "ME6217C33M5G",
+    "line": 5,
+    "voltage_max_v": 7.0
+  },
+  "C11337": {
+    "part": "TLV70033DDCR",
+    "line": 3,
+    "voltage_max_v": 6.0
+  },
+  "SYN-A": {
+    "part": "TEST-A",
+    "line": 6,
+    "voltage_max_v": 4.2
+  },
+  "SYN-B": {
+    "part": "TEST-B",
+    "line": null,
+    "voltage_max_v": null
+  },
+  "SYN-C": {
+    "part": "TEST-C",
+    "line": null,
+    "voltage_max_v": null
+  },
+  "SYN-D": {
+    "part": "TEST-D",
+    "line": 4,
+    "voltage_max_v": 18
+  },
+  "SYN-E": {
+    "part": "TEST-E",
+    "line": 3,
+    "voltage_max_v": 9.5
+  },
+  "SYN-F": {
+    "part": "TEST-F",
+    "line": null,
+    "voltage_max_v": null
+  },
+  "SYN-G": {
+    "part": "TEST-G",
+    "line": null,
+    "voltage_max_v": null
+  }
+}

@@ -1,0 +1,8 @@
+Texas Instruments TLV70033DDCR · SLVSA00E p.5
+6.1 Absolute Maximum Ratings
+VIN -0.3 to 6 V
+VOUT -0.3 to 6 V
+VEN maximum is the smaller of VIN + 0.3 V and 6 V
+6.3 Recommended Operating Conditions
+Input supply VIN 2 to 5.5 V
+VOUT 1.2 to 4.8 V

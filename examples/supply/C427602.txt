@@ -1,0 +1,7 @@
+MICRONE ME6217C33M5G · V02 · SOT23-5
+Page 1 · Recommended operating range
+VIN input supply 2 V to 6.5 V
+Page 2 · Absolute Maximum Ratings
+Input voltage VIN 7.0 V
+Output voltage: VSS - 0.3 V to VIN + 0.3 V
+CE voltage: VSS - 0.3 V to VIN + 0.3 V

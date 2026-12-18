@@ -1,0 +1,206 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-input-supply-bench",
+  "components": {
+    "ic1": {
+      "props": {
+        "Designator": "U1",
+        "Type": "IC",
+        "Manufacturer Part": "IP5306",
+        "Supplier Part": "C181692"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic2": {
+      "props": {
+        "Designator": "U2",
+        "Type": "IC",
+        "Manufacturer Part": "ME6217C33M5G",
+        "Supplier Part": "C427602"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic3": {
+      "props": {
+        "Designator": "U3",
+        "Type": "IC",
+        "Manufacturer Part": "TLV70033DDCR",
+        "Supplier Part": "C11337"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic4": {
+      "props": {
+        "Designator": "U4",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-A",
+        "Supplier Part": "SYN-A"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic5": {
+      "props": {
+        "Designator": "U5",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-B",
+        "Supplier Part": "SYN-B"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic6": {
+      "props": {
+        "Designator": "U6",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-C",
+        "Supplier Part": "SYN-C"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic7": {
+      "props": {
+        "Designator": "U7",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-D",
+        "Supplier Part": "SYN-D"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic8": {
+      "props": {
+        "Designator": "U8",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-E",
+        "Supplier Part": "SYN-E"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic9": {
+      "props": {
+        "Designator": "U9",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-F",
+        "Supplier Part": "SYN-F"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "ic10": {
+      "props": {
+        "Designator": "U10",
+        "Type": "IC",
+        "Manufacturer Part": "TEST-G",
+        "Supplier Part": "SYN-G"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SUPPLY"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    }
+  }
+}
