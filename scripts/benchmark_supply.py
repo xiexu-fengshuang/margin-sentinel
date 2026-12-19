@@ -13,10 +13,12 @@ sys.path.insert(0, str(ROOT))
 from margin_sentinel import __version__
 from margin_sentinel.pipeline import scan_netlist
 from margin_sentinel.review import digest
-from margin_sentinel.supply import FIELD, bind_choice, candidates, focused_query, queries, request_text
-from scripts.local_supply import OPTIONS, body_for, file_hash, run
+from margin_sentinel.supply import (FIELD, bind_choice, candidates, focused_query, paired_decision,
+                                    paired_queries, queries, request_text)
+from scripts.local_supply import OPTIONS, body_for, file_hash, run, validate_answer
 
 CASE = ROOT / "examples/supply"
+EXCERPTS = ("C427602.txt", "C11337.txt", *(f"SYN-{letter}.txt" for letter in "ABCDEFG"))
 
 
 def read(path: Path):
@@ -30,7 +32,9 @@ def write(path: Path, data):
 def scan(work: Path, answers=None):
     sources = work / "sources"
     sources.mkdir(exist_ok=True, parents=True)
-    for path in [ROOT / "fixtures/datasheets/C181692.txt", *CASE.glob("*.txt")]:
+    for path in [ROOT / "fixtures/datasheets/C181692.txt", *(CASE / f for f in EXCERPTS)]:
+        if path.resolve() != path or not path.is_file():
+            raise ValueError("expected a regular sample excerpt")
         shutil.copyfile(path, sources / path.name)
     if answers is not None:
         write(work / "answers.json", answers)
@@ -48,15 +52,20 @@ def prepare(work: Path):
     return requests
 
 
-def verify(work: Path, requests: list, key: str, trace: dict) -> dict:
+def records_by_id(requests: list, key: str, trace: dict) -> dict:
     spec = read(CASE / "models.json")[key]
-    expected = read(CASE / "expected.json")
     if (trace["version"] != __version__ or trace["options"] != OPTIONS
             or trace["sha256"] != spec["sha256"] or trace["model"] != spec["filename"]):
         raise ValueError("mismatched model or tool version")
     by_id = {r["id"]: r for r in trace["records"]}
     if len(by_id) != len(trace["records"]) or set(by_id) != {r["id"] for r in requests}:
         raise ValueError("incomplete run or duplicate record")
+    return by_id
+
+
+def verify(work: Path, requests: list, key: str, trace: dict) -> dict:
+    expected = read(CASE / "expected.json")
+    by_id = records_by_id(requests, key, trace)
     answers, scores = {}, []
     for req in requests:
         row = by_id[req["id"]]
@@ -68,6 +77,8 @@ def verify(work: Path, requests: list, key: str, trace: dict) -> dict:
         for method, query in {**queries(text, options), "focused": prompt}.items():
             if row[method]["request_sha256"] != digest(body_for(query)):
                 raise ValueError("model prompt mismatch")
+            if not validate_answer(row[method]["answer"], query):
+                raise ValueError("invalid recorded response")
         part = req["part"]
         ref = expected[part]
         direct = row["direct"]["answer"][FIELD]
@@ -87,21 +98,95 @@ def verify(work: Path, requests: list, key: str, trace: dict) -> dict:
                        "choice_correct": chosen == (ref["line"], ref[FIELD]), "decision": reason,
                        "focused": label, "focus_line": focus_answer[0], "focus_v": focus_answer[1],
                        "focus_correct": focus_answer == (ref["line"], ref[FIELD]),
+                       "correct_line": focus_answer[0] == ref["line"],
                        "applied_v": answer[FIELD], "expected_v": ref[FIELD]})
+    report = replay_scan(work, answers, expected, scores)
+    result = summarize(key, scores, report)
+    result.update(direct_correct=sum(s["direct_correct"] for s in scores),
+                  choice_correct=sum(s["choice_correct"] for s in scores),
+                  focus_correct=sum(s["focus_correct"] for s in scores))
+    return result
+
+
+def replay_scan(work, answers, expected, scores):
     result = scan(work, answers)
     report = result["report"]
     actual = {c["supplier_part"]: c["voltage_limit_v"] for c in report["components"]}
     if set(actual) != set(expected) or len(report["llm"]["extractions"]) != len(expected):
         raise ValueError("host replay is incomplete")
+    findings = {f["supplier_part"]: f for f in report["findings"]}
+    if len(report["findings"]) != len(expected) or set(findings) != set(expected):
+        raise ValueError("expected one voltage check per test part")
     for score in scores:
         if actual[score["part"]] != score["applied_v"]:
             raise ValueError("observed rating differs from the local selection")
-    return {"model": key, "direct_correct": sum(s["direct_correct"] for s in scores),
-            "choice_correct": sum(s["choice_correct"] for s in scores),
-            "focus_correct": sum(s["focus_correct"] for s in scores),
+        finding = findings[score["part"]]
+        score["check"] = {k: finding[k] for k in ("severity", "severity_label", "measured", "ratio_text")}
+    return report
+
+
+def summarize(key, scores, report):
+    return {"model": key,
             "applied": sum(s["applied_v"] is not None for s in scores),
-            "wrong_applied": sum(s["applied_v"] is not None and s["applied_v"] != s["expected_v"] for s in scores),
+            "wrong_applied": sum(s["applied_v"] is not None and (
+                s["applied_v"] != s["expected_v"] or not s["correct_line"]) for s in scores),
             "checks": report["summary"]["by_severity"], "rows": scores}
+
+
+def read_vote(record: dict, query: tuple) -> str:
+    if record["request_sha256"] != digest(body_for(query)):
+        raise ValueError("paired prompt mismatch")
+    if record["answer"] is None:
+        if "finish" not in record or "raw" not in record:
+            raise ValueError("missing failure record")
+        return "?"
+    if not validate_answer(record["answer"], query):
+        raise ValueError("invalid paired response")
+    return record["answer"]["choice"]
+
+
+def verify_paired(work: Path, requests: list, key: str, trace: dict) -> dict:
+    """Score raw classifications and checked ratings independently, before and after binding."""
+    by_id = records_by_id(requests, key, trace)
+    expected = read(CASE / "expected.json")
+    answers, scores = {}, []
+    for req in requests:
+        row = by_id[req["id"]]
+        options = candidates(request_text(req))
+        questions = paired_queries(options)
+        if row["text_sha256"] != req["text_sha256"]:
+            raise ValueError("source changed")
+        if list(questions) != [item["line"] for item in row["pairs"]]:
+            raise ValueError("expected a complete ordered set of rating lines")
+        votes = {}
+        for pair in row["pairs"]:
+            line = pair["line"]
+            first, second = questions[line]
+            votes[line] = read_vote(pair["first"], first) + read_vote(pair["second"], second)
+        answer, reason, pick = paired_decision(req, votes)
+        if row["decision"] != reason or row["choice"] != pick:
+            raise ValueError("recorded paired decision mismatch")
+        answers[req["id"]] = answer
+        part = req["part"]
+        ref = expected[part]
+        chosen = next((r for r in options if r["id"] == pick), None)
+        eligible = [r for r in options if not r["issue"]]
+        baseline = eligible[0] if len(eligible) == 1 else None
+        scores.append({"part": part, "decision": reason, "votes": [
+            {"line": line, "pair": pair, "target": line == ref["line"]} for line, pair in votes.items()
+        ], "line": chosen["line"] if chosen else None, "applied_v": answer[FIELD],
+            "correct_line": chosen is not None and chosen["line"] == ref["line"],
+            "expected_v": ref[FIELD], "rules_only_v": baseline["value"] if baseline else None})
+    report = replay_scan(work, answers, expected, scores)
+    metrics = summarize(key, scores, report)
+    items = [v for row in scores for v in row["votes"]]
+    metrics.update(lines=len(items),
+                   positive_supply=sum(i["pair"] == "AB" and i["target"] for i in items),
+                   positive_other=sum(i["pair"] == "AB" and not i["target"] for i in items),
+                   negative=sum(i["pair"] == "BA" for i in items),
+                   unstable=sum(i["pair"] in ("AA", "BB") for i in items),
+                   incomplete=sum("?" in i["pair"] for i in items))
+    return metrics
 
 
 def main():
@@ -112,6 +197,7 @@ def main():
     parser.add_argument("--model", choices=list(models), action="append")
     parser.add_argument("--out", type=Path, default=ROOT / "demo/out/supply")
     parser.add_argument("--replay", type=Path, help="read saved model traces instead of running inference")
+    parser.add_argument("--paired", action="store_true", help="compare both A/B orders for each rating row")
     args = parser.parse_args()
     if args.replay and (args.server or args.weights):
         parser.error("use --replay alone or provide --server and --weights")
@@ -129,9 +215,9 @@ def main():
             weights = args.weights / spec["filename"]
             if weights.stat().st_size != spec["size"] or file_hash(weights) != spec["sha256"]:
                 raise ValueError(f"weight digest mismatch: {spec['filename']}")
-            _, trace = run(args.server, weights, requests, compare=True)
+            _, trace = run(args.server, weights, requests, compare=not args.paired, paired=args.paired)
             write(work / "trace.json", trace)
-        metrics = verify(work, requests, key, trace)
+        metrics = (verify_paired if args.paired else verify)(work, requests, key, trace)
         write(work / "scores.json", metrics)
         print(key, {k: v for k, v in metrics.items() if k not in ("model", "rows")}, flush=True)
         if metrics["wrong_applied"]:

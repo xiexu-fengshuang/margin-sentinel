@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from margin_sentinel.llm import EXTRACTION_PROMPT
-from margin_sentinel.supply import FIELD, bind_choice, candidates, focused_query, request_text
-from scripts.benchmark_supply import prepare, read, verify
+from margin_sentinel.supply import (FIELD, bind_choice, candidates, focused_query, paired_decision,
+                                    paired_queries, request_text)
+from scripts.benchmark_supply import prepare, read, verify, verify_paired
+from scripts.local_supply import infer
 
 TRACES = Path(__file__).resolve().parents[1] / "docs/local-runs"
 
@@ -97,3 +99,96 @@ def test_inconsistent_replay_refused(tmp_path, mutation):
         row["decision"] = "abstained"
     with pytest.raises(ValueError):
         verify(tmp_path, prepare(tmp_path), "qwen", trace)
+
+
+@pytest.mark.parametrize("key,counts", [
+    ("lfm", (6, 15, 0, 2, 0, 6)),
+    ("ibm", (1, 1, 0, 18, 3, 1)),
+    ("qwen", (6, 3, 11, 3, 0, 6)),
+    ("smol", (6, 17, 0, 0, 0, 6)),
+])
+def test_recorded_paired_runs_separate_model_from_rules(tmp_path, key, counts):
+    trace = read(TRACES / "paired" / (key + ".json"))
+    data = verify_paired(tmp_path, prepare(tmp_path), key, trace)
+    fields = ("positive_supply", "positive_other", "negative", "unstable", "incomplete", "applied")
+    assert tuple(data[k] for k in fields) == counts
+    assert sum(counts[:-1]) == data["lines"] == 23
+    assert data["wrong_applied"] == 0 and data["checks"]["unknown"] == 10 - counts[-1]
+    assert all(s["rules_only_v"] == s["expected_v"] for s in data["rows"])
+    if key == "qwen":
+        assert data["rows"][0]["check"]["ratio_text"] == "83.3%"
+        assert data["rows"][3]["check"]["severity"] == "violation"
+
+
+def test_paired_classification_hides_parser_decisions_and_swaps_labels():
+    rows = candidates("Absolute Maximum Ratings\nVIN 9 V\nOutput VOUT 5 V\nCE 0.3 V to VIN + 0.3 V")
+    pairs = paired_queries(rows)
+    assert list(pairs) == [2, 3, 4]
+    for line, (first, second) in pairs.items():
+        assert first[1:] == second[1:]
+        a, b = first[0].splitlines(), second[0].splitlines()
+        assert a[:-3] == b[:-3] and a[-3][3:] == b[-2][3:] and a[-2][3:] == b[-3][3:]
+        assert not any(r["issue"] and r["issue"] in first[0] for r in rows)
+    assert "VOUT" in pairs[3][0][0]
+
+
+@pytest.mark.parametrize("pair,reason", [("AA", "order_sensitive"), ("BB", "order_sensitive"),
+                                          ("BA", "abstained"), ("AB", "accepted"),
+                                          ("?B", "incomplete_output")])
+def test_paired_behavior(pair, reason):
+    req = request("极限参数\n输入电压 VIN 6500 mV")
+    answer, actual, choice = paired_decision(req, {2: pair})
+    assert actual == reason
+    assert answer[FIELD] == (6.5 if pair == "AB" else None)
+    assert choice == ("V1" if pair == "AB" else "NONE")
+
+
+def test_failed_output_blocks_entire_excerpt_even_with_positive_vote():
+    req = request("极限参数\nVIN 6 V\nVOUT 3 V")
+    assert paired_decision(req, {2: "AB", 3: "A?"})[1] == "incomplete_output"
+    assert paired_decision(req, {2: "BA", 3: "AB"})[1] == "no_supported_match"
+    assert paired_decision(req, {2: "AB", 3: "AB"})[0][FIELD] == 6
+    assert paired_decision(request("Operating conditions\nVIN 9 V"), {})[1] == "no_rating_rows"
+
+
+@pytest.mark.parametrize("votes", [{}, {2: "AA", 3: "BA"}, {2: "C"}, {2: "ABA"}, {2: 3}])
+def test_paired_vote_set_is_exact(votes):
+    with pytest.raises(ValueError):
+        paired_decision(request("Absolute maximum ratings\nVIN 6 V"), votes)
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "reverse", "invalid", "failure", "choice", "decision"])
+def test_paired_trace_requires_both_orders(tmp_path, change):
+    trace = read(TRACES / "paired/qwen.json")
+    row = trace["records"][0]
+    pair = row["pairs"][0]
+    if change == "missing":
+        row["pairs"].clear()
+    elif change == "duplicate":
+        row["pairs"].append(pair)
+    elif change == "reverse":
+        pair["first"], pair["second"] = pair["second"], pair["first"]
+    elif change == "invalid":
+        pair["second"]["answer"]["choice"] = "C"
+    elif change == "failure":
+        pair["second"]["answer"] = None
+    else:
+        row[change] = "changed"
+    with pytest.raises(ValueError):
+        verify_paired(tmp_path, prepare(tmp_path), "qwen", trace)
+
+
+@pytest.mark.parametrize("finish,raw", [
+    ("length", '{"choice":"A"}'), ("stop", '{"choice":"B"'), ("stop", '{"choice":2}'),
+    ("stop", '{"choice":"A","text":"unexpected"}'),
+])
+def test_invalid_model_output_never_becomes_a_vote(finish, raw):
+    query = paired_queries(candidates("极限参数\nVIN 6 V"))[2][0]
+
+    def send(*_):
+        return {"choices": [{"finish_reason": finish, "message": {"content": raw}}], "usage": {}}
+
+    with pytest.raises(ValueError):
+        infer(send, query)
+    record = infer(send, query, capture_failure=True)
+    assert record["answer"] is None and record["finish"] == finish and record["raw"] == raw

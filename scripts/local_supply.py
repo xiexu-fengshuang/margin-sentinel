@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import secrets
@@ -20,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from margin_sentinel import __version__
 from margin_sentinel.review import digest
-from margin_sentinel.supply import bind_choice, candidates, focused_query, queries, request_text
+from margin_sentinel.supply import bind_choice, candidates, focused_query, paired_decision, paired_queries, queries, request_text
 
 OPTIONS = ["--offline", "--no-ui", "--reasoning", "off", "-c", "8192", "-np", "1", "-ngl", "auto"]
 
@@ -106,20 +107,39 @@ def body_for(query: tuple) -> dict:
             "response_format": {"type": "json_object", "schema": structure}}
 
 
-def infer(send, query: tuple) -> dict:
+def validate_answer(value, query):
+    _, key, rule = query
+    if not isinstance(value, dict) or set(value) != {key}:
+        return False
+    if "enum" in rule:
+        return value[key] in rule["enum"]
+    num = value[key]
+    return num is None or type(num) is int or (type(num) is float and math.isfinite(num))
+
+
+def infer(send, query: tuple, *, capture_failure=False) -> dict:
     body = body_for(query)
     start = time.perf_counter()
     result = send("POST", "/v1/chat/completions", body)
     message = result["choices"][0]
-    value = json.loads(message["message"]["content"])
-    if message["finish_reason"] != "stop" or not isinstance(value, dict) or set(value) != {query[1]}:
-        raise ValueError("missing or truncated model response")
-    return {"request_sha256": digest(body), "answer": value,
-            "ms": round((time.perf_counter() - start) * 1000), "usage": result["usage"]}
+    record = {"request_sha256": digest(body), "ms": round((time.perf_counter() - start) * 1000),
+              "usage": result["usage"]}
+    raw = message["message"]["content"]
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        value = None
+    if message["finish_reason"] != "stop" or not validate_answer(value, query):
+        if not capture_failure:
+            raise ValueError("missing or truncated model response")
+        return {**record, "answer": None, "finish": message["finish_reason"], "raw": raw}
+    return {**record, "answer": value}
 
 
-def run(server: Path, model: Path, requests: list, *, compare=False) -> tuple[dict, dict]:
+def run(server: Path, model: Path, requests: list, *, compare=False, paired=False) -> tuple[dict, dict]:
     answers, records = {}, []
+    if paired and compare:
+        raise ValueError("run paired and baseline comparisons separately")
     if not requests:
         raise ValueError("no datasheet requests")
     model_hash = file_hash(model)
@@ -129,8 +149,18 @@ def run(server: Path, model: Path, requests: list, *, compare=False) -> tuple[di
             if req["id"] in answers:
                 raise ValueError("duplicate request id")
             options = candidates(text)
-            prompt, labels = focused_query(options)
             row = {"id": req["id"], "text_sha256": req["text_sha256"]}
+            if paired:
+                row["pairs"] = []
+                votes = {}
+                for line, pair in paired_queries(options).items():
+                    first, second = (infer(send, q, capture_failure=True) for q in pair)
+                    row["pairs"].append({"line": line, "first": first, "second": second})
+                    votes[line] = "".join(r["answer"]["choice"] if r["answer"] else "?" for r in (first, second))
+                answers[req["id"]], row["decision"], row["choice"] = paired_decision(req, votes)
+                records.append(row)
+                continue
+            prompt, labels = focused_query(options)
             if compare:
                 for mode, query in queries(text, options).items():
                     row[mode] = infer(send, query)
@@ -149,13 +179,14 @@ def main():
     parser.add_argument("--model", type=Path, required=True, help="trusted local GGUF weights")
     parser.add_argument("--requests", type=Path, required=True, help="scan --llm host --llm-requests-out file")
     parser.add_argument("--out", type=Path, required=True, help="new directory for answers and trace")
+    parser.add_argument("--paired", action="store_true", help="classify each rating row with both A/B orders")
     args = parser.parse_args()
     try:
         if args.out.exists():
             raise ValueError("choose a new output directory")
         payload = json.loads(args.requests.read_text(encoding="utf-8-sig"))
         requests = [r for r in payload["requests"] if r.get("type") == "datasheet_extraction"]
-        answers, trace = run(args.server, args.model, requests)
+        answers, trace = run(args.server, args.model, requests, paired=args.paired)
         args.out.mkdir(parents=True)
         for name, obj in (("answers", answers), ("trace", trace)):
             (args.out / (name + ".json")).write_text(
