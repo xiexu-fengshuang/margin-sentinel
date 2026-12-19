@@ -134,6 +134,11 @@ def _cmd_recheck(args: argparse.Namespace) -> int:
 def _cmd_triage(args: argparse.Namespace) -> int:
     result = triage(Path(args.report), Path(args.out), condition=args.condition, candidate=args.candidate)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.fail_on_conflict:
+        if result["bound_summary"]["conflicts"]:
+            return 1
+        if result["bound_summary"]["skipped_nets"]:
+            return 2
     return 0
 
 
@@ -272,6 +277,8 @@ def build_parser() -> argparse.ArgumentParser:
     priorities.add_argument("--report", required=True, help="path to a .study.json or .study.html")
     priorities.add_argument("--condition", default=BASE, help="exact condition name, default: baseline")
     priorities.add_argument("--candidate", action="store_true", help="use the hypothetical candidate ratings")
+    priorities.add_argument("--fail-on-conflict", action="store_true",
+                            help="exit 1 on proven DC conflicts involving missing rails, 2 if analysis is incomplete")
     priorities.add_argument("--out", default="reports")
     priorities.set_defaults(func=_cmd_triage)
 

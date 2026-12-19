@@ -10,13 +10,14 @@ python -m margin_sentinel.cli triage --report demo/corners.study.html --conditio
 python -m margin_sentinel.cli triage --report demo/review.study.html --out demo/out
 ```
 
-打开输出中的 `html` 路径。全量结构化数据见 `json`。命令行和 [MCP](MCP.md) 的 `top_rails`、`top_ratings` 和 `top_pairs` 分别给出前五项，便于 Agent 指出下一步需要什么资料。`review_sha256` 关联原始快照。命令不会改动快照、原工程或填写电压。退出码 0 表示清单生成成功。用于持续集成的风险拦截请用 `scan` 或 `recheck --fail-on`。
+打开输出中的 `html` 路径。全量结构化数据见 `json`。命令行和 [MCP](MCP.md) 的 `top_rails`、`top_ratings` 和 `top_pairs` 分别给出前五项，便于 Agent 指出下一步需要什么资料。`review_sha256` 关联原始快照。命令不会改动快照、原工程或填写电压。退出码 0 表示清单生成成功。已知应力的风险拦截请用 `scan` 或 `recheck --fail-on`。`triage --fail-on-conflict` 单独拦截未知网络的约束冲突。
 
 ## 优先查什么
 
 1. [补录电压](../demo/checklist.html)列出尚未映射、直接影响检查结果的网络。先按只缺这条网络电压的检查数排序，再按涉及的检查总数排序。同一条检查可能关联多条网络，不能直接相加。补入电压后仍可能暴露零压差等问题。
 2. “核对手册”把缺耐压、只有过载参数或缺功率的项按原因、器件类型、料号、制造商、型号、标称值和阻值分组。保留原始位号和不同的封装名。缺少可靠标识时分开列出。分组用于安排查阅，不会批量写入额定值。
 3. “压差阈值”把同一对网络的检查放在一起，正负电源都取两端电位差的绝对值。选中网络对再展开具体器件，查看限值来源、临界线与违规线。若输入缺失，仍可列出阈值，但保留待确认。[补齐后复算](RECHECK.md)会重新计算风险。更改手册、料号或规则后须重新扫描。
+4. “约束推导”合并阻容和已绑定引脚的限制。优先复核[无法同时满足的约束](BOUNDS.md)。各检查仍保留自己的等级。`bound_summary` 与 `coverage` 口径不同，前者只统计涉及未知电压的有效约束。若看到必要区间，请实测后再补录。
 
 ## 反算规则及边界
 

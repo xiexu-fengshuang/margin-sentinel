@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-floating-midpoint",
+  "components": {
+    "upper": {
+      "props": {"Designator": "C1", "Value": "100nF", "Type": "多层陶瓷电容", "Voltage Rating": "10V"},
+      "pinInfoMap": {
+        "1": {"name": "1", "number": "1", "net": "BUS"},
+        "2": {"name": "2", "number": "2", "net": "MID"}
+      }
+    },
+    "lower": {
+      "props": {"Designator": "C2", "Value": "100nF", "Type": "多层陶瓷电容", "Voltage Rating": "10V"},
+      "pinInfoMap": {
+        "1": {"name": "1", "number": "1", "net": "MID"},
+        "2": {"name": "2", "number": "2", "net": "GND"}
+      }
+    }
+  }
+}

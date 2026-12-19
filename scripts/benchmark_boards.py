@@ -71,9 +71,11 @@ def compare_ratings(staging: Path, config: Path | None, scan, review: dict) -> d
     for key in replaced:
         if not current[key]["limit_source"].startswith("cache:"):
             raise ValueError("unverified rating source")
+    old_sheet = triage(baseline, staging)
+    new_sheet = triage(Path(scan["study"]["json"]), staging)
     return {
-        "earlier_coverage": triage(baseline, staging)["coverage"],
-        "coverage": triage(Path(scan["study"]["json"]), staging)["coverage"],
+        "earlier_coverage": old_sheet["coverage"], "coverage": new_sheet["coverage"],
+        "earlier_bounds": old_sheet["bound_summary"], "bounds": new_sheet["bound_summary"],
         "overload_before": sum(f["unknown_reason"] == "overload_only" for f in old_items.values()),
         "overload_replaced": len(replaced),
         "next_reason": dict(sorted(Counter(current[k]["unknown_reason"] or current[k]["severity"]
@@ -171,6 +173,7 @@ def run_one(name: str, opts, staging: Path) -> dict:
         if reference is not None and reference != checksum:
             raise ValueError(f"{name}: inconsistent recheck output")
         reference = checksum
+    comparison["after_input_bounds"] = triage(Path(output["study"]["json"]), staging)["bound_summary"]
     print(f"  {name}: {counts['pages']} pages, {counts['symbols']} symbols. Verifying selection...", flush=True)
     selected = probe(source, staging, report, index)
     if selected != 2:

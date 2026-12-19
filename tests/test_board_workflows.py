@@ -112,6 +112,16 @@ def test_published_board_benchmark_scopes_and_counts():
         old, new = diff["earlier_coverage"], diff["coverage"]
         for coverage in (old, new):
             assert coverage["inverted"] + coverage["not_inverted"] == r["checks"]
+        for stage in ("earlier_bounds", "bounds", "after_input_bounds"):
+            graph = diff[stage]
+            assert graph["status"] == ("no_conflict_found" if graph["checks"] else "no_constraints")
+            assert graph["one_sided"] == graph["conflicts"] == graph["skipped_nets"] == 0
+            assert graph["nets"] == graph["bounded"] + graph["unbounded"]
+        graph = diff["bounds"]
+        assert graph["checks"] <= new["inverted"] and graph["nets"] <= new["missing_rails"]
+        assert graph["checks"] - diff["earlier_bounds"]["checks"] == diff["overload_replaced"]
+        counts.update({k: graph[k] for k in ("bounded", "unbounded", "groups")})
+        counts["included"] += graph["checks"]
         changed = diff["overload_replaced"]
         assert diff["overload_before"] - changed == r["before_reasons"].get("overload_only", 0)
         assert diff["next_reason"] == ({"rail_unmapped": changed} if changed else {})
@@ -120,4 +130,5 @@ def test_published_board_benchmark_scopes_and_counts():
         for key in ("pages","components","symbols","checks","resolved"):
             counts[key] += r[key]
     assert counts == {"pages":71,"components":2225,"symbols":2296,"checks":3210,"resolved":99,
-                      "inverted":2371, "replaced":663, "pairs":1216}
+                      "inverted":2371, "replaced":663, "pairs":1216,
+                      "bounded":900, "unbounded":334, "groups":390, "included":2308}

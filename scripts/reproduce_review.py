@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT))
 
 from margin_sentinel.pipeline import scan_netlist
 from margin_sentinel.recheck import read_review, recheck
-from margin_sentinel.triage import triage
+from margin_sentinel.triage import render_sheet, triage
+from scripts.bridge_example import CASES, sweep
 
 
 def reproduce(work: Path, publish: bool) -> None:
@@ -51,7 +52,20 @@ def reproduce(work: Path, publish: bool) -> None:
                           study_path=vin / "plan.json", report_name="operating", llm_mode="host",
                           llm_responses=ROOT / "docs/host-run/ip5306-bound.json")["study"]
     assert window["original"]["by_severity"]["violation"] == 2
-    for src, name in [(Path(window["html"]), "operating.study.html"), (Path(extra["html"]), "pins.study.html"), (Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
+    bridge = ROOT / "examples/bridge"
+    floating = scan_netlist(bridge / "bench.enet", config_path=bridge / "config.json", out_dir=work,
+                            study_path=bridge / "plan.json", report_name="bridge")["study"]
+    source = Path(floating["html"])
+    cases = []
+    for label, condition, candidate in CASES:
+        proof = triage(source, work, condition=condition, candidate=candidate)
+        assert proof["summary"]["by_severity"]["unknown"] == 2
+        cases.append({"label": label, "sheet": read_review(Path(proof["json"])),
+                      "sweep": sweep(source, condition, candidate)})
+    preview = work / "bridge.html"
+    preview.write_text(render_sheet({"cases": cases}), encoding="utf-8", newline="\n")
+    for src, name in [(source, "bridge.study.html"), (preview, "bridge.html"),
+                      (Path(window["html"]), "operating.study.html"), (Path(extra["html"]), "pins.study.html"), (Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
                       (Path(checklist["html"]), "checklist.html"), (Path(thresholds["html"]), "thresholds.html"),
                       (Path(corner["html"]), "corners.study.html"),
                       (Path(result["study"]["html"]), "rechecked.study.html")]:

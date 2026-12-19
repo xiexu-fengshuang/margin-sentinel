@@ -32,14 +32,34 @@ article{border-top:4px solid var(--teal);padding:20px 24px}article p{margin-top:
 .legend{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;font-size:14px}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between}summary::before{content:"＋";color:var(--teal);font-weight:bold}details[open] summary::before{content:"−"}summary b{flex:1}
 details p{font-size:14px;color:#365365;margin-left:25px}code{font-family:Consolas,monospace}#warn{color:var(--gold)}footer{margin-top:22px;overflow-wrap:anywhere;border-top:1px solid var(--line);padding:14px 0}
-@media(max-width:820px){#layout{grid-template-columns:1fr}#entries{max-height:192px}#stats{grid-template-columns:1fr 1fr;gap:14px 0}#stats div{padding:0 14px}#stats div:nth-child(3){border:0}nav button{padding:8px 7px;flex:1}article{padding:16px}summary{flex-wrap:wrap;gap:6px}summary b{flex:1 1 52%}.big strong{font-size:24px}header span{font-size:11px}h1{font-size:24px}}
+#heading{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}#summary button,.track,.choices button{padding:9px 14px}
+.track,.choices{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.choices:not(:empty){margin-top:12px}.choices button{border:1px solid var(--line);border-radius:8px;background:white;font-size:14px}
+.choices button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.track{border-radius:8px;background:#f1f6fa;margin:15px 0;justify-content:center}span.node{font-weight:600}.track small{color:var(--teal);font-weight:600}
+#panel .clash{background:#fff4f4;border:1px solid #f8c5c9}.clash strong,.clash b{color:var(--red)}.clash b{display:block;margin-top:10px}
+details button{margin:10px 0 2px 24px}#panel h3{font-size:15px;margin-bottom:0}
+nav{flex-wrap:wrap}nav button{white-space:nowrap}#meta,#summary{max-width:100%}
+.probe #stats{display:none}.probe #scope{margin:12px 0}.probe #meta{font-size:14px}
+#sim:not(:empty){display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:30px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-top:14px}
+.circuit{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;text-align:center;line-height:1.55}
+.terminal span,.part span{display:block}.terminal{font-size:14px}.terminal b{font-size:18px}.terminal.mid{color:var(--teal)}
+.part{padding:5px 0;border-radius:8px;font-size:14px;font-weight:600;color:var(--teal);background:var(--light)}
+.part.violation{color:var(--red);background:#ffedf0}.part.critical{color:var(--gold);background:#fff3d6}.part.unknown{color:var(--muted);background:#eef2f6}
+.part i{height:20px;display:block;position:relative;margin:1px 0}
+.part i::before,.part i::after{content:"";position:absolute;top:0;height:100%;width:calc(50% - 4px);background:linear-gradient(currentColor,currentColor) 0 50%/100% 2px no-repeat}
+.part i::before{left:0;border-right:3px solid}.part i::after{right:0;border-left:3px solid}
+#slide{display:block;padding:0;margin:10px 0;cursor:ew-resize;accent-color:var(--teal);outline-offset:4px}
+#sim label{font-weight:600}#sim output{color:var(--teal)}#sim small{display:block}
+@media(max-width:900px){#sim:not(:empty){grid-template-columns:1fr;gap:16px;padding:12px}.circuit{gap:4px}.part,.terminal{font-size:12px}.terminal b{font-size:14px}.part span{overflow-wrap:anywhere}}
+@media(max-width:820px){nav{display:grid;grid-template-columns:1fr 1fr}.probe h1{font-size:21px}.probe #heading{gap:6px}.probe #meta{font-size:13px}.probe #summary button{padding:6px 10px}.probe .choices{gap:6px}.probe .choices button{padding:6px 9px}#layout{grid-template-columns:1fr}#entries{max-height:192px}#stats{grid-template-columns:1fr 1fr;gap:14px 0}#stats div{padding:0 14px}#stats div:nth-child(3){border:0}nav button{padding:8px 7px;flex:1}article{padding:16px}summary{flex-wrap:wrap;gap:6px}summary b{flex:1 1 52%}.big strong{font-size:24px}header span{font-size:11px}h1{font-size:24px}}
 </style>
 </head>
 <body>
 <header><div><b><svg width="30" height="24" aria-hidden="true"><path d="M0 13H6L11 2L18 22L23 9L26 13H30" stroke="#55e1c8" stroke-width="2.5" fill="none"/></svg>裕量哨兵</b><span id="version"></span></div></header>
 <main>
-<h1>投板前复核清单</h1>
-<div id="meta"></div>
+<div id="heading"><div><h1>投板前复核清单</h1><div id="meta"></div></div><div id="summary"></div></div>
+<div id="choices" class="choices" role="group" aria-label="切换示例工况"></div>
+<div id="sim"></div>
 <div id="stats"></div>
 <p id="scope"></p><p id="warn"></p>
 <nav aria-label="选择核对内容"></nav>
@@ -287,17 +307,130 @@ details p{font-size:14px;color:#365365;margin-left:25px}code{font-family:Consola
       "violation_operator": "\u003e="
     }
   ],
+  "bounds": {
+    "summary": {
+      "status": "no_conflict_found",
+      "checks": 7,
+      "groups": 2,
+      "nets": 2,
+      "bounded": 2,
+      "one_sided": 0,
+      "unbounded": 0,
+      "conflicts": 0,
+      "conflicted_nets": 0,
+      "skipped_nets": 0
+    },
+    "conflicts": [],
+    "intervals": [
+      {
+        "net": "BUS",
+        "lower": {
+          "v": -50.0,
+          "strict": true,
+          "edge": 2
+        },
+        "upper": {
+          "v": 50.0,
+          "strict": true,
+          "edge": 0
+        }
+      },
+      {
+        "net": "VLOGIC",
+        "lower": {
+          "v": -10.0,
+          "strict": true,
+          "edge": 3
+        },
+        "upper": {
+          "v": 10.0,
+          "strict": true,
+          "edge": 1
+        }
+      }
+    ],
+    "skipped": [],
+    "edges": [
+      {
+        "id": "power:bleed",
+        "ref": "R1",
+        "rule": "power",
+        "rule_label": "功率裕量",
+        "limit_source": "property Power(Watts)=250mW",
+        "formula": "sqrt(P*R)",
+        "start": "GND",
+        "end": "BUS",
+        "start_v": 0.0,
+        "end_v": null,
+        "start_source": "ground alias",
+        "end_source": "",
+        "strict": true,
+        "limit_v": 50.0
+      },
+      {
+        "id": "current:load",
+        "ref": "R2",
+        "rule": "current",
+        "rule_label": "电流裕量",
+        "limit_source": "property Current Rating=10mA",
+        "formula": "I*R",
+        "start": "GND",
+        "end": "VLOGIC",
+        "start_v": 0.0,
+        "end_v": null,
+        "start_source": "ground alias",
+        "end_source": "",
+        "strict": true,
+        "limit_v": 10.0
+      },
+      {
+        "id": "power:bleed",
+        "ref": "R1",
+        "rule": "power",
+        "rule_label": "功率裕量",
+        "limit_source": "property Power(Watts)=250mW",
+        "formula": "sqrt(P*R)",
+        "start": "BUS",
+        "end": "GND",
+        "start_v": null,
+        "end_v": 0.0,
+        "start_source": "",
+        "end_source": "ground alias",
+        "strict": true,
+        "limit_v": 50.0
+      },
+      {
+        "id": "current:load",
+        "ref": "R2",
+        "rule": "current",
+        "rule_label": "电流裕量",
+        "limit_source": "property Current Rating=10mA",
+        "formula": "I*R",
+        "start": "VLOGIC",
+        "end": "GND",
+        "start_v": null,
+        "end_v": 0.0,
+        "start_source": "",
+        "end_source": "ground alias",
+        "strict": true,
+        "limit_v": 10.0
+      }
+    ]
+  },
   "version": "0.9.0",
   "review_sha256": "169eb798fb89311e7076e6e1440be389cec56199bf9aa56c2293d8b7ea892265",
   "project": "bus",
   "condition": "基准",
   "candidate": false,
-  "scope": "仅计算两端电阻、电容的已知直流压差阈值。未计算项、极性、瞬态和温升仍需复核。阈值不代表推荐供电电压。未给网络赋值，未改变原审查结论。",
+  "scope": "按本工况的固定电位，核对两端阻容和指定引脚的直流约束。请确认各电位可同时出现。推导区间仅为避免违规的必要条件，不代表推荐供电。未补写电压，原判定不变。",
   "warnings": []
 }</script>
 <script>
 "use strict";
-const $=s=>document.querySelector(s), d=JSON.parse($("#payload").textContent), cap=d.coverage, panel=$("#panel");
+const $=s=>document.querySelector(s), payload=JSON.parse($("#payload").textContent);
+function display(d,example=false){
+ const cap=d.coverage, panel=$("#panel");
+ for(const id of ["#stats","#summary","nav"])$(id).replaceChildren();
 const fmt=n=>Number(n.toPrecision(7)).toString(), volts=n=>n==null?"未给出":fmt(n)+" V";
 const level={unknown:"待确认",pass:"通过",critical:"临界",violation:"违规"};
 const sign=r=>r.violation_operator===">"?">":"≥";
@@ -309,7 +442,7 @@ function one(tag,parent,text,cls){
 }
 function stats(label,value){const b=one("div",$("#stats"));one("small",b,label);one("strong",b,value)}
 $("#version").textContent="MARGIN SENTINEL  /  "+d.version;
-$("#meta").textContent=[d.project,d.candidate?"候选复验":"原方案",d.condition+" 工况"].join("　/　");
+$("#meta").textContent=[example?"合成示例 · "+d.summary.by_severity.unknown+" 项待确认":d.project,d.candidate?"候选复验":"原方案",d.condition+" 工况"].join("　/　");
 stats("本工况待确认",d.summary.by_severity.unknown+" / "+cap.checks);
 stats("待补电压的网络",cap.missing_rails);
 stats("待查额定值的检查",cap.missing_ratings);
@@ -381,21 +514,111 @@ function showRail(g){
    b.style.marginTop="15px";b.onclick=()=>tab(0,g.net,true);
  }
 }
+const graph=d.bounds, bs=graph.summary, byNet=new Map(graph.intervals.map(r=>[r.net,r]));
+const limitText=(row,k)=>row[k+"_decimal"]??String(row[k]);
+const symbol=s=>s?" < ":" ≤ ";
+const intervalText=g=>!g.lower&&!g.upper?"暂无对地范围":
+ (g.lower?limitText(g.lower,"v")+" V"+symbol(g.lower.strict):"")+g.net+
+ (g.upper?symbol(g.upper.strict)+limitText(g.upper,"v")+" V":"");
+const marker=one("button",$("#summary"),bs.conflicts?bs.conflicts+" 组约束冲突，查看推导 →":
+ bs.skipped_nets?"分析未完成，查看未处理网络 →":bs.bounded+" 条网络有双侧界限，查看依据 →",
+ "pill "+(bs.conflicts?"violation":bs.skipped_nets?"critical":""));
+marker.hidden=!bs.checks;
+marker.onclick=()=>{tab(3);panel.scrollIntoView?.({block:"nearest"})};
+function edgeList(path){
+ const track=one("div",panel,null,"track");
+ one("span",track,graph.edges[path[0]].start,"node");
+ path.forEach(i=>{
+   const e=graph.edges[i];
+   one("small",track,"── "+e.ref+" →");
+   one("span",track,e.end,"node");
+ });
+ path.forEach((i,j)=>{
+   const e=graph.edges[i], row=one("details",panel);
+   row.open=path.length<=2;
+   const heading=one("summary",row);
+   one("b",heading,(j+1)+"　"+e.ref+" · "+e.rule_label);
+   one("span",heading,e.end+" − "+e.start+symbol(e.strict)+limitText(e,"limit_v")+" V");
+   const fixed=["start","end"].filter(k=>e[k+"_v"]!=null)
+     .map(k=>e[k]+" = "+e[k+"_v"]+" V ("+e[k+"_source"]+")");
+   if(fixed.length)one("p",row,fixed.join("　/　"));
+   one("p",row,"限值依据　"+e.formula+"　/　"+(e.limit_source||"原报告"));
+   if(e.rule!=="pin_voltage"){
+     const jump=one("button",row,"核对 "+e.ref+" 的压差公式 →","pill");
+     jump.onclick=()=>tab(0,e.ref,false,e.id);
+   }
+ });
+}
+function route(g,side){
+ const path=[];
+ while(g?.[side]){
+   const i=g[side].edge, e=graph.edges[i];
+   path.push(i);
+   g=byNet.get(side==="upper"?e.start:e.end);
+   if(path.length>graph.edges.length)throw Error("invalid bound path");
+ }
+ return side==="upper"?path.reverse():path;
+}
+function showBound(g){
+ if(g.path){
+   head("约束无法同时满足","冲突证据","在本工况给定的电位下，下面这条路径至少有一项会违规。仅凭这些信息无法确定具体哪一项。");
+   panel.querySelector(".pill").classList.add("violation");
+   const box=one("div",panel,null,"big clash"), rel=g.end+" − "+g.start;
+   one("small",box,g.start===g.end?"沿闭环相加，压差必须为零":"逐项相加，中间电位抵消");
+   one("strong",box,rel+" = "+limitText(g,"required_v")+" V");
+   one("p",box,"要同时避免违规，必须有 "+rel+symbol(g.strict)+limitText(g,"allowed_v")+" V。");
+   if(g.midpoint){
+     const m=g.midpoint;
+     one("b",box,m.net+(m.lower.strict?" > ":" ≥ ")+limitText(m.lower,"v")+" V　与　"+
+       m.net+symbol(m.upper.strict)+limitText(m.upper,"v")+" V　无法同时成立");
+   }
+   one("p",box,g.excess_v===0&&!g.excess_v_decimal?"数值相等，但至少有一个端点不允许取等号。":
+     "给定压差比合计边界高 "+limitText(g,"excess_v")+" V。","muted");
+   edgeList(g.path);
+   one("p",panel,example?"中点未经测量，不能直接把总电压除以二。请结合器件容差、漏电、上电过程与实际负载复核。":"同组涉及 "+g.nets.length+" 条未知网络。每组只列一条冲突路径，不能据此判断组内其他器件也有问题。请先核对电位、器件额定值和适用方向。","muted");
+   return;
+ }
+ if(g.reason){
+   head("未完成求解","待复核","本次计算达到工作量上限。请缩小范围补充已知电位后重试。");
+   one("p",panel,g.nets.join("、"));return;
+ }
+ head(g.net,"必要条件","各网络的区间可能互相关联。即使实测值在区间内，也需要回到原审查报告补录并复算。");
+ const box=one("div",panel,null,"big");
+ one("small",box,"若已纳入的检查都不违规");
+ one("strong",box,intervalText(g));
+ one("p",box,!g.lower&&!g.upper?"没有通向已知参考电位的有效界限。需确认参考电位及实际压差。":
+   !g.lower||!g.upper?"只能推得一个方向的界限。另一个方向仍需核实。":"端点能否取等由实际规则决定。区间内仍可能处于临界状态。");
+ for(const [side,label] of [["lower","下界"],["upper","上界"]]){
+   if(!g[side])continue;
+   one("h3",panel,label+"依据");
+   edgeList(route(g,side));
+ }
+}
+const records=[...graph.conflicts,...graph.skipped,...graph.intervals];
+function boundTitle(g){return g.path?"冲突 · "+g.start+" → "+g.end:g.reason?"未完成":g.net}
+function boundHint(g){return g.path?g.path.map(i=>graph.edges[i].ref).join(" → "):g.reason?g.nets.length+" 条网络":intervalText(g)}
+function boundSearch(g){
+ if(g.path)return [...g.nets,g.start,g.end,...g.path.map(i=>graph.edges[i].ref)];
+ return g.nets||[g.net];
+}
 const groups=[
  {title:"压差阈值",data:d.pairs,label:g=>g.nets.join(" ↔ "),hint:g=>g.checks+" 项　·　违规 "+sign(g)+" "+volts(g.violation_v),draw:showPair,search:g=>[...g.nets,...g.constraints.map(r=>r.ref)],help:"查网络或位号"},
  {title:"补录电压",data:d.rails,label:g=>g.net,hint:g=>g.sole+" 条只缺此电压　·　共影响 "+g.affected+" 条",draw:showRail,search:g=>[g.net],help:"查网络名"},
- {title:"核对手册",data:d.ratings,label:g=>g.supplier_part||g.part||g.refs[0],hint:g=>g.checks+" 条　·　"+(g.part||g.label),draw:showRating,search:g=>[g.supplier_part,g.part,g.manufacturer,...g.refs],help:"查料号、型号或位号"}
+ {title:"核对手册",data:d.ratings,label:g=>g.supplier_part||g.part||g.refs[0],hint:g=>g.checks+" 条　·　"+(g.part||g.label),draw:showRating,search:g=>[g.supplier_part,g.part,g.manufacturer,...g.refs],help:"查料号、型号或位号"},
+ {title:"约束推导",data:records,label:boundTitle,hint:boundHint,draw:showBound,search:boundSearch,help:"查未知网络或冲突位号"}
 ];
 const buttons=groups.map((g,i)=>{const b=one("button",$("nav"),g.title+"　"+g.data.length);b.onclick=()=>tab(i);return b});
-function tab(index,term="",exact=false){
+function tab(index,term="",exact=false,checkId=null){
  const group=groups[index], input=$("#query"), entries=$("#entries");
+ const solo=example&&index===3&&group.data.length===1;
+ $("aside").hidden=solo;$("#layout").style.gridTemplateColumns=solo?"minmax(0,1fr)":"";
  buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
  input.placeholder=group.help;input.value=term;
  function refresh(){
    const q=input.value.trim().toLowerCase();
    entries.replaceChildren();panel.replaceChildren();
-   const matches=group.data.filter(g=>!q||(exact?g.nets.includes(term):group.search(g).some(v=>String(v).toLowerCase().includes(q))));
-   $("#count").textContent="显示 "+matches.length+" / "+group.data.length+(exact?"　·　网络精确匹配":"");
+   const matches=group.data.filter(g=>checkId?g.constraints.some(c=>c.id===checkId):!q||(exact?g.nets.includes(term):group.search(g).some(v=>String(v).toLowerCase().includes(q))));
+   $("#count").textContent="显示 "+matches.length+" / "+group.data.length+(exact?"　·　网络精确匹配":checkId?"　·　来自约束推导":"");
    if(!matches.length)one("p",panel,q?"未找到匹配项，请换个关键词。":"本工况没有此类记录。请继续核对原报告的其他检查。");
    let selected=null;
    matches.forEach((g,i)=>{
@@ -405,14 +628,62 @@ function tab(index,term="",exact=false){
      b.onclick=()=>{
        if(selected)selected.setAttribute("aria-pressed","false");
        selected=b;b.setAttribute("aria-pressed","true");panel.replaceChildren();group.draw(g);
+       if(checkId)panel.querySelectorAll("details").forEach((row,j)=>row.open=g.constraints[j].id===checkId);
      };
      if(i===0)b.click();
    });
    entries.scrollTop=0;
  }
- input.oninput=()=>{exact=false;refresh()};refresh();
+ input.oninput=()=>{exact=false;checkId=null;refresh()};refresh();
 }
-tab(cap.missing_rails?1:cap.pairs?0:2);
+tab(example||bs.conflicts||bs.skipped_nets?3:cap.missing_rails?1:cap.pairs?0:2);
+}
+function simulate(sweep){
+ const sim=$("#sim");sim.replaceChildren();
+ const {bus_v:bus,rating_v:rating,points}=sweep;
+ const create=(tag,parent,cls,text="")=>{
+   const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
+ };
+ const row=create("div",sim,"circuit");
+ function terminal(name,value){
+   const part=create("div",row,"terminal"+(name==="MID"?" mid":""));
+   create("span",part,"",name);return create("b",part,"",value+" V");
+ }
+ function capacitor(name){
+   const part=create("div",row,"part");create("span",part,"",name+" · "+rating+" V");
+   create("i",part,"").setAttribute("aria-hidden","true");
+   const status=create("span",part,"");
+   return ([v,ratio,result])=>{
+     part.className="part "+result;
+     status.textContent=v+" V · "+({pass:"通过",critical:"临界",violation:"违规",unknown:"待确认"})[result];
+     if(ratio!=null)status.title=(ratio*100).toFixed(1)+"%";else status.removeAttribute("title");
+   };
+ }
+ terminal("BUS",bus);const left=capacitor("C1"), mid=terminal("MID","?"), right=capacitor("C2");terminal("GND",0);
+ const settings=create("div",sim,"");
+ const label=create("label",settings,"","试调中点电压　");label.htmlFor="slide";
+ const out=create("output",label,"");out.setAttribute("for","slide");
+ const slide=create("input",settings,"");
+ slide.type="range";slide.min="0";slide.max=String(bus);slide.step="0.5";slide.value=String(bus/2);slide.id="slide";
+ create("small",settings,"","每 0.5 V 用原规则试算一次。滑块仅演示假设，未写入报告，也未假定两只电容均压。");
+ slide.oninput=()=>{
+   const r=points[Math.round(Number(slide.value)*2)];
+   mid.textContent=out.value=r.mid_v+" V";slide.setAttribute("aria-valuetext",out.value);
+   left(r.C1);right(r.C2);
+ };
+ slide.oninput();
+}
+if(payload.cases){
+ document.body.classList.add("probe");
+ $("h1").textContent="中点未知，串联电容会越限吗？";
+ document.title="串联电容约束推导 · 裕量哨兵";
+ const buttons=payload.cases.map(({label,sheet,sweep},i)=>{
+   const b=document.createElement("button");b.textContent=label;
+   b.onclick=()=>{buttons.forEach((el,j)=>el.setAttribute("aria-pressed",String(j===i)));display(sheet,true);simulate(sweep)};
+   $("#choices").append(b);return b;
+ });
+ buttons[0].click();
+}else display(payload);
 </script>
 </body>
 </html>

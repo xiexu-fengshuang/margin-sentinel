@@ -25,19 +25,20 @@ PROJECT = "MarginMarginal1205033104"
 WHEEL = f"margin_sentinel-{__version__}-py3-none-any.whl"
 # Never take all of demo/, reports/, or the user's local cache.
 ASSETS = [
-    "index.html", "LICENSE", "scripts/quickcheck.py",
+    "index.html", "LICENSE", "scripts/quickcheck.py", "scripts/bridge_example.py",
     *("scripts/" + f for f in ("model_lab.py", "model_lab.html", "benchmark_supply.py", "local_supply.py")),
     *("examples/supply/" + f for f in ("bench.enet", "config.json", "models.json", "expected.json", *EXCERPTS)),
     *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/") for key in ("lfm", "ibm", "qwen", "smol")),
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
     "docs/board-benchmark.json", "docs/pin-benchmark.json",
+    *("examples/bridge/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/operating/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/pins/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/study/" + file for file in ("bus.enet", "config.json", "missing.json", "plan.json", "corners.json")),
     *("demo/" + file for file in (
         "margin-sentinel-v0.9.mp4", "walkthrough-cover.png", "walkthrough.srt", "walkthrough-evidence.json",
         "conditions.json", "rails.json", "checklist.html", "thresholds.html", "marginal.study.json",
-        "operating.study.html", "model-lab.html", "pins.study.html", "bus.study.html", "corners.study.html", "marginal.study.html", "review.study.html", "rechecked.study.html",
+        "bridge.html", "bridge.study.html", "operating.study.html", "model-lab.html", "pins.study.html", "bus.study.html", "corners.study.html", "marginal.study.html", "review.study.html", "rechecked.study.html",
     )),
     *(f"cases/marginal/{PROJECT}.eprj3/" + file for file in (
         f"{PROJECT}.eprj3", "eprj3-intro.md", "panel/Panel1.epan2", "pcb/PCB1.epcb2",
@@ -96,6 +97,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
+        "打开 demo/bridge.html 试调串联电容的中点电位，对照四组约束推导。\n"
         "打开 demo/operating.study.html 比较充电输入的工作范围和耐压上限。\n"
         "补充实验可打开 demo/pins.study.html 对比不同工况下的引脚间压差。\n"
         "查看命令帮助可运行 python -m margin_sentinel.cli --help 。可选安装包位于根目录。\n"

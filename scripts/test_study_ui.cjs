@@ -249,3 +249,31 @@ assert.equal(uncertain.window.document.querySelectorAll("#ranges .band").length,
 uncertain.window.close();
 windowDemo.window.close();
 console.log("OK: absolute ceiling and minimum input, signed headroom and edge marker");
+
+const bridge=new JSDOM(fs.readFileSync("demo/bridge.html","utf8"),{runScripts:"dangerously"});
+const proof=s=>bridge.window.document.querySelector(s);
+const modes=bridge.window.document.querySelectorAll("#choices button");
+assert.equal(modes.length,4);
+const expectedProof=[/MID > 14 V.*MID < 10 V/,/不允许取等号/,/8 V < MID < 10 V/,/8 V < MID < 16 V/];
+const points=JSON.parse(proof("#payload").textContent).cases;
+let tested=0;
+modes.forEach((mode,i)=>{
+  mode.click();
+  assert.match(proof("#panel").textContent,expectedProof[i]);
+  assert.match(proof("#meta").textContent,/2 项待确认/);
+  const input=proof("#slide");
+  for(const item of points[i].sweep.points){
+    input.value=String(item.mid_v);input.oninput();
+    assert.equal(proof(".mid b").textContent,item.mid_v+" V");
+    assert.equal(proof(".part").className,"part "+item.C1[2]);
+    assert.equal(proof(".part:nth-child(4)").className,"part "+item.C2[2]);
+    tested++;
+  }
+  proof("#panel details button").click();
+  assert.match(proof("#panel").textContent,/违规线/);
+  proof("#summary button").click();
+  assert.match(proof("#panel").textContent,expectedProof[i]);
+});
+assert.equal(tested,176);
+bridge.window.close();
+console.log("OK: 176 forward samples, 4 midpoint proofs, evidence links and independent gate");

@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 
 from . import __version__
+from .bounds import network_bounds
 from .normalize import Component
 from .recheck import restore_components, verified_review
 from .review import digest, priorities
@@ -14,8 +15,8 @@ from .rules import evaluate, rail_voltage, summarize, voltage_critical_at
 from .study import BASE, scenario
 
 RATING_GAPS = {"overload_only", "missing_voltage_rating", "missing_power_rating"}
-SCOPE = ("仅计算两端电阻、电容的已知直流压差阈值。未计算项、极性、瞬态和温升仍需复核。"
-         "阈值不代表推荐供电电压。未给网络赋值，未改变原审查结论。")
+SCOPE = ("按本工况的固定电位，核对两端阻容和指定引脚的直流约束。请确认各电位可同时出现。"
+         "推导区间仅为避免违规的必要条件，不代表推荐供电。未补写电压，原判定不变。")
 
 
 def rating_groups(components: dict[str, Component], findings: list[dict]) -> list[dict]:
@@ -141,6 +142,7 @@ def analyze(components, cfg):
                      "pairs": len(pairs), "missing_rails": len(missing), "rating_groups": len(ratings),
                      "missing_ratings": sum(g["checks"] for g in ratings)},
         "rails": missing, "ratings": ratings, "pairs": pairs,
+        "bounds": network_bounds(components, cfg, findings, pairs),
     }
 
 
@@ -170,6 +172,14 @@ def _read_case(document, condition, candidate):
     return result
 
 
+def render_sheet(data: dict) -> str:
+    """Render one sheet, or a collection of local example runs in the same viewer."""
+    encoded = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2)
+    safe = encoded.replace("&", r"\u0026").replace("<", r"\u003c").replace(">", r"\u003e")
+    template = Path(__file__).with_name("triage.html").read_text(encoding="utf-8")
+    return template.replace("<!--PAYLOAD-->", safe)
+
+
 def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = False) -> dict:
     """Return a short agent summary and write a local, stand-alone audit sheet."""
     document, parent = verified_review(report)
@@ -180,8 +190,6 @@ def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = 
     except (KeyError, IndexError, AttributeError, TypeError, ArithmeticError) as exc:
         raise ValueError(f"invalid review snapshot: {exc}") from exc
     encoded = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2)
-    safe = encoded.replace("&", r"\u0026").replace("<", r"\u003c").replace(">", r"\u003e")
-    template = Path(__file__).with_name("triage.html").read_text(encoding="utf-8")
     name = "triage-" + digest([parent, condition, candidate])[:16]
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -190,11 +198,22 @@ def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = 
         if target.is_symlink() or (target.exists() and target.samefile(report)):
             raise ValueError("refusing to overwrite a linked file or review input")
     paths["json"].write_text(encoded + "\n", encoding="utf-8", newline="\n")
-    paths["html"].write_text(template.replace("<!--PAYLOAD-->", safe), encoding="utf-8", newline="\n")
+    paths["html"].write_text(render_sheet(data), encoding="utf-8", newline="\n")
     top_parts = [{k: v for k, v in g.items() if k not in {"ids", "refs"}} | {"examples": g["refs"][:3]}
                  for g in data["ratings"][:5]]
     top_pairs = [{k: v for k, v in g.items() if k != "constraints"} |
                  {"first_violation": g["constraints"][0]} for g in data["pairs"][:5]]
-    return {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs"}},
+    bounds = data["bounds"]
+    conflicts = [{k: v for k, v in c.items() if k not in {"path", "nets"}} |
+                 {"steps": len(c["path"]), "refs": [bounds["edges"][i]["ref"] for i in c["path"][:10]]}
+                 for c in bounds["conflicts"][:5]]
+    intervals = []
+    for r in bounds["intervals"][:5]:
+        item = {"net": r["net"]}
+        for key in ("lower", "upper"):
+            item[key] = {k: v for k, v in r[key].items() if k != "edge"} if r[key] else None
+        intervals.append(item)
+    return {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs", "bounds"}},
+            "bound_summary": bounds["summary"], "top_conflicts": conflicts, "top_intervals": intervals,
             "top_rails": data["rails"][:5], "top_ratings": top_parts, "top_pairs": top_pairs,
             **{k: str(v) for k, v in paths.items()}}

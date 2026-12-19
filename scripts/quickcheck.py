@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from margin_sentinel import __version__
 from margin_sentinel.recheck import read_review
 from margin_sentinel.review import digest
+from scripts.bridge_example import CASES, sweep
 from scripts.model_lab import check_page
 
 
@@ -83,6 +84,47 @@ def check_window(out: Path):
     require(checksum == digest(doc) and doc == published, "published operating input differs")
     print("+    VIN  4.45 V is at 74.2% of 6 V but 200 mV below the 4.65 V minimum   |   gate exit 1")
     return {"conditions": len(rows), "margins_v": [s[2] for s in status], "exit": 1}
+
+
+def check_bridge(out: Path):
+    case = ROOT / "examples/bridge"
+    run = cli("scan", "--netlist", case/"bench.enet", "--config", case/"config.json",
+              "--study", case/"plan.json", "--report-name", "bridge", "--out", out)
+    source = Path(run["study"]["html"])
+    report(run)
+    require(read_review(source) == read_review(ROOT / "demo/bridge.study.html"), "bridge report changed")
+    preview = read_review(ROOT / "demo/bridge.html")["cases"]
+    require(len(preview) == len(CASES), "bridge preview missing cases")
+    evidence = []
+    for i, (label, condition, candidate) in enumerate(CASES):
+        args = ["triage", "--report", source, "--out", out, "--condition", condition, "--fail-on-conflict"]
+        if candidate:
+            args.append("--candidate")
+        sheet = cli(*args, expected=int(i < 2))
+        require(sheet["review_sha256"] == run["study"]["review_sha256"]
+                and sheet["summary"]["by_severity"]["unknown"] == 2, "a missing midpoint was inferred")
+        full = read_review(Path(sheet["json"]))
+        values = sweep(source, condition, candidate)
+        require(preview[i] == {"sheet": full, "label": label, "sweep": values}
+                and read_review(Path(sheet["html"])) == full, "bridge viewer differs from source")
+        if i < 2:
+            proof, = sheet["top_conflicts"]
+            require(proof["required_v"] == values["bus_v"] and proof["allowed_v"] == 20
+                    and proof["strict"] and proof["refs"] == ["C2", "C1"], "wrong bridge proof")
+            row = proof["midpoint"]
+        else:
+            row, = sheet["top_intervals"]
+        lo, hi = row["lower"], row["upper"]
+        require((lo["v"], hi["v"]) == [(14, 10), (10, 10), (8, 10), (8, 16)][i]
+                and lo["strict"] and hi["strict"], "wrong midpoint constraint")
+        for point in values["points"]:
+            inside = lo["v"] < point["mid_v"] < hi["v"]
+            violation = any(point[k][2] == "violation" for k in ("C1", "C2"))
+            require(inside != violation, "forward sweep contradicts the inverse constraint")
+        evidence.append({"label": label, "samples": len(values["points"]), "exit": int(i < 2),
+                         "bounds": sheet["bound_summary"]})
+    print("+    MID  24 V and 20 V conflicts   |   18 V needs (8,10) V   |   176 forward samples")
+    return evidence
 
 
 def check(out: Path, *, live=False, work_root=None):
@@ -193,6 +235,7 @@ def check(out: Path, *, live=False, work_root=None):
     print("6/6  R1   49 V exceeds the calculated 48.734 V differential threshold")
     evidence["pins"] = check_pins(out)
     evidence["operating"] = check_window(out)
+    evidence["bridge"] = check_bridge(out)
     evidence["lab"] = check_page()
     require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
             "local model evidence changed")

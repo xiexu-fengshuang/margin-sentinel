@@ -13,7 +13,7 @@
 | 公开 GitHub 仓库 | 完成 | `gh repo view`：`visibility=PUBLIC`，topics 为 `ai-agent`、`eda`、`hardware-design`、`lceda`、`pcb` |
 | README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、21 条限制 |
 | 统一参赛话题 | 完成 | `README.md` 标题下；`demo/README.md` 视频文案模板 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A79 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A80 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
 | 第四个离线案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
 | 真实公开工程验证 | 完成 | [四板对照](BOARD_BENCHMARK.md)。71 页，2,225 个位号，8 次实机抽查，3,210 条检查，3,158 条初始待确认。公开汇总不含上游图纸 |
@@ -30,7 +30,7 @@
 | 原理图联动 | 完成 | [v0.9.0 报告](../demo/marginal.study.html) 支持风险与图纸双向查询。[定位说明](STUDY.md#原理图定位)包含 CLI、已有 EDA 会话和保密限制 |
 | MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，7 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`、`tests/test_triage.py` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | Windows 826 项通过，含 5 项真实 EDA 端到端。独立运行非 e2e 为 821 passed, 5 deselected |
+| 单元 + 端到端 + 离线测试 | 完成 | Windows 850 项通过，含 5 项真实 EDA 端到端。独立运行非 e2e 为 845 passed, 5 deselected |
 | GitHub Actions | 按提交复跑 | [工作流记录](https://github.com/xiexu-fengshuang/margin-sentinel/actions/workflows/ci.yml)覆盖 Windows、Ubuntu 及 Python 3.10 / 3.12。结果以提交 SHA 对应的四个任务为准 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.9.0` |
 | 演示视频 | 完成 | [无音轨 MP4](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕、1080p、25 fps |
@@ -48,6 +48,7 @@
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
 | LICENSE | 完成 | MIT，`LICENSE`，Copyright (c) 2026 xiexu-fengshuang |
+| 未知中点的约束冲突 | 完成 | [拖动滑块对照四组合成工况](../demo/bridge.html)，[核对推导](BOUNDS.md)。离线复验 176 个正向取值，试算不补写网络 |
 | 引脚间电压复核 | 完成 | [合成工况和 EDA-Pager 独立对照](PIN_LIMITS.md)，单独报告新增的 7 项，不改变四板基线 |
 | 压差与公差复核 | 完成 | [压差清单](TRIAGE.md)与[边界复验](STUDY.md)可通过 CLI 或 MCP 调用。未覆盖的检查和输入假设单独说明 |
 | 多家模型厂商实测 | 完成（6 条，含 5 条中转） | 厂商模式：DeepSeek 直连；Anthropic / Google Gemini 经 `eazydata.org` 中转。OpenAI 兼容入口：`grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`，只验证兼容适配器与中转入口，不代表 xAI/智谱原生协议） |
@@ -96,7 +97,7 @@ git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
 python3 scripts/quickcheck.py
-python3 -m pytest -m "not e2e"    # 期望 821 passed, 5 deselected
+python3 -m pytest -m "not e2e"    # 期望 845 passed, 5 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

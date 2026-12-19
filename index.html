@@ -74,6 +74,11 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <a class="card" href="demo/checklist.html"><div class="row"><span class="num">05　缺失资料</span><b>↗</b></div><h3>应该先确认哪条电压？</h3><p>查看 BUS 影响的检查数，再切到相关压差。即使能算出阈值，电压未知时仍需确认。</p></a>
 <a class="card" href="demo/rechecked.study.html"><div class="row"><span class="num">06　补录后复算</span><b>↗</b></div><h3>填上电压后，结论有什么变化？</h3><p>按示例假设补齐三条电压，9 项待确认变成 2 项违规、1 项临界和 6 项通过。点变化栏追溯原因。</p></a>
 </div>
+<a class="extra" href="demo/bridge.html">
+ <div><span class="num">动手试算　/　串联电容 · 四组合成工况</span><h3>中点没测，两只 10 V 电容能分担 24 V 吗？</h3>
+ <p>拖动中点电压，对照两只电容的压差。试试刚好 20 V，再降到 18 V，看看为什么必须满足 <strong>8 V &lt; MID &lt; 10 V</strong>。</p></div>
+ <b>试调中点电压 ↗</b>
+</a>
 <a class="extra" href="demo/model-lab.html">
  <div><span class="num">模型实测　/　四个本地模型 · 304 次请求</span><h3>模型报出的 6 V，真的是供电上限吗？</h3>
  <p>点击“同值不同脚”，看 Qwen 如何选中了使能脚。对照原文和两次换序提问，查看哪些行被拦截。</p></div>
@@ -93,7 +98,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <section id="run" class="panel">
  <div>
   <h3>本地复验　·　Python 3.10+</h3>
-  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照和模型记录回放通过，报告写入 demo/out/check。</p>
+  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照、串联电容推导和模型记录回放通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>

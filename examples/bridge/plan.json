@@ -1,0 +1,10 @@
+{
+  "conditions": {
+    "边界重合": {"BUS": 20},
+    "降压": {"BUS": 18}
+  },
+  "candidate": {
+    "C1": {"voltage_max_v": 16},
+    "C2": {"voltage_max_v": 16}
+  }
+}

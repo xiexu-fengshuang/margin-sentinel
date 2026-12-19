@@ -2,7 +2,7 @@
   "version": "0.9.0",
   "platform": "Windows",
   "python": "3.12.10",
-  "started_utc": "2026-12-14T23:31:54+00:00",
+  "started_utc": "2026-12-19T19:06:34+00:00",
   "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
   "cache_sha256": "1c0f50189219e2777b368186d456eb5c820b6eeb05eda1fe5669fe66ecaab99a",
   "cases": [
@@ -34,10 +34,46 @@
           "rating_groups": 12,
           "missing_ratings": 13
         },
+        "earlier_bounds": {
+          "status": "no_conflict_found",
+          "checks": 14,
+          "groups": 12,
+          "nets": 14,
+          "bounded": 10,
+          "one_sided": 0,
+          "unbounded": 4,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
+        "bounds": {
+          "status": "no_conflict_found",
+          "checks": 20,
+          "groups": 12,
+          "nets": 14,
+          "bounded": 10,
+          "one_sided": 0,
+          "unbounded": 4,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
         "overload_before": 8,
         "overload_replaced": 6,
         "next_reason": {
           "rail_unmapped": 6
+        },
+        "after_input_bounds": {
+          "status": "no_conflict_found",
+          "checks": 17,
+          "groups": 11,
+          "nets": 13,
+          "bounded": 9,
+          "one_sided": 0,
+          "unbounded": 4,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
         }
       },
       "live_selections": 2,
@@ -73,8 +109,8 @@
       "resolved": 1,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 23.391,
-      "median_recheck_seconds": 0.014,
+      "scan_seconds": 17.326,
+      "median_recheck_seconds": 0.021,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -106,10 +142,46 @@
           "rating_groups": 156,
           "missing_ratings": 268
         },
+        "earlier_bounds": {
+          "status": "no_conflict_found",
+          "checks": 794,
+          "groups": 187,
+          "nets": 601,
+          "bounded": 436,
+          "one_sided": 0,
+          "unbounded": 165,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
+        "bounds": {
+          "status": "no_conflict_found",
+          "checks": 1105,
+          "groups": 187,
+          "nets": 601,
+          "bounded": 436,
+          "one_sided": 0,
+          "unbounded": 165,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
         "overload_before": 420,
         "overload_replaced": 311,
         "next_reason": {
           "rail_unmapped": 311
+        },
+        "after_input_bounds": {
+          "status": "no_conflict_found",
+          "checks": 1058,
+          "groups": 188,
+          "nets": 600,
+          "bounded": 435,
+          "one_sided": 0,
+          "unbounded": 165,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
         }
       },
       "live_selections": 2,
@@ -150,8 +222,8 @@
       "resolved": 47,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 101.708,
-      "median_recheck_seconds": 0.494,
+      "scan_seconds": 133.805,
+      "median_recheck_seconds": 0.581,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -183,10 +255,46 @@
           "rating_groups": 152,
           "missing_ratings": 230
         },
+        "earlier_bounds": {
+          "status": "no_conflict_found",
+          "checks": 837,
+          "groups": 191,
+          "nets": 619,
+          "bounded": 454,
+          "one_sided": 0,
+          "unbounded": 165,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
+        "bounds": {
+          "status": "no_conflict_found",
+          "checks": 1183,
+          "groups": 191,
+          "nets": 619,
+          "bounded": 454,
+          "one_sided": 0,
+          "unbounded": 165,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
         "overload_before": 396,
         "overload_replaced": 346,
         "next_reason": {
           "rail_unmapped": 346
+        },
+        "after_input_bounds": {
+          "status": "no_conflict_found",
+          "checks": 1134,
+          "groups": 192,
+          "nets": 618,
+          "bounded": 453,
+          "one_sided": 0,
+          "unbounded": 165,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
         }
       },
       "live_selections": 2,
@@ -225,8 +333,8 @@
       "resolved": 49,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 111.918,
-      "median_recheck_seconds": 0.502,
+      "scan_seconds": 153.703,
+      "median_recheck_seconds": 0.679,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -258,9 +366,45 @@
           "rating_groups": 10,
           "missing_ratings": 13
         },
+        "earlier_bounds": {
+          "status": "no_constraints",
+          "checks": 0,
+          "groups": 0,
+          "nets": 0,
+          "bounded": 0,
+          "one_sided": 0,
+          "unbounded": 0,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
+        "bounds": {
+          "status": "no_constraints",
+          "checks": 0,
+          "groups": 0,
+          "nets": 0,
+          "bounded": 0,
+          "one_sided": 0,
+          "unbounded": 0,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        },
         "overload_before": 0,
         "overload_replaced": 0,
-        "next_reason": {}
+        "next_reason": {},
+        "after_input_bounds": {
+          "status": "no_constraints",
+          "checks": 0,
+          "groups": 0,
+          "nets": 0,
+          "bounded": 0,
+          "one_sided": 0,
+          "unbounded": 0,
+          "conflicts": 0,
+          "conflicted_nets": 0,
+          "skipped_nets": 0
+        }
       },
       "live_selections": 2,
       "checks": 95,
@@ -294,8 +438,8 @@
       "resolved": 2,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 12.043,
-      "median_recheck_seconds": 0.027,
+      "scan_seconds": 15.645,
+      "median_recheck_seconds": 0.033,
       "identical_rechecks": 3,
       "config_sha256": "d713e40bc3aa0073adc945333884e15c458ee7a65f1e2c59624399eac86e3eea"
     }
