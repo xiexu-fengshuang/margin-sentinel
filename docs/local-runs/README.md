@@ -1,10 +1,12 @@
 # 四个本地模型如何处理同一份手册
 
-2026-12-18 在 Windows x64 本机使用同一份 MarginSentinel 0.9.0 工作代码、同一组 10 个输入和相同解码参数，分别执行三种提问。4 个模型共执行 120 次实际推理。原始结构化回答、用时、token 用量及请求摘要按模型保存在本目录。复验默认可以完全离线。
+**[下载单文件手册复核台](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/model-lab.html)**　保存后用浏览器打开，无需联网。点击“同值不同脚”，看 TLV70033 的 6 V 为什么会被拦截。切换“换序核验”可查看另一种提问的独立结果。
+
+2026-12-18 在 Windows x64 本机使用同一份 MarginSentinel 0.9.0 工作代码、同一组 10 个输入和相同解码参数，分别执行三种提问。第一轮共执行 120 次推理。2026-12-19 补充 184 次选项换序请求，完整对照共 304 次，含 3 次长度截断。原始结构化回答、用时、token 用量及请求摘要按模型保存在本目录。复验默认可以完全离线。
 
 **最值得复核的反例是 IP5306。** Qwen 直接输出 5.5 V。原文第 23 行给出推荐工作上限。先聚焦极限参数再选行时，模型选择了第 10 行，程序据此取出 6 V。在合成的 5 V 工况下，电压占用 83.3%，进入临界区。可以在 [Qwen 记录](qwen.json)里查看第一条 `datasheet:C181692`。
 
-## 结果
+## 第一轮 · 报数与选行
 
 | 本地权重与实测记录 | 直接报数正确 / 10 | 全文候选选对 / 10 | 极限章节选对 / 10 | 核验后正确采用 / 6 | 错误采用 | 保留待确认 / 10 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -18,16 +20,33 @@
 - **固定答案会误导评估。** LiquidAI 在第三种提问中 10 次都选 `NONE`，IBM 10 次都选首行 `A`。这两者各答对 4 次，实际行为差异很大。请结合每条选择查看结果。
 - 这是小样本本地推理实验，不能据此估计真实项目的误报率或泛化能力。4 份模型权重共享 llama.cpp 运行时，未调用对应厂商的云 API，也不与[历史 6 条在线记录](../vendor-runs/SUMMARY.md)合并计数。
 
+## 第二轮 · 交换选项顺序
+
+按极限章节找出 23 个不同的原文行，保留干扰项。每个模型对每行判断两次，第一次 A 表示直流输入供电，B 表示其他，第二次只交换 A 和 B 的含义。`AB` 代表两次均判为供电，`BA` 代表两次均判为其他。`AA` 和 `BB` 表示结论翻转。即使返回内容可以解析，结束原因仍为 `length` 时也记为 `?`，该料号整条请求都留给人工确认。
+
+| 记录 | 目标行两次均认可 / 6 | 干扰行两次均认可 / 17 | 两次均否定 | 翻转 | 截断 | 核验后采用 / 6 | 误采用 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [LiquidAI](paired/lfm.json) | 6 | 15 | 0 | 2 | 0 | 6 | 0 |
+| [IBM](paired/ibm.json) | 1 | 1 | 0 | 18 | 3 | 1 | 0 |
+| [Qwen](paired/qwen.json) | 6 | 3 | 11 | 3 | 0 | 6 | 0 |
+| [SmolLM2](paired/smol.json) | 6 | 17 | 0 | 0 | 0 | 6 | 0 |
+
+**稳定不等于正确。** SmolLM2 认可了全部 23 行。四套权重共把 36 个干扰项稳定地判成供电。程序逐个检查原文，只采纳唯一、明确、有章节依据的供电上限。24 次有依据的机会中，第一轮采用 12 次，换序后采用 19 次，仍有 5 次漏取。另有 16 次资料确实不足，均保留待确认。这些复算都经过真实的 `host` 接口和规则引擎。
+
+在这批已知的短摘录中，单独运行候选规则也能匹配到 6 个有效值，另外 4 份留空。本实验提供可复核的失败案例，不能证明换序方法普遍更好，或模型优于规则。两轮提问的上下文、输出约束和调用次数也不同。184 次为完整重跑的请求数。调试期间曾因输出截断提前结束一轮，随后增加了失败记录和拒绝使用的处理。
+
 ## 用 Python 3.10+ 重放
 
 在仓库根目录运行。请选一个新输出目录，程序会保留已有运行记录。
 
 ```shell
 python scripts/benchmark_supply.py --replay docs/local-runs --out demo/out/model-replay
+python scripts/benchmark_supply.py --paired --replay docs/local-runs/paired --out demo/out/model-pairs
+python scripts/model_lab.py
 python -m pytest tests/test_supply.py
 ```
 
-程序先禁用料号缓存，从[合成网表](../../examples/supply/bench.enet)生成 10 条宿主请求，检查基准均为待确认。随后核对原文及实际模型请求的摘要、配置、权重版本与所选行，生成 `answers.json`，送入 `scan_netlist` 的 `host` 模式。打开每个模型目录的 `supply.study.html` 查看实际判定，`scores.json` 按样例列出选择和拦截原因。回放不会加载权重，记录中的用时来自原推理。
+程序先禁用料号缓存，从[合成网表](../../examples/supply/bench.enet)生成 10 条宿主请求，检查基准均为待确认。随后核对原文及实际模型请求的摘要、配置、权重版本与所选行，生成 `answers.json`，送入 `scan_netlist` 的 `host` 模式。打开每个模型目录的 `supply.study.html` 查看实际判定，`scores.json` 按样例列出选择和拦截原因。回放不会加载权重，记录中的用时来自原推理。`scripts/model_lab.py` 会在临时目录里重放两轮，检查页面与复算结果是否一致。维护者修改模板后可显式加 `--write` 重新生成页面。`python scripts/quickcheck.py` 已包含这一检查。页面中记录摘要按项目 `digest` 函数对 JSON 规范化后计算，手册摘要按实际传给模型的 UTF-8 文本计算。摘要用于发现变化，无法独立证明来源。
 
 ## 重新执行真实推理
 
@@ -37,6 +56,7 @@ python -m pytest tests/test_supply.py
 
 ```shell
 python scripts/benchmark_supply.py --server demo/out/local-llm/runtime/llama-server.exe --weights demo/out/local-llm --model qwen --out demo/out/live-models
+python scripts/benchmark_supply.py --paired --server demo/out/local-llm/runtime/llama-server.exe --weights demo/out/local-llm --model qwen --out demo/out/live-pairs
 ```
 
 各模型使用温度 0、种子 31、最大输出 128 token、8192 上下文、单并发、关闭思考，输出限制为 JSON。三个请求分别输入完整原文、包含干扰项的候选行、识别到的极限章节候选行。不同的量化、后端和硬件仍可能产生不同回答。请与保存的记录逐条核对。
@@ -51,4 +71,4 @@ python scripts/benchmark_supply.py --server demo/out/local-llm/runtime/llama-ser
 | SYN-A 到 SYN-C | 合成材料，考察毫伏换算、压摆率、静电及脉冲值 | 4.2 V，空，空 |
 | SYN-D 到 SYN-G | 初次试验后加入的合成材料，改变顺序、单位和引脚 | 18 V，9.5 V，空，空 |
 
-[期望表](../../examples/supply/expected.json)只参与评分。引脚职责推断限于明确的输入供电，不覆盖全部器件、所有引脚和温度条件。实际应用时可先导出 `scan --llm host --llm-requests-out`，再运行 `python scripts/local_supply.py --server <可信程序> --model <本地GGUF> --requests <请求文件> --out <新目录>`，最后用 `--llm host --llm-responses <新目录>/answers.json` 审查同一工程。该辅助脚本只产生输入供电电压候选，不补电流和功耗。请核对厂商版本、封装、适用引脚及板级工况。
+[期望表](../../examples/supply/expected.json)只参与评分。引脚职责推断限于明确的输入供电，不覆盖全部器件、所有引脚和温度条件。实际应用时可先导出 `scan --llm host --llm-requests-out`，再运行 `python scripts/local_supply.py --server <可信程序> --model <本地GGUF> --requests <请求文件> --out <新目录>`，最后用 `--llm host --llm-responses <新目录>/answers.json` 审查同一工程。默认使用第一轮按章节选行，添加 `--paired` 可显式开启逐行换序。该辅助脚本只产生输入供电电压候选，不补电流和功耗。请核对厂商版本、封装、适用引脚及板级工况。

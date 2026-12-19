@@ -17,6 +17,10 @@ For a multi-board project select one board with `--board`. Set `MARGIN_EDA_WORK_
 2. When the user provides voltages, run `margin-sentinel recheck --report <study.html> --inputs <rails.json> --fail-on violation`, or supply `--rail NET=V`. Preserve signs. This uses the original rule settings and topology without contacting the editor or a model. A condition-specific value takes precedence over an updated baseline.
 3. Summarize newly detected violations, unresolved checks, and any new unknowns. The severity gate always uses the original design. A digest guards against mismatched data and does not establish authorship. Rescan after design or evidence changes. See `docs/RECHECK.md`.
 
+## Check local model evidence
+
+For an offline rerun of published results use `python scripts/model_lab.py`. For fresh local answers use `scripts/local_supply.py` with a trusted llama-server executable, a local GGUF and an explicit host request file. The optional `--paired` mode classifies each rating line twice with swapped labels. It only handles DC input supply voltage. Keep incomplete or ambiguous responses unresolved. Verify the exact manufacturer, revision, pin and operating conditions before using any result. Never report a replay as a new vendor test. See `docs/local-runs/README.md`.
+
 ## Locate a component
 
 For a requested schematic view, use `scan --project ... --schematic` with an optional study. Both study files may contain full page images. Keep them private unless the user intends to share them. Never combine with redaction or an offline netlist. Use `locate --report <study.json path> --ref C1` or `margin_sentinel_locate` to return the page and coordinates. Only pass an explicit session for a requested live selection in that project. Report live success only when `live` is true. Rescan after edits before drawing conclusions about electrical margins.

@@ -1,6 +1,6 @@
 # 提交清单（SUBMISSION）
 
-> 截至 2026-12-18。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
+> 截至 2026-12-19。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
 
 赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。报名与作品提交：2026-12-03 至 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
 
@@ -13,12 +13,13 @@
 | 公开 GitHub 仓库 | 完成 | `gh repo view`：`visibility=PUBLIC`，topics 为 `ai-agent`、`eda`、`hardware-design`、`lceda`、`pcb` |
 | README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、21 条限制 |
 | 统一参赛话题 | 完成 | `README.md` 标题下；`demo/README.md` 视频文案模板 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A75 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A77 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
 | 第四个离线案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
 | 真实公开工程验证 | 完成 | [四板对照](BOARD_BENCHMARK.md)。71 页，2,225 个位号，8 次实机抽查，3,210 条检查，3,158 条初始待确认。公开汇总不含上游图纸 |
 | 宿主 LLM 模式真实手册运行 | 完成 | `docs/HOST_RUN.md`；IP5306 5 V / 6 V = 83.3% → 临界 |
-| LLM 抽取证据门禁 | 完成 | `source_section` / `limit_class` 契约；抽取电流默认只作元数据、不参与判定；缺章节或非绝对最大额定值章节置 null 并记录 `rejected`；`tests/test_llm.py` |
+| 四套权重本地对照 | 完成 | [304 次请求](local-runs/README.md)，含 3 次输出截断。打开 [手册复核台](../demo/model-lab.html)可按行检查模型误选和程序拦截。与厂商 API 验证分开统计 |
+| LLM 抽取证据门禁 | 完成 | `source_section` / `limit_class` 契约；抽取电流默认只作元数据、不参与判定；电流缺章节或来自非绝对最大额定值章节时拒绝，耐压和功率核对原文数值、单位和可识别章节；`tests/test_llm.py` |
 | 离线料号额定值缓存 | 完成 | `data/part_ratings/<料号>.json`，带来源与抓取时间；优先级 属性 > `part_ratings` > 缓存 > LLM；`limit_source=cache:<料号>`；非法/过期跳过并告警；`tests/test_part_cache.py` |
 | 电源轨电压草稿推断 | 完成 | `scripts/infer_rails.py` 从 `.enet` 网络名/输出属性/电源符号生成带证据和置信度的草稿；冲突不取值、引脚不明确不猜；只读，需人工确认后写入配置；`tests/test_infer_rails.py` |
 | 串联拓扑电流估算 | 完成 | `margin_sentinel/topology.py`：唯一 LED + 限流电阻串联、两端电压已知的电阻分压才估算；来源记 `topology:led_series` / `topology:divider`，带 `estimated` 与 `assumptions`；配置 `current_estimates` 优先；多路径/开路/电压缺失不猜；`tests/test_topology.py` |
@@ -28,7 +29,7 @@
 | 原理图联动 | 完成 | [v0.9.0 报告](../demo/marginal.study.html) 支持风险与图纸双向查询。[定位说明](STUDY.md#原理图定位)包含 CLI、已有 EDA 会话和保密限制 |
 | MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，7 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`、`tests/test_triage.py` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | Windows 695 项通过，含 5 项真实 EDA 端到端。独立运行非 e2e 为 690 passed, 5 deselected |
+| 单元 + 端到端 + 离线测试 | 完成 | Windows 748 项通过，含 5 项真实 EDA 端到端。独立运行非 e2e 为 743 passed, 5 deselected |
 | GitHub Actions | 按提交复跑 | [工作流记录](https://github.com/xiexu-fengshuang/margin-sentinel/actions/workflows/ci.yml)覆盖 Windows、Ubuntu 及 Python 3.10 / 3.12。结果以提交 SHA 对应的四个任务为准 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.9.0` |
 | 演示视频 | 完成 | [无音轨 MP4](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕、1080p、25 fps |
@@ -94,7 +95,7 @@ git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
 python3 scripts/quickcheck.py
-python3 -m pytest -m "not e2e"    # 期望 690 passed, 5 deselected
+python3 -m pytest -m "not e2e"    # 期望 743 passed, 5 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

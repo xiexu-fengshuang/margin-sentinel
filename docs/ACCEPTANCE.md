@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-18 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 695 项通过，无跳过。非 e2e 为 690 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-19 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 748 项通过，无跳过。非 e2e 为 743 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -90,8 +90,10 @@
 | A73 | 无声视频和命令复现 | [19 段字幕](../demo/walkthrough.srt)、[实测数据](../demo/walkthrough-evidence.json)、[复拍步骤](../demo/README.md)。110 秒，完整解码 2,750 帧，无音轨。非实时模式读取已有导出。 | 通过 |
 | A74 | 独立校核引脚电压 | [正负偏压与掉电实验](PIN_LIMITS.md)和[EDA-Pager 实机对照](pin-benchmark.json)。原 95 项逐项一致，新增 7 项，实机选中 Q1 与 U2。 | 通过 |
 | A75 | 拒绝错误的数量与单位 | [手册说明](DATASHEETS.md)。`tests/test_evidence_units.py` 覆盖压摆率、增益、分数、相对电压及开启阈值。 | 通过 |
+| A76 | 本地模型接入与原文核验 | [四套 GGUF 的两轮实测](local-runs/README.md)包含 304 次请求与 3 次截断。`tests/test_supply.py` 检查摘要、章节、换序、缺失回答与真实宿主复算。 | 通过 |
+| A77 | 离线对照模型回答 | [单文件复核台](../demo/model-lab.html)由 `scripts/model_lab.py` 逐字复验，`scripts/test_model_lab.cjs` 测试 160 种浏览组合和 4 个快捷案例。 | 通过 |
 
-`python scripts/quickcheck.py` 执行视频中的六组校验和引脚补充实验。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
+`python scripts/quickcheck.py` 执行视频中的六组校验、引脚补充实验和模型记录回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 
 ### v0.8.0 增量验收
 

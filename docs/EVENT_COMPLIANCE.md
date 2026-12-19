@@ -4,9 +4,9 @@
 - 赛道：AI Agent（独立 Agent / Agent Skill / Workflow，须接入模型）
 - 报名与作品提交：2026-12-03 至 **2027-02-12**
 - 评审结果公示：2027-03-01 至 03-08
-- 对照日期：2026-12-18
+- 对照日期：2026-12-19
 
-v0.9.0 支持[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反查](STUDY.md)、[缺项和阈值清单](TRIAGE.md)、[离线补录](RECHECK.md)。[实机运行记录](../demo/walkthrough-evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。手册环节回放宿主回答，另有故意构造的反向测试。本轮没有新增在线厂商实测。
+v0.9.0 支持[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反查](STUDY.md)、[缺项和阈值清单](TRIAGE.md)、[离线补录](RECHECK.md)。[实机运行记录](../demo/walkthrough-evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。手册环节回放宿主回答，另有故意构造的反向测试。另有[四套权重本机实测](local-runs/README.md)与 304 次请求记录，含 3 次截断。本轮没有新增在线厂商实测。
 
 ## 1. 官方要求逐项映射
 
@@ -15,7 +15,7 @@ v0.9.0 支持[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反�
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
 | 1.1 | GitHub 公开仓库，公开源码与开发记录，方便评委复现 | 已满足 | <https://github.com/xiexu-fengshuang/margin-sentinel>（public）；未压缩源码；`git log`、`README.md` 快速开始与 `docs/REAL_CASE.md` 提供复现路径 |
-| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A75，含验证证据），README 顶部与「测试与验收」均有直达链接 |
+| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A77，含验证证据），README 顶部与「测试与验收」均有直达链接 |
 | 1.3 | 从项目启动起保留真实、连续的 Commit/PR 记录，不得临近截止日期一次性上传成品 | 部分满足，需持续提交 | `git log` 为增量提交（功能/修复/文档分开），2026-12-05、12-07、12-08、12-10 均有提交；提交方应在赛期内按开发节奏继续提交，不要在截止前集中导入 |
 | 1.4 | 至少 3 个可运行测试案例；README 写明安装步骤、运行命令和各案例预期结果 | 已满足 | `cases/normal`、`cases/marginal`、`cases/violation`（另有 `examples/offline`）；`README.md`「安装」「快速开始」「三个真实验证工程」「离线审查」给出命令与预期；实测 `normal` pass 5、`marginal` warn 4+1 临界、`violation` fail 1 违规+1 临界+1 通过+2 待确认，离线 `fail total=8` |
 | 1.5 | README.md 完整保留统一参赛话题 | 已满足 | `README.md` 第 3 行与「赛事提交与复现」均含精确原文 `#嘉立创EDA AI生态热身赛`；全仓已清除长短变体 |
@@ -39,7 +39,7 @@ v0.9.0 支持[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反�
 | 是否真正接入嘉立创 EDA / `.eprj3` | `margin_sentinel/eda.py` 调用 `lceda-pro open/invoke`；`js/export.js` 调 `sch_ManufactureData` 导出网表/BOM；三个自建 `.eprj3` 案例与[四个公开样例的实机复验](BOARD_BENCHMARK.md) |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 19 个厂商适配器（4 种线路协议）、MCP stdio 服务器、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 690 passed, 5 deselected |
+| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 743 passed, 5 deselected |
 | 模型接入与兼容性 | 厂商注册表 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）、4 种线路协议；`margin-sentinel vendors` 可查；四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`，自动汇总见 `docs/vendor-runs/SUMMARY.md`；`verify_vendor.py` / `verify_matrix.py` 一键记录与批量补跑 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；LLM 抽取电流只作元数据、不参与判定，来源章节不符即拒绝；串联拓扑估算只在路径唯一、端点电压已知时给出，标 `estimated` 与 `assumptions`，配置优先；料号缓存带来源/抓取时间，非法或过期即跳过；README 21 条限制；公开工程报告脱敏；不宣称替代签核 |
 
@@ -55,6 +55,7 @@ v0.9.0 支持[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反�
 | xAI / 阿里云百炼 / Moonshot / 智谱 / MiniMax / 百川 / 阶跃星辰 / 腾讯混元 / 讯飞星火 / Mistral | 完成 | 通过 | 未实测（需各自密钥） |
 | Groq / Together AI / 硅基流动 | 完成 | 通过 | 未实测；推理服务商，不计为模型厂商 |
 | Ollama（本地，免密钥） | 完成 | 通过 | 未实测（需本机 `ollama serve` 与模型） |
+| 本地 GGUF 辅助脚本 | 完成 | 通过 | 共享 llama.cpp 运行时。4 套权重在 10 份材料上按章节选行后采用 12/24，逐行换序核验后采用 19/24。[保留所有结果](local-runs/README.md)，不计入在线厂商 |
 | 宿主 Agent（host） | 完成 | 通过 | 已完成 IP5306 手册闭环；按赛事口径不计厂商 |
 | 离线 fixture | 完成 | 通过 | 不计厂商 |
 
@@ -70,7 +71,7 @@ v0.9.0 支持[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反�
 
 ## 5. 提交前检查清单
 
-- [x] Windows 实机 695 项全部通过，含 5 项 EDA e2e。独立执行非 e2e 为 690 passed, 5 deselected。
+- [x] Windows 实机 748 项全部通过，含 5 项 EDA e2e。独立执行非 e2e 为 743 passed, 5 deselected。
 - [x] 三个自建案例的预期结论已由 Windows 实机 `tests/test_e2e.py` 验证。Linux 另提供 `bash scripts/run_cases.sh`。
 - [x] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [x] `margin-sentinel --version` 为 `0.9.0`

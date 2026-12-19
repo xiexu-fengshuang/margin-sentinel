@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from margin_sentinel import __version__
 from margin_sentinel.recheck import read_review
 from margin_sentinel.review import digest
+from scripts.model_lab import check_page
 
 
 def require(condition, message):
@@ -166,6 +167,10 @@ def check(out: Path, *, live=False, work_root=None):
     require(read_review(Path(sheet["html"])) == read_review(Path(sheet["json"])), "threshold files differ")
     print("6/6  R1   49 V exceeds the calculated 48.734 V differential threshold")
     evidence["pins"] = check_pins(out)
+    evidence["lab"] = check_page()
+    require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
+            "local model evidence changed")
+    print("+    4 models, 304 recorded requests   |   19 applied, 36 distractors blocked after A/B swaps")
     (out/"evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print("OK   All expectations verified. Open", out/"corners.study.html")
     return evidence

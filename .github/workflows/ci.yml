@@ -37,7 +37,7 @@ jobs:
           --llm host --llm-responses docs/host-run/ip5306-bound.json --out demo/out
       - name: Check the published example against the generated report
         run: python -c "from pathlib import Path; assert Path('demo/out/bus.study.html').read_text('utf-8') == Path('demo/bus.study.html').read_text('utf-8')"
-      - name: Verify the published six-step demonstration
+      - name: Verify six demo scenarios, pin limits and the local model replay
         run: python scripts/quickcheck.py
       - name: Reproduce voltage input and offline recheck reports
         run: python scripts/reproduce_review.py
@@ -51,6 +51,7 @@ jobs:
           npm install --prefix demo/out/test-ui --ignore-scripts --no-audit --no-fund jsdom@26.1.0
           node scripts/test_eda_ready.cjs
           NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_study_ui.cjs
+          NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_model_lab.cjs
       - name: Test a wheel in isolation
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |

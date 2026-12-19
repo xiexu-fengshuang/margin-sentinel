@@ -74,6 +74,11 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <a class="card" href="demo/checklist.html"><div class="row"><span class="num">05　缺失资料</span><b>↗</b></div><h3>应该先确认哪条电压？</h3><p>查看 BUS 影响的检查数，再切到相关压差。即使能算出阈值，电压未知时仍需确认。</p></a>
 <a class="card" href="demo/rechecked.study.html"><div class="row"><span class="num">06　补录后复算</span><b>↗</b></div><h3>填上电压后，结论有什么变化？</h3><p>按示例假设补齐三条电压，9 项待确认变成 2 项违规、1 项临界和 6 项通过。点变化栏追溯原因。</p></a>
 </div>
+<a class="extra" href="demo/model-lab.html">
+ <div><span class="num">模型实测　/　四个本地模型 · 304 次请求</span><h3>模型报出的 6 V，真的是供电上限吗？</h3>
+ <p>点击“同值不同脚”，看 Qwen 如何选中了使能脚。对照原文和两次换序提问，查看哪些行被拦截。</p></div>
+ <b>打开手册复核台 ↗</b>
+</a>
 <a class="extra" href="demo/pins.study.html">
  <div><span class="num">补充实验　/　合成工况</span><h3>整器件检查通过，为什么栅源电压还会越限？</h3>
  <p>点 Q1 的“源极下移”。栅极 8 V、源极 −5 V，压差为 13 V，达到栅源限值的 <strong>108.3%</strong>。再看 U2 输入掉电时的输出电压。</p></div>
@@ -83,7 +88,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <section id="run" class="panel">
  <div>
   <h3>本地复验　·　Python 3.10+</h3>
-  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验和引脚补充实验通过，报告写入 demo/out/check。</p>
+  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验和模型记录回放通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>
