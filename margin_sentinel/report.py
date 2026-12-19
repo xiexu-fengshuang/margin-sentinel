@@ -21,6 +21,7 @@ UNKNOWN_REMEDIATION = {
     "zero_resistance": "0Ω/0 值电阻不能做 U²/R 或 U/R 计算；请按实际工作电流或压降人工确认。",
     "zero_voltage_differential": "确认器件是否真的无电位差；若是串联元件，请提供工作电流或实际压降，不要用上游轨电压代替测量。",
     "multi_rail_ambiguous": "按引脚提供各自的手册限值，或确认最高电位引脚对应的额定值后复核。",
+    "unconfirmed_supply": "核对正向输入与参考地，按手册为其他电位分别提供引脚限值。",
     "multi_rail_understated": "按引脚/电源域分别提供额定值，或确认该单一额定值覆盖所有引脚后复核。",
     "current_stress_unavailable": "在配置 `current_estimates` 中按位号提供工作电流，或补充可解析电阻值。",
 }

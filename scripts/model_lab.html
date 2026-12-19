@@ -223,7 +223,8 @@ function renderDetail(){
    add(line,"span",L(i+1),"lineNum");add(line,"code",text);
  });
  el("source").scrollTop=0;
- el("hashes").textContent=["仅用规则的候选  "+(s.rules===null?"无可用值":L(s.rulesLine)+" · "+voltage(s.rules)),
+ const erratum=s.part==="C181692"?["页码勘误　V1.3 第 6、7 节见第 4 页。第 6 行保留历史请求原貌。"]:[];
+ el("hashes").textContent=[...erratum,"仅用规则的候选  "+(s.rules===null?"无可用值":L(s.rulesLine)+" · "+voltage(s.rules)),
    m.file,m.engine,"手册文本 SHA-256  "+s.hash,"模型权重 SHA-256  "+m.sha,
    "三组原始提问记录摘要  "+m.trace,"换序记录摘要  "+m.pairs].join("\n");
 }

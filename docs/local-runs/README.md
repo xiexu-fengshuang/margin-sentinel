@@ -65,10 +65,12 @@ python scripts/benchmark_supply.py --paired --server demo/out/local-llm/runtime/
 
 | 料号 | 来源与整理方法 | 预期 |
 | --- | --- | --- |
-| C181692 · IP5306 | [已有中文摘录](../../fixtures/datasheets/C181692.txt)，[资料第 3 页](https://atta.szlcsc.com/upload/public/pdf/source/20190627/C384572_9925B3DDC4041BC6108E5AB46A2A0AB1.pdf#page=3) | 第 10 行，6 V |
+| C181692 · IP5306 | [已有中文摘录](../../fixtures/datasheets/C181692.txt)，[资料第 4 页](https://atta.szlcsc.com/upload/public/pdf/source/20190627/C384572_9925B3DDC4041BC6108E5AB46A2A0AB1.pdf#page=4) | 第 10 行，6 V |
 | C427602 · ME6217C33M5G | [V02 第 1、2 页](https://datasheet.lcsc.com/lcsc/1912111437_MICRONE-Nanjing-Micro-One-Elec-ME6217C33M5G_C427602.pdf#page=2)，[人工整理的行](../../examples/supply/C427602.txt) | 第 5 行，7 V |
 | [C11337](https://www.lcsc.com/product-detail/C11337.html) · TLV70033DDCR | [TI SLVSA00E 第 5 页](https://www.ti.com/lit/ds/symlink/tlv700.pdf#page=5)，[人工整理的行](../../examples/supply/C11337.txt) | 第 3 行，6 V |
 | SYN-A 到 SYN-C | 合成材料，考察毫伏换算、压摆率、静电及脉冲值 | 4.2 V，空，空 |
 | SYN-D 到 SYN-G | 初次试验后加入的合成材料，改变顺序、单位和引脚 | 18 V，9.5 V，空，空 |
+
+IP5306 输入保留了历史页码笔误。V1.3 的极限与推荐条件实际位于第 4 页，详见[页码勘误](../DATASHEETS.md)。表中行号仍指各自的输入文件。
 
 [期望表](../../examples/supply/expected.json)只参与评分。引脚职责推断限于明确的输入供电，不覆盖全部器件、所有引脚和温度条件。实际应用时可先导出 `scan --llm host --llm-requests-out`，再运行 `python scripts/local_supply.py --server <可信程序> --model <本地GGUF> --requests <请求文件> --out <新目录>`，最后用 `--llm host --llm-responses <新目录>/answers.json` 审查同一工程。默认使用第一轮按章节选行，添加 `--paired` 可显式开启逐行换序。该辅助脚本只产生输入供电电压候选，不补电流和功耗。请核对厂商版本、封装、适用引脚及板级工况。

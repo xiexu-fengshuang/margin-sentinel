@@ -276,6 +276,11 @@ const byComponent=new Map(data.extractions.map(t=>[t.component_id,t]));
 const fields={voltage:'voltage_max_v',power:'power_w',current:'current_rating_a'};
 const reasonText={
   not_absolute_or_rated:'工作条件或典型值不作绝对额定值',
+  not_input_supply:'行内参数不属于明确的输入供电上限',
+  multiple_supply_limits:'手册列出不同的供电上限，需核对电源域',
+  no_rating_heading:'没有识别到对应的额定值或极限章节',
+  ambiguous_evidence_line:'相同数值出现在其他行，需核对引脚与原文',
+  too_many_voltage_candidates:'电压候选过多，请提供相应章节的短摘录',
   quantity_not_in_datasheet:'没有找到相符的数值与单位',
   derived_unit:'复合单位不能用作耐压或功率额定值',
   ambiguous_number:'数值含分数、符号或分隔符，需核实原文',

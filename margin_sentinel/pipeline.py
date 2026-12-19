@@ -19,6 +19,7 @@ from .report import build_report, render_markdown, write_json, write_markdown
 from .rules import evaluate
 from .schematic import build_schematic
 from .study import export_study, load_study, run_study, validate_targets
+from .supply import supply_rejection
 from .topology import apply_current_estimates
 
 
@@ -70,6 +71,8 @@ def _check_extraction(
     source_section: dict[str, str] | None = None,
     limit_class: dict[str, str] | None = None,
     datasheet_text: str | None = None,
+    *,
+    require_supply: bool = False,
 ) -> dict[str, Any]:
     """Apply extracted voltage/power limits; keep current as metadata only.
 
@@ -107,7 +110,12 @@ def _check_extraction(
         if declared and declared not in {"absolute_max", "abs_max", "absolute", "rated"}:
             rejected[field] = "not_absolute_or_rated"
         elif datasheet_text is not None:
-            match = match_rating(datasheet_text, value, field, _section_text(source_section, field))
+            section = _section_text(source_section, field)
+            match = match_rating(datasheet_text, value, field, section)
+            if require_supply and field == "voltage_max_v" and not match["reason"]:
+                reason = supply_rejection(datasheet_text, value, match, section)
+                if reason:
+                    match.update(reason=reason, match="rejected")
             matches[field] = match
             if match["reason"]:
                 rejected[field] = match["reason"]
@@ -142,7 +150,9 @@ def _apply_extraction(
 ) -> dict[str, Any]:
     """Validate one extraction and apply only fields that lack a stronger source."""
     part = comp.supplier_part or comp.part or comp.designator
-    return _fill_missing(comp, _check_extraction(part, values, source_section, limit_class, datasheet_text))
+    checked = _check_extraction(part, values, source_section, limit_class, datasheet_text,
+                                require_supply=comp.kind in {"ic", "module"})
+    return _fill_missing(comp, checked)
 
 
 def _load_rules(
@@ -249,7 +259,8 @@ def _extract_datasheet_ratings(
         # Validate the response and search the document only once. The
         # decision to fill or preserve a field remains component-specific.
         try:
-            checked = _check_extraction(part, result.values, result.source_section, result.limit_class, text)
+            checked = _check_extraction(part, result.values, result.source_section, result.limit_class, text,
+                                        require_supply=any(p.kind in {"ic", "module"} for p in parts))
         except RatingInputError as exc:
             message = scrub_secrets(str(exc))
             warnings.append(f"datasheet {path.name}: {message}")

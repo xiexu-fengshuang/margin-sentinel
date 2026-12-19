@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-19 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 748 项通过，无跳过。非 e2e 为 743 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-19 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 791 项通过，无跳过。非 e2e 为 786 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -92,6 +92,7 @@
 | A75 | 拒绝错误的数量与单位 | [手册说明](DATASHEETS.md)。`tests/test_evidence_units.py` 覆盖压摆率、增益、分数、相对电压及开启阈值。 | 通过 |
 | A76 | 本地模型接入与原文核验 | [四套 GGUF 的两轮实测](local-runs/README.md)包含 304 次请求与 3 次截断。`tests/test_supply.py` 检查摘要、章节、换序、缺失回答与真实宿主复算。 | 通过 |
 | A77 | 离线对照模型回答 | [单文件复核台](../demo/model-lab.html)由 `scripts/model_lab.py` 逐字复验，`scripts/test_model_lab.cjs` 测试 160 种浏览组合和 4 个快捷案例。 | 通过 |
+| A78 | 防止误用 IC 手册上限 | [供电证据与接线复核](DATASHEETS.md)。`tests/test_supply_scope.py` 验证输出脚、使能脚、短时电压、供电冲突、偏置地及离线复算。 | 通过 |
 
 `python scripts/quickcheck.py` 执行视频中的六组校验、引脚补充实验和模型记录回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 

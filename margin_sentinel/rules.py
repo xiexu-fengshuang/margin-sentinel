@@ -28,6 +28,7 @@ UNKNOWN_REASON_LABEL = {
     "missing_resistance": "电阻值无法解析",
     "zero_resistance": "电阻值为 0 或无效",
     "zero_voltage_differential": "引脚间电位差为 0",
+    "unconfirmed_supply": "手册输入供电上限与实际连接或极性不一致",
     "multi_rail_ambiguous": "多个电源域，单一额定值无法判定",
     "multi_rail_understated": "多电源域，单一额定值可能低估应力",
     "current_stress_unavailable": "无法推算工作电流",
@@ -389,6 +390,34 @@ def _stress(comp: Component, cfg: dict[str, Any]) -> StressResult:
     )
 
 
+_SUPPLY_PIN = re.compile(r"(?:P?V_?IN|[ADP]?V_?(?:DD|CC)|供电|电源输入)", re.I)
+_REFERENCE_PIN = re.compile(r"(?:[ADPS]?GND|[ADP]?VSS|地)", re.I)
+
+
+def _unconfirmed_supply(comp: Component, stress: StressResult) -> bool:
+    """Never apply an extracted positive VIN limit to other IC domains.
+
+    A numeric-only two-pin export retains the simple positive-rail-to-ground
+    approximation. An explicit pin name, when available, must agree with it.
+    Re-evaluate on every condition, including offline rechecks.
+    """
+    if comp.kind not in {"ic", "module"} or comp.voltage_limit_source != "llm extraction":
+        return False
+    if len(stress.pins) != 2 or sorted(stress.pins.values())[0] != 0:
+        return True
+    for number, net in comp.pins.items():
+        if not net or net == "<unconnected>":
+            continue
+        name = comp.pin_names.get(number, "").strip()
+        ground = stress.pins[net] == 0
+        if not name or name.isdecimal():
+            if ground and not (_REFERENCE_PIN.fullmatch(net) or stress.rail_sources.get(net) == "ground alias"):
+                return True
+        elif not (_REFERENCE_PIN if ground else _SUPPLY_PIN).fullmatch(name):
+            return True
+    return False
+
+
 def _current_stress(comp: Component, stress: StressResult) -> tuple[float | None, str, str, str]:
     if comp.current_estimate_a is not None:
         if comp.current_estimate_estimated:
@@ -566,6 +595,17 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                         unknown_reason=stress.reason,
                         inputs=stress.inputs,
                         limit_class=limit_class,
+                    )
+                )
+            elif _unconfirmed_supply(comp, stress):
+                findings.append(
+                    _finding(
+                        "voltage", comp, "输入供电上限", "无法判定", stress.detail,
+                        _fmt_v(comp.voltage_limit_v), comp.voltage_limit_source, None, "unknown",
+                        "手册只提供正向输入供电上限，当前连接无法确认为单一正电源与零电位参考。"
+                        "其他引脚的耐压需另行核对。",
+                        "核对供电引脚与参考地。多电位、反向或偏置地场景请提供逐引脚限值。",
+                        unknown_reason="unconfirmed_supply", inputs=stress.inputs, limit_class=limit_class,
                     )
                 )
             else:

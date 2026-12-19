@@ -19,7 +19,7 @@ For a multi-board project select one board with `--board`. Set `MARGIN_EDA_WORK_
 
 ## Check local model evidence
 
-For an offline rerun of published results use `python scripts/model_lab.py`. For fresh local answers use `scripts/local_supply.py` with a trusted llama-server executable, a local GGUF and an explicit host request file. The optional `--paired` mode classifies each rating line twice with swapped labels. It only handles DC input supply voltage. Keep incomplete or ambiguous responses unresolved. Verify the exact manufacturer, revision, pin and operating conditions before using any result. Never report a replay as a new vendor test. See `docs/local-runs/README.md`.
+For an offline rerun of published results use `python scripts/model_lab.py`. For fresh local answers use `scripts/local_supply.py` with a trusted llama-server executable, a local GGUF and an explicit host request file. The optional `--paired` mode classifies each rating line twice with swapped labels. It only handles DC input supply voltage. When an IC or module receives a model-derived voltage limit, confirm the positive supply and ground pins on the actual schematic. Explain `unconfirmed_supply` as an unresolved connection or polarity. A numeric-only symbol provides no proof of pin function. Keep incomplete or ambiguous responses unresolved. Verify the exact manufacturer, revision, pin and operating conditions before using any result. Never report a replay as a new vendor test. See `docs/local-runs/README.md`.
 
 ## Locate a component
 
