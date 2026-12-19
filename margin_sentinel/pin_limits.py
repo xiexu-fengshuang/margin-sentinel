@@ -1,4 +1,4 @@
-"""Opt-in absolute maximum constraints bound to identified terminal pairs."""
+"""Opt-in absolute limits and operating ranges bound to identified terminal pairs."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -69,6 +69,18 @@ def bind_pin_limits(components: dict[str, Component], cfg: dict, netlists=(), bo
     return targets
 
 
+def operating_margin(positive_v: float, negative_v: float, low_v: float, high_v: float) -> dict:
+    """Distances to both inclusive endpoints. Preserve the sign and the limiting side."""
+    signed = Decimal(str(positive_v)) - Decimal(str(negative_v))
+    low = signed - Decimal(str(low_v))
+    high = Decimal(str(high_v)) - signed
+    if not all(math.isfinite(float(v)) for v in (signed, low, high)):
+        raise ValueError("pin operating margin is outside the numeric range")
+    return {"signed_v": float(signed), "lower_margin_v": float(low), "upper_margin_v": float(high),
+            "margin_v": float(min(low, high)),
+            "nearest": "lower" if low < high else "upper" if high < low else "both"}
+
+
 def pin_stress(positive_v: float, negative_v: float, mode: str) -> tuple[float, float | None, str]:
     """Return signed difference, nonnegative stress and possible abstention.
 
@@ -76,6 +88,8 @@ def pin_stress(positive_v: float, negative_v: float, mode: str) -> tuple[float, 
     An upper-only constraint models V(A) <= V(B) + limit. A complementary
     lower bound requires its own check, potentially against another pin.
     """
+    if mode not in {"upper", "forward", "magnitude"}:
+        raise ValueError("pin_stress only handles single-sided limits or magnitude")
     signed = float(Decimal(str(positive_v)) - Decimal(str(negative_v)))
     if not math.isfinite(signed):
         raise ValueError("pin voltage difference is outside the numeric range")

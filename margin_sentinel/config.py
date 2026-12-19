@@ -98,17 +98,25 @@ def validate_pin_limits(cfg: dict) -> dict:
             label = f"{where}.limits[{name}]"
             if not isinstance(name, str) or not re.fullmatch("[A-Za-z][A-Za-z0-9_]{0,31}", name):
                 raise ValueError(f"invalid pin limit name {label}")
-            if not isinstance(limit, dict) or set(limit) != {"positive", "negative", "mode", "max_v"}:
-                raise ValueError(f"{label} requires positive, negative, mode and max_v")
+            limit_fields = {"positive", "negative", "mode", "max_v"}
+            operating = isinstance(limit, dict) and limit.get("mode") == "operating"
+            if operating:
+                limit_fields.add("min_v")
+            if not isinstance(limit, dict) or set(limit) != limit_fields:
+                raise ValueError(f"{label} requires exactly {', '.join(sorted(limit_fields))}")
             for side in ("positive", "negative"):
                 pin = limit[side]
                 if not isinstance(pin, list) or len(pin) != 2 or not all(text(s) for s in pin):
                     raise ValueError(f"{label}.{side} must be [pin number, pin name] as strings")
             if limit["positive"][0] == limit["negative"][0]:
                 raise ValueError(f"{label} requires two distinct pins")
-            if limit["mode"] not in ("magnitude", "forward", "upper"):
-                raise ValueError(f"{label}.mode must be magnitude, forward or upper")
-            _finite_number(limit["max_v"], f"{label}.max_v", positive=True)
+            if limit["mode"] not in ("magnitude", "forward", "upper", "operating"):
+                raise ValueError(f"{label}.mode must be magnitude, forward, upper or operating")
+            high = _finite_number(limit["max_v"], f"{label}.max_v", positive=not operating)
+            if operating:
+                low = _finite_number(limit["min_v"], f"{label}.min_v", positive=False)
+                if low >= high or not math.isfinite(high - low):
+                    raise ValueError(f"{label} requires a finite range with min_v < max_v")
     return targets
 
 

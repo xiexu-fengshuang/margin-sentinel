@@ -46,7 +46,12 @@ def reproduce(work: Path, publish: bool) -> None:
     extra = scan_netlist(pins / "bench.enet", config_path=pins / "config.json", out_dir=work,
                          study_path=pins / "plan.json", report_name="pins")["study"]
     assert extra["original"]["by_rule"]["pin_voltage"]["violation"] == 3
-    for src, name in [(Path(extra["html"]), "pins.study.html"), (Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
+    vin = ROOT / "examples/operating"
+    window = scan_netlist(vin / "bench.enet", config_path=vin / "config.json", out_dir=work,
+                          study_path=vin / "plan.json", report_name="operating", llm_mode="host",
+                          llm_responses=ROOT / "docs/host-run/ip5306-bound.json")["study"]
+    assert window["original"]["by_severity"]["violation"] == 2
+    for src, name in [(Path(window["html"]), "operating.study.html"), (Path(extra["html"]), "pins.study.html"), (Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
                       (Path(checklist["html"]), "checklist.html"), (Path(thresholds["html"]), "thresholds.html"),
                       (Path(corner["html"]), "corners.study.html"),
                       (Path(result["study"]["html"]), "rechecked.study.html")]:

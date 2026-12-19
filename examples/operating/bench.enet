@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-supply-window",
+  "components": {
+    "charger": {
+      "props": {
+        "Designator": "U1",
+        "Manufacturer Part": "IP5306",
+        "Manufacturer": "INJOINIC(英集芯)",
+        "Supplier Part": "C181692",
+        "Footprint": "ESOP-8",
+        "Type": "IC"
+      },
+      "pinInfoMap": {
+        "1": {"number": "1", "name": "VIN", "net": "ADAPTER"},
+        "EP": {"number": "EP", "name": "PowerPAD", "net": "GND"}
+      }
+    }
+  }
+}

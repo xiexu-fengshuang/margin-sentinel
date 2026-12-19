@@ -36,7 +36,7 @@ python -m margin_sentinel.cli scan --netlist examples/pins/bench.enet --config e
 
 1. 从目标板的报告取得位号和器件信息。只将 `pin_limits` 节放入自己的配置，保留本板电压映射。不要沿用示例电位。
 2. 每个位号只允许对应一个器件。`supplier_part`、`manufacturer`、`part`、`footprint` 必须与源数据匹配。原生网表可能用 `Footprint` 表示库编号，名称取 `FootprintName` 和 BOM。手册链接或文件标记填在 `source`，版本、页码、章节和适用条件写在 `section`。
-3. `limits` 键为字母开头的短名称。`positive`、`negative` 都是 `["编号","引脚名"]`。按前者电位减后者电位计算。`max_v` 使用大于零的伏特数。位号、物料、引脚或配置不一致会停止扫描。`checks.voltage` 不能关闭。
+3. `limits` 键为字母开头的短名称。`positive`、`negative` 都是 `["编号","引脚名"]`。按前者电位减后者电位计算。单侧或幅度检查的 `max_v` 使用大于零的伏特数。区间检查使用两个带符号的电压边界。位号、物料、引脚或配置不一致会停止扫描。`checks.voltage` 不能关闭。
 4. 保留所有工作状态下可能同时出现的电位，特别是浮动参考、上掉电次序与负电源。可用 `--study` 或 `recheck` 逐一比较，也可通过 MCP 传入相同配置。每条 `pin_voltage` 记录保留独立标识、适用方向、原始压差和判定应力。
 
 | `mode` | 比较方式，记 δ 为所选电位差 | 使用示例 |
@@ -44,8 +44,11 @@ python -m margin_sentinel.cli scan --netlist examples/pins/bench.enet --config e
 | `magnitude` | 取绝对值，对正负两侧使用相同幅度上限 | 双向栅源额定值 |
 | `forward` | 使用正向压差。反向判待确认 | N 沟道 MOS 管的正向漏源额定值 |
 | `upper` | 取 `max(0, δ)`，单独检查一个方向。下限需另设反向一条，可以用不同的参考脚 | VOUT − VIN 与 VSS − VOUT 分别限制在 0.3 V 内 |
+| `operating` | 比较 `min_v ≤ δ ≤ max_v`，报告两侧余量和最近边界 | IP5306 充电输入 4.65–5.5 V |
 
-默认 80% 进入临界，达到 100% 便触发违规。`magnitude` 和 `forward` 在声明压差为零时保守地保留待确认。`upper` 允许在电位已知且相等时给出该方向未触线的结论。输入无从确定时不填零。只改变候选整器件额定值不会放宽引脚限值。即使所有引脚规则通过，整器件检查和缺失项仍独立保留。
+区间以外判违规，端点没有余量，工具标为临界。区间内部为通过。两个边界均需来自适用于当前工作模式的手册条目。见[六组工况与复现方法](OPERATING.md)。
+
+前三种模式默认 80% 进入临界，达到 100% 便触发违规。`magnitude` 和 `forward` 在声明压差为零时保守地保留待确认。`upper` 允许在电位已知且相等时给出该方向未触线的结论。输入无从确定时不填零。只改变候选整器件额定值不会放宽引脚限值。即使所有引脚规则通过，整器件检查和缺失项仍独立保留。
 
 ## EDA-Pager 实机对照
 

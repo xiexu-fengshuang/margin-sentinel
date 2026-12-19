@@ -1,0 +1,24 @@
+{
+  "name": "synthetic-input-window",
+  "part_ratings_cache": null,
+  "rails": {"ADAPTER": 5},
+  "pin_limits": {
+    "U1": {
+      "supplier_part": "C181692",
+      "manufacturer": "INJOINIC(英集芯)",
+      "part": "IP5306",
+      "footprint": "ESOP-8",
+      "source": "https://atta.szlcsc.com/upload/public/pdf/source/20190627/C384572_9925B3DDC4041BC6108E5AB46A2A0AB1.pdf#page=4",
+      "section": "IP5306 V1.3 · 第 2 页引脚定义 · 第 4 页 §7 推荐工作条件 · 充电输入",
+      "limits": {
+        "VIN": {
+          "positive": ["1", "VIN"],
+          "negative": ["EP", "PowerPAD"],
+          "mode": "operating",
+          "min_v": 4.65,
+          "max_v": 5.5
+        }
+      }
+    }
+  }
+}

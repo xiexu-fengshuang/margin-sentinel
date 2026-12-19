@@ -214,3 +214,38 @@ assert.equal(terminal(".ratio").textContent,"0.0%");
 assert.equal(terminal("#query").value,"");
 terminalDemo.window.close();
 console.log("OK: pin-pair voltage, signed operands, exact source, directional bounds and same-case navigation");
+
+const windowDemo=new JSDOM(fs.readFileSync("demo/operating.study.html","utf8"),{runScripts:"dangerously"});
+const operating=selector=>windowDemo.window.document.querySelector(selector);
+operating('[aria-label^="U1 工作范围 · VIN 压降过大"]').click();
+assert.equal(operating("#evidence .ratio").textContent,"低 200 mV");
+assert.ok(operating("#evidence .windowRail i.violation"));
+assert.match(operating("#evidence .pair").textContent,/下限余量 -200 mV/);
+operating('#evidence .related button').click();
+assert.equal(operating("#evidence .ratio").textContent,"74.2%");
+assert.equal(operating(".windowRail"),null);
+operating('[aria-label^="U1 工作范围 · VIN 工作上限"]').click();
+assert.equal(operating("#evidence .ratio").textContent,"余 0 mV");
+assert.ok(operating(".windowRail i.critical"));
+assert.equal(operating("#rangeNote").hidden,false);
+assert.equal(windowDemo.window.document.querySelectorAll("#ranges .ceiling").length,6);
+assert.equal(windowDemo.window.document.querySelectorAll("#ranges .band").length,6);
+assert.equal(operating("#ranges [aria-pressed=true] .volts").textContent,"5.5 V");
+operating('#ranges [aria-label^="U1 工作范围 · VIN 过高"]').click();
+assert.equal(operating("#evidence .ratio").textContent,"高 100 mV");
+assert.match(operating("#matrix [aria-pressed=true]").getAttribute("aria-label"),/过高/);
+assert.match(operating(".limitSwatch").textContent,/6 V/);
+const rangeRaw=fs.readFileSync("demo/operating.study.html","utf8");
+const rangeJSON=operating("#payload").textContent;
+const cloned=JSON.parse(rangeJSON);
+for(const row of cloned.original.runs[1].findings){
+  if(row.rule==="voltage")row.severity="unknown";
+}
+const uncertain=new JSDOM(rangeRaw.replace(rangeJSON,()=>JSON.stringify(cloned).replaceAll("<","\\u003c")),
+                          {runScripts:"dangerously"});
+assert.equal(uncertain.window.document.querySelector(".ceiling"),null);
+assert.equal(uncertain.window.document.querySelector(".limitSwatch"),null);
+assert.equal(uncertain.window.document.querySelectorAll("#ranges .band").length,6);
+uncertain.window.close();
+windowDemo.window.close();
+console.log("OK: absolute ceiling and minimum input, signed headroom and edge marker");

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .normalize import Component
-from .pin_limits import bind_pin_limits, pin_stress
+from .pin_limits import bind_pin_limits, operating_margin, pin_stress
 
 SEVERITY_ORDER = {"violation": 3, "critical": 2, "pass": 1, "unknown": 0}
 SEVERITY_LABEL = {
@@ -394,7 +394,7 @@ _SUPPLY_PIN = re.compile(r"(?:P?V_?IN|[ADP]?V_?(?:DD|CC)|供电|电源输入)", 
 _REFERENCE_PIN = re.compile(r"(?:[ADPS]?GND|[ADP]?VSS|地)", re.I)
 
 
-def _unconfirmed_supply(comp: Component, stress: StressResult) -> bool:
+def _unconfirmed_supply(comp: Component, stress: StressResult, target: dict | None) -> bool:
     """Never apply an extracted positive VIN limit to other IC domains.
 
     A numeric-only two-pin export retains the simple positive-rail-to-ground
@@ -413,6 +413,16 @@ def _unconfirmed_supply(comp: Component, stress: StressResult) -> bool:
         if not name or name.isdecimal():
             if ground and not (_REFERENCE_PIN.fullmatch(net) or stress.rail_sources.get(net) == "ground alias"):
                 return True
+        elif (ground and name.casefold() in {"powerpad", "epad", "exposed pad", "ep"}
+              and _REFERENCE_PIN.fullmatch(net) and target and any(
+                spec["mode"] == "operating" and spec["negative"] == [number, name]
+                and _SUPPLY_PIN.fullmatch(spec["positive"][1])
+                and (comp.pins.get(spec["positive"][0]) or "") in stress.pins
+                and stress.pins[comp.pins[spec["positive"][0]]] > 0
+                for spec in target["limits"].values())):
+            # A terminal such as an exposed pad needs a documented supply
+            # pair, exact part identity and a named ground net.
+            continue
         elif not (_REFERENCE_PIN if ground else _SUPPLY_PIN).fullmatch(name):
             return True
     return False
@@ -474,7 +484,7 @@ def _pin_finding(comp: Component, cfg: dict, target: dict, key: str, spec: dict)
     mode, limit = spec["mode"], float(spec["max_v"])
     pair = [pos[0], neg[0]]
     expression = f"{pos[1]}({pos[0]}) − {neg[1]}({neg[0]})"
-    formula = {"magnitude": f"|{expression}|", "forward": expression,
+    formula = {"magnitude": f"|{expression}|", "forward": expression, "operating": expression,
                "upper": f"max(0, {expression})"}[mode]
     inputs = {"stress_mode": mode, "pin_pair": pair, "pins": {}, "rail_sources": {}, "max_v": limit}
     missing, values, detail = [], [], []
@@ -495,6 +505,38 @@ def _pin_finding(comp: Component, cfg: dict, target: dict, key: str, spec: dict)
     if missing:
         inputs["unmapped_nets"] = missing
         reason = reason or "rail_unmapped"
+
+    if mode == "operating":
+        inputs["min_v"] = low = float(spec["min_v"])
+        interval = f"[{low}, {limit}] V"
+        measured = "无法判定"
+        severity, display = "unknown", None
+        basis = f"{expression} 的工作范围为 {interval}。"
+        if reason:
+            basis += UNKNOWN_REASON_LABEL[reason] + "。"
+        else:
+            inputs.update(operating_margin(*values, low, limit))
+            margin = inputs["margin_v"]
+            side = {"lower": "下限", "upper": "上限", "both": "两端"}[inputs["nearest"]]
+            measured = f"{inputs['signed_v']} V"
+            if margin < 0:
+                direction = "低于" if inputs["nearest"] == "lower" else "高于"
+                severity, display = "violation", direction[0] + " " + _fmt_v(-margin)
+                basis += f"计算压差 {measured}，{direction}{side} {_fmt_v(-margin)}。"
+            elif margin == 0:
+                severity, display = "critical", "余 0 mV"
+                basis += f"计算压差 {measured}，正好位于{side}，未留余量。"
+            else:
+                severity, display = "pass", "余 " + _fmt_v(margin)
+                basis += f"计算压差 {measured}，距{side} {_fmt_v(margin)}。"
+        result = _finding(
+            "pin_voltage", comp, expression, measured, " / ".join(detail + missing), interval,
+            f"config:pin_limits · {target['section']} · {target['source']}", None, severity, basis,
+            "按实际工作状态核对两端电位、供电容差和压降。工作范围与绝对极限须分别检查。",
+            unknown_reason=reason, inputs=inputs, limit_class="operating",
+        )
+        result.update(id=f"pin.{key}:{comp.component_id}", rule_label=f"工作范围 · {key}", ratio_text=display)
+        return result
 
     ratio = None
     measured = "无法判定"
@@ -597,7 +639,7 @@ def evaluate(components: dict[str, Component], cfg: dict[str, Any]) -> list[dict
                         limit_class=limit_class,
                     )
                 )
-            elif _unconfirmed_supply(comp, stress):
+            elif _unconfirmed_supply(comp, stress, targets.get(comp.designator)):
                 findings.append(
                     _finding(
                         "voltage", comp, "输入供电上限", "无法判定", stress.detail,

@@ -79,6 +79,11 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
  <p>点击“同值不同脚”，看 Qwen 如何选中了使能脚。对照原文和两次换序提问，查看哪些行被拦截。</p></div>
  <b>打开手册复核台 ↗</b>
 </a>
+<a class="extra" href="demo/operating.study.html">
+ <div><span class="num">工作范围　/　IP5306 · 六个合成工况</span><h3>输入只有 4.45 V，为什么也会违规？</h3>
+ <p>点“压降过大”。耐压占用 74.2%，但比推荐充电输入下限低 <strong>200 mV</strong>。再点“过高”，比较工作上限和绝对极限。</p></div>
+ <b>比较工作范围与耐压 ↗</b>
+</a>
 <a class="extra" href="demo/pins.study.html">
  <div><span class="num">补充实验　/　合成工况</span><h3>整器件检查通过，为什么栅源电压还会越限？</h3>
  <p>点 Q1 的“源极下移”。栅极 8 V、源极 −5 V，压差为 13 V，达到栅源限值的 <strong>108.3%</strong>。再看 U2 输入掉电时的输出电压。</p></div>
@@ -88,7 +93,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <section id="run" class="panel">
  <div>
   <h3>本地复验　·　Python 3.10+</h3>
-  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验和模型记录回放通过，报告写入 demo/out/check。</p>
+  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照和模型记录回放通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>

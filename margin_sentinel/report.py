@@ -290,6 +290,9 @@ def render_markdown(report: dict[str, Any]) -> str:
     if summary.get("by_rule", {}).get("pin_voltage"):
         lines.insert(-1, f"| 引脚间电压 | 仅计算指定端子间的双向幅值、正向压差或单向上限 | "
                      f"临界 {critical_pct:g}%，违规 {violation_pct:g}%。正向额定值遇反向电压时待确认 |")
+        if any(f["inputs"].get("stress_mode") == "operating" for f in report["findings"]):
+            lines.insert(-1, "| 工作范围 | 有符号压差分别与上下限比较，显示距最近边界的电压 | "
+                         "低于下限或高于上限为违规，等于边界为临界，区间内为通过 |")
         for ref, target in (report["config"].get("pin_limits") or {}).items():
             lines.append(f"- {_escape(ref)} · {_escape(target['manufacturer'])} · {_escape(target['part'])} · "
                          f"{_escape(target['section'])} · {_escape(target['source'])}")

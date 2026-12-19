@@ -60,6 +60,31 @@ def check_pins(out: Path):
             "pin_checks": result["summary"]["by_rule"]["pin_voltage"], "exit": 1}
 
 
+def check_window(out: Path):
+    """A low absolute-stress ratio can still leave an input below its working minimum."""
+    source = ROOT / "examples/operating"
+    result = cli("scan", "--netlist", source/"bench.enet", "--config", source/"config.json",
+                 "--study", source/"plan.json", "--report-name", "operating", "--out", out,
+                 "--llm", "host", "--llm-responses", ROOT/"docs/host-run/ip5306-bound.json",
+                 "--fail-on", "violation", expected=1)
+    doc = report(result)
+    rows = {r["name"]: {f["rule"]: f for f in r["findings"]} for r in doc["original"]["runs"]}
+    status = [(case["voltage"]["severity"], case["pin_voltage"]["severity"],
+               case["pin_voltage"]["inputs"]["margin_v"]) for case in rows.values()]
+    require(status == [("critical", "pass", .35), ("pass", "violation", -.2),
+                       ("pass", "critical", 0), ("critical", "critical", 0),
+                       ("critical", "violation", -.1), ("violation", "violation", -.6)],
+            "absolute ceiling and operating interval disagree with expected results")
+    require(doc["extractions"][0]["host_hash_matched"] and
+            doc["extractions"][0]["source_lines"]["voltage_max_v"] == 10,
+            "expected a bound IP5306 VIN extraction")
+    published = read_review(ROOT / "demo/operating.study.html")
+    checksum = published.pop("review_sha256")
+    require(checksum == digest(doc) and doc == published, "published operating input differs")
+    print("+    VIN  4.45 V is at 74.2% of 6 V but 200 mV below the 4.65 V minimum   |   gate exit 1")
+    return {"conditions": len(rows), "margins_v": [s[2] for s in status], "exit": 1}
+
+
 def check(out: Path, *, live=False, work_root=None):
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -167,6 +192,7 @@ def check(out: Path, *, live=False, work_root=None):
     require(read_review(Path(sheet["html"])) == read_review(Path(sheet["json"])), "threshold files differ")
     print("6/6  R1   49 V exceeds the calculated 48.734 V differential threshold")
     evidence["pins"] = check_pins(out)
+    evidence["operating"] = check_window(out)
     evidence["lab"] = check_page()
     require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
             "local model evidence changed")

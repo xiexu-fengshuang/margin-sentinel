@@ -123,7 +123,9 @@ def _variant(components, cfg, conditions, candidate, corners):
                 unknown.setdefault(key, []).append(name)
             # Compare severity before ratio. A rounded display ratio near a
             # threshold must never mask a violation or an unresolved check.
-            rank = (PRIORITY[item["severity"]], item["ratio"] or 0)
+            # A two-sided operating window is ranked by *least* signed headroom.
+            margin = item["inputs"].get("margin_v")
+            rank = (PRIORITY[item["severity"]], -margin if margin is not None else item["ratio"] or 0)
             if key not in worst or rank > worst[key][0]:
                 worst[key] = rank, name, item
     envelope = [{**item, "condition": name, "unknown_in": unknown.get(item["id"], [])}

@@ -29,6 +29,8 @@ For a requested schematic view, use `scan --project ... --schematic` with an opt
 
 When the supplied configuration includes `pin_limits`, check the exact part identity, pin numbers and pin names against the applicable datasheet before scanning. See `docs/PIN_LIMITS.md`. Report each signed voltage difference from `inputs.signed_v` and the applied stress separately. Treat an upper bound as one direction only. A missing voltage, unknown reverse limit or incompatible symbol needs review. Keep the original device-wide result and the pin-pair results separate. A rating-only candidate cannot change a terminal limit. Never copy example potentials into another design.
 
+For `mode=operating` in `pin_limits`, use only the specified work states. Report the signed voltage, lower and upper headroom and the nearest boundary in volts. The two endpoints are included but flagged critical because they have zero margin. A missing percentage is expected for these intervals. Read `severity` before drawing a conclusion. An operating excursion alone does not prove damage. See `docs/OPERATING.md`.
+
 ## Recheck operating conditions
 
 For a user-supplied DC input range or candidate rating, create a study JSON using the actual net names and designators. See `docs/STUDY.md`. Pass `--study <path>` to scan. Confirm that each condition is supported by the design requirements. Keep hypotheses separate from measured values. Never apply demo voltages to a user's board. The study includes net details and cannot be combined with `--redact`.
