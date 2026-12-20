@@ -32,6 +32,21 @@ section{margin:35px 0}h2{font-size:24px;letter-spacing:-.02em}.note,small,footer
 h3{font-size:18px}.panel p{font-size:14px;color:var(--body);margin:9px 0}
 .command{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:9px;padding:12px 15px;margin:14px 0;background:var(--ink);color:var(--sea);overflow-wrap:anywhere}
 code{font-family:Consolas,monospace;font-size:15px}button{cursor:pointer;font:inherit;font-size:14px;flex-shrink:0;background:#264654;color:white;border:1px solid #7299a8;border-radius:5px;padding:5px 9px}
+[hidden]{display:none!important}
+.media{min-width:0}
+.films{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.films button{font-size:clamp(12px,2.8vw,14px);background:transparent;color:#c5dbe0;border-color:#577789;padding:6px 9px}
+.films button[aria-pressed=true]{background:var(--sea);color:#112e3d;border-color:var(--sea);font-weight:700}
+.read{background:#0b2431;border-radius:7px;margin-top:12px;border:1px solid #30505e;font-size:15px}
+.read summary{cursor:pointer;padding:10px 12px;color:#e5f4f6;min-height:4.65em}
+.read summary b,.read time{color:var(--sea);margin-right:6px}
+.read summary:focus-visible{outline:3px solid #e3a52b}
+.transcript{max-height:15em;overflow-y:auto;border-top:1px solid #30505e}
+.transcript button{display:flex;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:8px 12px;gap:7px}
+.transcript button:hover,.transcript button[aria-current=true]{background:#2a625f}
+.transcript button:focus-visible{outline-offset:-3px}
+.transcript time{font-family:Consolas,monospace}
+@media(max-width:540px){.read summary{min-height:6.3em}}
 .segments{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .segments button{font-size:13px;border-color:#456575;background:#1c3e4e;color:#d6edf1;padding:5px 10px}
 .segments button:hover,.segments button[aria-current=true]{background:#2a625f;color:#e0fff7;border-color:var(--sea)}
@@ -54,14 +69,62 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
   <a class="action" href="demo/corners.study.html">打开公差复验 <span>→</span></a>
  </div>
  <div class="media">
-  <video controls muted playsinline preload="metadata" poster="demo/walkthrough-cover.png" aria-label="裕量哨兵无声中文字幕演示" src="demo/margin-sentinel-v0.9.mp4">浏览器无法播放，请使用下方视频文件。</video>
-  <div class="segments" role="group" aria-label="跳到视频章节">
+  <div class="films" role="group" aria-label="选择无声演示">
+   <button type="button" data-film="main" aria-pressed="true">工程演示 · 1:50</button>
+   <button type="button" data-film="agent" id="agent-film" aria-pressed="false">Agent 实测 · 0:54</button>
+  </div>
+  <video controls muted playsinline preload="metadata" poster="demo/walkthrough-cover.png" aria-label="工程演示 · 1:50 · 无声中文字幕" src="demo/margin-sentinel-v0.9.mp4">浏览器无法播放，请使用下方视频文件。</video>
+  <details class="read">
+   <summary><b>字幕</b> <span id="caption"></span></summary>
+   <div class="transcript" data-lines="main">
+    <button type="button" data-cue="0"><time>00:00</time><span>硬件工程师在投板前，如何找出只在边界条件下越限的器件？</span></button>
+    <button type="button" data-cue="5"><time>00:05</time><span>把输入从 36 V 升到 49 V。标称 10 kΩ 时，R1 还没达到 250 mW。</span></button>
+    <button type="button" data-cue="11"><time>00:11</time><span>点选 49 V 与 9.5 kΩ 的组合。功耗升至约 253 mW，原方案越限。</span></button>
+    <button type="button" data-cue="17"><time>00:17</time><span>原方案的越限会触发拦截。试着切到候选复验，不用改动网表。</span></button>
+    <button type="button" data-cue="21"><time>00:21</time><span>保留同一组条件，只看 500 mW 的候选功率等级，R1 占用降到 50.5%。</span></button>
+    <button type="button" data-cue="27"><time>00:27</time><span>回到原方案。由 250 mW 和 9.5 kΩ 反算，约 48.734 V 就会越限。</span></button>
+    <button type="button" data-cue="33"><time>00:33</time><span>再看嘉立创 EDA 工程。工具在副本中导出网表、BOM 和原理图。</span></button>
+    <button type="button" data-cue="39"><time>00:39</time><span>先看 C1 在 36 V 下的结果，再点选 52 V 的上限工况。</span></button>
+    <button type="button" data-cue="43"><time>00:43</time><span>点选 C1 的上限工况，图纸同步定位。52 V 超过了 50 V 额定值。</span></button>
+    <button type="button" data-cue="49"><time>00:49</time><span>切换到 80 V 候选，耐压占用变成 65%。图纸仍保留原设计。</span></button>
+    <button type="button" data-cue="54"><time>00:54</time><span>在整页图纸上点 R1 圆圈，检查项跟着切换，仍是 52 V 工况。</span></button>
+    <button type="button" data-cue="59"><time>00:59</time><span>合成网表中，把推荐值 5.5 V 错标为极限值。工具识别到工作条件章节，拒绝采用。</span></button>
+    <button type="button" data-cue="66"><time>01:06</time><span>再用保存的宿主响应。第 6 节给出 VIN 极限 6 V，摘要和原文行号均可核对。</span></button>
+    <button type="button" data-cue="73"><time>01:13</time><span>缺少三条电压映射，9 项都待确认。优先补录影响检查项最多的网络。</span></button>
+    <button type="button" data-cue="78"><time>01:18</time><span>按这份示例的假设填入 52 V、5 V 和 4.7 V，导出补录文件。</span></button>
+    <button type="button" data-cue="83"><time>01:23</time><span>用下载的 JSON 重新计算，发现 2 项违规、1 项临界。退出码 1 拦截原方案。</span></button>
+    <button type="button" data-cue="89"><time>01:29</time><span>四个公开工程共 71 页。每个工程实测两次定位，离线复算三次，逐次比对摘要。</span></button>
+    <button type="button" data-cue="96"><time>01:36</time><span>核对 27 个料号，为 663 项补到了连续工作限值。仍缺网络电压的项目继续待确认。</span></button>
+    <button type="button" data-cue="103"><time>01:43</time><span>下载仓库，运行这一条命令验证六个场景。实物选型还要核对手册、温升和瞬态。</span></button>
+   </div>
+   <div class="transcript" data-lines="agent" hidden>
+    <button type="button" data-cue="0"><time>00:00</time><span>两条网络都能补齐四项检查，先核对哪一条？</span></button>
+    <button type="button" data-cue="4"><time>00:04</time><span>网表先留空三路电位。后续补录使用样例设定，没有实物测量。</span></button>
+    <button type="button" data-cue="9"><time>00:09</time><span>Qwen 报出 5.5 V。这是推荐工作上限，工具拒绝当作耐压极限。</span></button>
+    <button type="button" data-cue="14"><time>00:14</time><span>让模型选择原文行。程序从第 10 行读出 6 V，再核对引脚和章节。</span></button>
+    <button type="button" data-cue="19"><time>00:19</time><span>两条网络同分，模型选择 VLOGIC。宿主按约定先查假设电压较高的 BUS。</span></button>
+    <button type="button" data-cue="25"><time>00:25</time><span>从同一快照单独补入 VLOGIC 的 5 V，四项通过，五项仍待确认。</span></button>
+    <button type="button" data-cue="30"><time>00:30</time><span>回到起点，只补 BUS 的 52 V。四项里有两项违规，一项临界。</span></button>
+    <button type="button" data-cue="35"><time>00:35</time><span>补齐其他电位后，查 BUS 的四项。C1 耐压和 R1 功率均超过额定值。</span></button>
+    <button type="button" data-cue="40"><time>00:40</time><span>假设换用 500 mW 电阻和 80 V 器件，再看相同工况。</span></button>
+    <button type="button" data-cue="45"><time>00:45</time><span>九项候选检查均通过，原方案的两条违规仍然保留。</span></button>
+    <button type="button" data-cue="49"><time>00:49</time><span>运行这条命令，回放模型回答，在本机重新执行工具调用。</span></button>
+   </div>
+  </details>
+  <div class="segments" data-chapters="main" role="group" aria-label="跳到工程演示章节">
    <button data-at="0" type="button">公差</button><button data-at="27" type="button">反算</button>
    <button data-at="33" type="button">原理图</button><button data-at="59" type="button">手册</button>
    <button data-at="73" type="button">补录</button><button data-at="89" type="button">四板</button>
    <button data-at="103" type="button">复现</button>
   </div>
-  <div class="row"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
+  <div class="segments" data-chapters="agent" role="group" aria-label="跳到 Agent 实测章节" hidden>
+   <button data-at="0" type="button">起点</button><button data-at="9" type="button">手册</button>
+   <button data-at="19" type="button">选择</button><button data-at="25" type="button">VLOGIC</button>
+   <button data-at="30" type="button">BUS</button><button data-at="35" type="button">定位</button>
+   <button data-at="40" type="button">候选</button><button data-at="49" type="button">复验</button>
+  </div>
+  <div class="row" data-links="main" data-poster="demo/walkthrough-cover.png"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
+  <div class="row" data-links="agent" data-poster="demo/agent-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-agent.mp4">视频文件</a>　<a href="demo/agent.srt">字幕</a>　<a href="docs/agent-session.json">会话记录</a></span></div>
  </div>
 </div>
 <a class="extra" id="agent" href="demo/agent.html">
@@ -119,13 +182,63 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 </main>
 <footer><span>MarginSentinel　/　#嘉立创EDA AI生态热身赛</span><a href="LICENSE">MIT License</a></footer>
 <script>
-const video=document.querySelector("video"),chapters=Array.from(document.querySelectorAll("[data-at]"));
+const video=document.querySelector("video"),films=document.querySelectorAll("[data-film]");
+const groups=document.querySelectorAll("[data-chapters]"),links=document.querySelectorAll("[data-links]");
+const transcripts=document.querySelectorAll("[data-lines]"),caption=document.querySelector("#caption");
+let active="main",pending=null,lastCue=null;
 function label(){
- const a=chapters.filter(b=>Number(b.dataset.at)<=video.currentTime).pop();
+ const chapters=Array.from(document.querySelectorAll(".segments:not([hidden]) [data-at]"));
+ const t=pending ?? video.currentTime;
+ const a=chapters.filter(b=>Number(b.dataset.at)<=t).pop();
  chapters.forEach(b=>b.setAttribute("aria-current",String(b===a)));
+ const lines=Array.from(document.querySelectorAll(".transcript:not([hidden]) button"));
+ const cue=lines.filter(b=>Number(b.dataset.cue)<=t).pop() || lines[0];
+ if(cue!==lastCue){
+  if(lastCue)lastCue.removeAttribute("aria-current");
+  cue.setAttribute("aria-current","true");
+  caption.textContent=cue.querySelector("span").textContent;
+  lastCue=cue;
+ }
 }
+function selectFilm(button){
+ const next=button.dataset.film;
+ if(next===active)return;
+ video.pause();
+ active=next;
+ pending=null;
+ films.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+ groups.forEach(g=>{g.hidden=g.dataset.chapters!==active});
+ links.forEach(g=>{g.hidden=g.dataset.links!==active});
+ transcripts.forEach(g=>{g.hidden=g.dataset.lines!==active;g.scrollTop=0});
+ const files=document.querySelector("[data-links]:not([hidden])");
+ video.setAttribute("aria-label",button.textContent+" · 无声中文字幕");
+ video.poster=files.dataset.poster;
+ video.src=files.querySelector("a").href;
+ video.load();
+ label();
+}
+function seek(){
+ if(pending!==null && video.readyState>=1){
+  video.currentTime=pending;
+  pending=null;
+ }
+ label();
+}
+video.addEventListener("loadedmetadata",seek);
 video.addEventListener("timeupdate",label);
-chapters.forEach(b=>b.onclick=()=>{video.currentTime=Number(b.dataset.at);video.play().catch(()=>video.focus());label()});
+films.forEach(b=>b.onclick=()=>selectFilm(b));
+document.querySelectorAll("[data-at],[data-cue]").forEach(b=>b.onclick=()=>{
+ if(b.parentElement.hidden)return;
+ pending=Number(b.dataset.at ?? b.dataset.cue);
+ seek();
+ video.play().catch(e=>{if(e.name!=="AbortError")video.focus()});
+});
+function routeFilm(){
+ if(location.hash==="#agent-film")selectFilm(document.querySelector("#agent-film"));
+ if(location.hash==="#watch")selectFilm(document.querySelector('[data-film="main"]'));
+}
+window.addEventListener("hashchange",routeFilm);
+routeFilm();
 label();
 const btn=document.querySelector("#copy"),cmd=document.querySelector("#cmd");
 btn.onclick=async()=>{

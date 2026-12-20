@@ -37,6 +37,7 @@ ASSETS = [
     *("examples/pins/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/study/" + file for file in ("bus.enet", "config.json", "missing.json", "plan.json", "corners.json")),
     *("demo/" + file for file in (
+        "margin-sentinel-agent.mp4", "agent-cover.png", "agent.srt",
         "margin-sentinel-v0.9.mp4", "walkthrough-cover.png", "walkthrough.srt", "walkthrough-evidence.json",
         "conditions.json", "rails.json", "checklist.html", "thresholds.html", "marginal.study.json",
         "agent.html", "bridge.html", "bridge.study.html", "operating.study.html", "model-lab.html", "pins.study.html", "bus.study.html", "corners.study.html", "marginal.study.html", "review.study.html", "rechecked.study.html",
@@ -55,7 +56,7 @@ class Links(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         for key, path in attrs:
-            if key in ("src", "href", "poster") and path and not path.startswith("#"):
+            if key in ("src", "href", "poster", "data-poster") and path and not path.startswith("#"):
                 self.paths.add(path)
 
 
@@ -94,7 +95,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
             data[name] = z.read(info)
     data["使用说明.txt"] = (
         f"裕量哨兵 {__version__} · 离线演示\n\n"
-        "请先完整解压，然后双击 index.html。视频没有音轨，已内嵌中文字幕。\n"
+        "请先完整解压，然后双击 index.html。可选择工程演示（110 秒）或 Agent 实测（54 秒），均为无声中文字幕。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"

@@ -6,9 +6,24 @@
 
 **1 分 50 秒，1920 × 1080，25 fps，H.264。** 19 段中文字幕直接嵌入画面，没有音轨。制片脚本已用 FFmpeg 完整解码并核对 2,750 帧。下载仓库解压后打开根目录 `index.html`，可按章节跳转和查看交互报告。
 
-**片外复核。** [Qwen 与 MCP 实测页](agent.html)按顺序展示模型实际回答和工具调用，含一次与宿主规则不一致的排序。[可复现实测](../docs/AGENT_SESSION.md)与视频中的故意错误样例分开记录。点开[充电输入对照](operating.study.html)中的“压降过大”，对比 74.2% 耐压通过和低于工作下限 200 mV 的判定。[配置依据](../docs/OPERATING.md)说明适用范围。在 [手册复核台](model-lab.html)里查看四套本地权重处理相同手册行的结果。这里用保存的实际输出，可以看到误选和截断。视频中的 5.5 V 故意错标样例仍是独立的反向测试。[实验方法](../docs/local-runs/README.md)
+## 54 秒看一次模型判断和复核
 
-## 片中操作和证据
+[下载无声短片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-agent.mp4) · [11 句字幕](agent.srt) · [短片封面](agent-cover.png) · [可交互的会话记录](agent.html) · [复验步骤](../docs/AGENT_SESSION.md)
+
+在根目录 `index.html` 选择“Agent 实测”。片下方有同步文字，展开“字幕”可点任一句跳转。主片的 5.5 V 是故意错标的反向测试。**短片里的 5.5 V 来自本机 Qwen2.5 1.5B 的真实回答。** 两次记录相互独立。这里按[实测数据](../docs/agent-session.json)回放，三次模型推理与九次 MCP 调用由 Python 宿主组织。电压来自合成样例，未做实物测量。
+
+| 时间 | 可以核对的结果 |
+| --- | --- |
+| 00:00 | 六个器件、三条缺失电压，九项暂时无法判定 |
+| 00:09 | 拒绝把推荐上限 5.5 V 当作极限值。改选原文行后核对到 6 V |
+| 00:19 | 两条网络各能补齐四项。模型选 VLOGIC，宿主按本例的同分规则选 BUS |
+| 00:25 / 00:30 | 分别从同一快照只补 5 V 或 52 V，前者四项通过，后者发现两项违规 |
+| 00:35 / 00:40 | R1 实际计算功率 270.4 mW。切换到 500 mW 候选后，占用从 108.2% 变为 54.1% |
+| 00:49 | `python scripts/agent_case.py` 用已保存的回答重新调用 MCP 工具，包括两次补充对照 |
+
+**延伸实验。** 点开[充电输入对照](operating.study.html)中的“压降过大”，对比 74.2% 耐压通过和低于工作下限 200 mV 的判定。[配置依据](../docs/OPERATING.md)说明适用范围。在 [手册复核台](model-lab.html)里查看四套本地权重处理相同手册行的结果。这里用保存的实际输出，可以看到误选和截断。视频中的 5.5 V 故意错标样例仍是独立的反向测试。[实验方法](../docs/local-runs/README.md)
+
+## 110 秒工程主片的操作和证据
 
 | 时间 | 画面与操作 | 如何复核 |
 | --- | --- | --- |
@@ -40,7 +55,16 @@ node demo/record_walkthrough.cjs
 
 [制片脚本](record_walkthrough.cjs)读取 `demo/out/check/evidence.json` 与发布的四板汇总，在 `demo/out/film09/` 写入分镜图、`walkthrough.mp4` 与 `walkthrough.srt`。不带 `--live` 复拍时会标明使用已保存的导出。字体、编码器和客户端版本变化可能影响画面或字节摘要。上面命令不会替换已发布的视频。
 
-## 发布文案
+如只复拍短片，可跳过 `--live` 和主片制片命令。准备好同一套 Node、Chrome 和 FFmpeg 环境后执行以下命令。
+
+```powershell
+node demo/record_agent.cjs --preview
+node demo/record_agent.cjs
+```
+
+[短片脚本](record_agent.cjs)先校验实测记录与离线页面，再用浏览器操作页面并编排重点标注。输出位于 `demo/out/agent-film/`。发布版为 1080p、25 fps，已完整解码 1,350 帧，无音轨。两部片的封装、帧数和字幕连续性由 `tests/test_demo_video.py` 检查，入口字幕和章节由 `scripts/test_study_ui.cjs` 与 SRT 对照。
+
+## 主片发布文案
 
 **标题**
 
@@ -52,6 +76,14 @@ node demo/record_walkthrough.cjs
 片中故意构造一条错误回答，另回放已保存的宿主 Agent 抽取记录。四个公开工程共 71 页，图纸定位与电气结论分开验证。缺少电压或限值时保留待确认，实际选型仍需工程师复核。
 源码及复现步骤 https://github.com/xiexu-fengshuang/margin-sentinel
 #嘉立创EDA AI生态热身赛
+
+## 短片发布文案
+
+两条电源都能补齐四项检查，先查哪条？本机 Qwen 与裕量哨兵实测 #嘉立创EDA AI生态热身赛
+
+一次把推荐值当作极限值，一次没有遵守同分规则。保留模型的原回答，回到手册查证，再用同一份合成网表分别补入两条电压假设，看两次结果有什么差别。三次本地推理，九次 MCP 工具调用，附离线复验命令。
+
+源码与实测数据 https://github.com/xiexu-fengshuang/margin-sentinel
 
 ## 历史影片
 

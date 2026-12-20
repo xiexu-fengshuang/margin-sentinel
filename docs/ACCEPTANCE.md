@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-20 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 869 项通过，无跳过。非 e2e 为 864 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-20 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 873 项通过，无跳过。非 e2e 为 868 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -86,7 +86,7 @@
 | A69 | 负电源与电阻工作限值 | `tests/test_working_limits.py` 核对正负电源间压差、过载与稳态的区别、27 条新增型号的功率约束。四板 663 条检查补到稳态限值但仍缺网络电压。 | 通过 |
 | A70 | 枚举输入电压与电阻公差组合 | `tests/test_corners.py`、[示例](../demo/corners.study.html)。R1 从 96.0% 上升到 101.1%，500 mW 假设下为 50.5%。原方案仍触发拦截。 | 通过 |
 | A71 | 反算压差并列出优先核对的资料 | `tests/test_triage.py` 检查临界与违规点的两侧、正负压差、工作上限及电容降额。四板可反算 2,371 项，[适用范围](TRIAGE.md)限于两端阻容。 | 通过 |
-| A72 | 新装环境与浏览器交互 | `scripts/check_wheel.py` 隔离安装，`scripts/build_kit.py` 在无 pip 的虚拟环境解压复验。真实 Chrome 点选六份报告和七个视频章节，检查手机端宽度。 | 通过 |
+| A72 | 新装环境与浏览器交互 | `scripts/check_wheel.py` 隔离安装，`scripts/build_kit.py` 在无 pip 的虚拟环境解压复验。真实 Chrome 点选六份报告和主片的七个章节，检查手机端宽度。 | 通过 |
 | A73 | 无声视频和命令复现 | [19 段字幕](../demo/walkthrough.srt)、[实测数据](../demo/walkthrough-evidence.json)、[复拍步骤](../demo/README.md)。110 秒，完整解码 2,750 帧，无音轨。非实时模式读取已有导出。 | 通过 |
 | A74 | 独立校核引脚电压 | [正负偏压与掉电实验](PIN_LIMITS.md)和[EDA-Pager 实机对照](pin-benchmark.json)。原 95 项逐项一致，新增 7 项，实机选中 Q1 与 U2。 | 通过 |
 | A75 | 拒绝错误的数量与单位 | [手册说明](DATASHEETS.md)。`tests/test_evidence_units.py` 覆盖压摆率、增益、分数、相对电压及开启阈值。 | 通过 |
@@ -97,6 +97,7 @@
 | A80 | 多网络直流约束与冲突证据 | [中点未知实验](BOUNDS.md)逐点回放 176 个正向结果。`tests/test_bounds.py` 另以 250 组固定种子小网络枚举简单路径，核实边界与冲突。四板涉及 1,234 条未知网络，其中 900 条得到双侧界限。 | 通过 |
 | A81 | 按确切网名追溯约束 | CLI `triage --net` 和 MCP `net` 给出相连器件的检查、界限与路径。`tests/test_bounds.py` 核对跨网、已知电位和长链截断。网页测试覆盖中文、特殊字符和大小写，完整报告仍可查看全板。 | 通过 |
 | A82 | 本机模型回答与 MCP 工具联调 | [Qwen 会话](AGENT_SESSION.md)记录三次真实推理与九次调用。重放时另从同一份报告分别补两条网络，核对拒绝旧表、分支统计及真实子进程返回。`tests/test_agent_case.py` 检查错误摘要、错误记录和离线行为。 | 通过 |
+| A83 | 无声短片与逐句回看 | [54 秒短片](../demo/margin-sentinel-agent.mp4)含 11 句字幕，已完整解码 1,350 帧。`tests/test_demo_video.py` 检查两部片的单视频轨与连续字幕。真实 Chrome 离线点验 15 个章节和 30 句字幕，`scripts/test_study_ui.cjs` 检查切片与字幕同步。 | 通过 |
 
 `python scripts/quickcheck.py` 执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、MCP 会话和模型记录回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 

@@ -325,3 +325,60 @@ assert.equal(agent("nav [aria-current=step]").dataset.key,"request");
 assert(agent("#prev").disabled);
 mcpPage.window.close();
 console.log("OK: nine MCP steps, rejected response and stale report, Qwen choice, independent rechecks and candidate");
+
+/* No network requests or external player are needed to exercise both playlists. */
+function checkVideoPlayer(){
+  const player=new JSDOM(fs.readFileSync("index.html","utf8"),{
+    url:"file:///offline/index.html#agent-film",runScripts:"dangerously",
+    beforeParse(window){
+      const media=window.HTMLMediaElement.prototype;
+      media.load=function(){this.currentTime=0;this.ready=false};
+      media.play=async function(){this.started=true};
+      media.pause=function(){this.started=false};
+      Object.defineProperty(media,"readyState",{get(){return this.ready?1:0}});
+    }
+  });
+  const find=s=>player.window.document.querySelector(s);
+  const clip=find("video");
+  assert.match(clip.src,/agent\.mp4$/);
+  for(const [key,base,chapters] of [["main","walkthrough",[0,27,33,59,73,89,103]],
+                                   ["agent","agent",[0,9,19,25,30,35,40,49]]]){
+    find("[data-film="+key+"]").click();
+    assert(!clip.started);
+    assert.equal(find('[data-film][aria-pressed="true"]').dataset.film,key);
+    assert.equal(find("[data-links]:not([hidden]) a").href,clip.src);
+    assert(clip.poster.endsWith("/"+base+"-cover.png"));
+    const path=find("[data-links]:not([hidden]) a[href$='.srt']").getAttribute("href");
+    assert.equal(path,"demo/"+base+".srt");
+    const srt=fs.readFileSync(path,"utf8").trim().split(/\r?\n\r?\n/);
+    const cues=find("[data-lines]:not([hidden])").querySelectorAll("button");
+    const markers=find(".segments:not([hidden])").querySelectorAll("button");
+    assert.deepEqual(Array.from(markers,b=>Number(b.dataset.at)),chapters);
+    markers[0].click();
+    markers[1].click();
+    assert(clip.started);
+    assert.equal(clip.currentTime,0);
+    clip.ready=true;
+    clip.dispatchEvent(new player.window.Event("loadedmetadata"));
+    assert.equal(clip.currentTime,chapters[1]);
+    assert.equal(cues.length,srt.length);
+    for(const [i,button] of cues.entries()){
+      const [,time,text]=srt[i].split(/\r?\n/);
+      const [hh,mm,ss]=time.slice(0,8).split(":").map(Number);
+      const at=3600*hh+60*mm+ss;
+      assert.equal(button.querySelector("time").textContent,time.slice(3,8));
+      button.click();
+      assert.equal(clip.currentTime,at);
+      assert.equal(find("#caption").textContent,text);
+      assert.equal(find('.transcript [aria-current="true"]'),button);
+      assert.equal(Number(find('.segments:not([hidden]) [aria-current="true"]').dataset.at),
+        chapters.filter(t=>t<=at).pop());
+    }
+    clip.currentTime=0;
+    clip.dispatchEvent(new player.window.Event("timeupdate"));
+    assert.equal(find('.transcript [aria-current="true"]'),cues[0]);
+  }
+  player.window.close();
+}
+checkVideoPlayer();
+console.log("OK: silent films, 15 chapters, 30 caption seeks and pending metadata");
