@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>先查哪条电源？ · 裕量哨兵 MCP 实测</title>
+<style>
+:root{--navy:#102e40;--teal:#006d66;--aqua:#dbf5ed;--ink:#122f3c;--muted:#526b78;--line:#d2e0e4;--red:#b32636;--rose:#fff0ed;--gold:#895208;--sand:#fff2d9}
+*{box-sizing:border-box}body{background:#f2f6f7;margin:0;color:var(--ink);font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:white}.wrap,main{width:min(1210px,94vw);margin:auto}
+.wrap,.spread,.pager,.chips,.device,.key{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}.wrap{min-height:62px;padding:10px 0}.brand{display:flex;align-items:center;gap:10px;font-size:18px}.wrap span{font:13px ui-monospace,Consolas,monospace;color:#b8e1e5;letter-spacing:.06em}
+main{padding:26px 0 35px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,2.3vw,34px);line-height:1.32;letter-spacing:.01em;margin:0 0 6px}
+h2{font-size:23px;line-height:1.45}h3{font-size:16px;margin:16px 0 6px}p+.chips{margin-top:12px}
+p,small,.muted,footer{color:var(--muted)}small,.muted,footer{font-size:13px}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 14px;background:white}
+button:focus-visible,summary:focus-visible{outline:3px solid #148781;outline-offset:3px}button:disabled{opacity:.45;cursor:default}button:not(:disabled):hover{border-color:var(--teal)}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.chips,.key{justify-content:flex-start;gap:8px}.pill,.chips span{display:inline-block;font-size:13px;font-weight:600;padding:4px 9px;line-height:1.5;border-radius:5px;background:#e0eaef;color:#315668}
+.pill.ok,.chips .ok{color:var(--teal);background:var(--aqua)}.pill.bad,.bad{background:var(--rose);color:var(--red)}.pill.warn{color:var(--gold);background:var(--sand)}
+#layout{display:grid;grid-template-columns:minmax(240px,26%) minmax(0,1fr);gap:18px;align-items:start;margin:20px 0}
+article,nav,.more{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+nav{padding:12px}nav>div{font-weight:600;padding:5px 8px 10px}
+nav button{position:relative;display:grid;width:100%;align-items:center;grid-template-columns:32px minmax(0,1fr);gap:0 8px;text-align:left;padding:10px;margin:2px 0;border-color:transparent}
+nav button b{font-size:15px}nav button small{grid-column:2;line-height:1.55}nav button i{grid-row:1/3;background:#edf3f6;color:#436270;display:grid;place-items:center;font:14px/1.25 Consolas,monospace;aspect-ratio:1;border-radius:7px}
+nav button[aria-current=step]{background:#e8f7f2;border-color:#a3d9cc}nav [aria-current=step] i{background:var(--teal);color:white}
+article{border-top:4px solid var(--teal);padding:21px 26px;overflow-wrap:anywhere}
+#stamp{font:600 13px/1.6 ui-monospace,Consolas,monospace;color:var(--teal)}#panel h2{margin:12px 0 6px}
+.highlight{background:#edf7f5;border-left:4px solid var(--teal);border-radius:0 8px 8px 0;padding:12px 16px;margin:16px 0 8px}
+.highlight b{display:block;font-size:19px} .highlight p{font-size:14px;margin:3px 0 0}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 14px}
+.tile{min-width:0;border:1px solid var(--line);border-radius:9px;padding:14px 16px}
+.tile em{font-style:normal;display:block;color:var(--teal);font-size:28px;font-weight:650;line-height:1.45}
+.tile.bad em{color:var(--red)}.tile.bad{border-color:#ffcec9} .tile p{font-size:14px}
+.probes{margin:14px 0;border:1px solid var(--line);overflow:hidden;border-radius:9px}
+.probe{width:100%;display:grid;grid-template-columns:1.12fr 1fr 1fr .8fr;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:0;border-top:1px solid var(--line);border-radius:0}
+.probe:not(button){font-size:13px;color:var(--muted);padding:7px 14px;background:#f5f8fa;border:0}
+.probe[aria-pressed=true]{background:#e8f7f2;box-shadow:inset 4px 0 var(--teal)}
+.probe small,.device small{display:block}.probe strong{font-size:19px}.red{color:var(--red)}
+#detail{min-height:76px}#detail p{margin:6px 0}
+#trace{margin-top:18px;border-top:1px solid var(--line);padding-top:13px}
+summary{font-weight:600;cursor:pointer;color:var(--teal)}pre,code{font:13px/1.7 Consolas,monospace}
+pre{background:var(--navy);color:#cbf3ec;max-height:390px;padding:14px 16px;border-radius:9px;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere}
+.pager{margin-top:18px}.pager span{color:var(--muted);font-size:14px}
+.device{display:grid;grid-template-columns:1.1fr minmax(130px,1.8fr) 75px 65px;border-bottom:1px solid var(--line);padding:11px 0}
+.bar{height:12px;background:#e9eff3;border-radius:6px;position:relative}.bar i{display:block;height:100%;border-radius:6px;background:var(--teal)}
+.bar:after{content:"";position:absolute;left:83.3333%;top:-4px;bottom:-4px;width:2px;background:var(--navy)}
+.bar i.violation{background:#cd3943}.bar i.critical{background:#d18118}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.counts div{border-radius:9px;background:#f2f6f8;padding:12px 15px}.counts b{display:block;font-size:26px;line-height:1.35}
+.more{padding:14px 18px;margin-top:12px;overflow-wrap:anywhere}.more summary{font-size:15px}.more p{margin-top:9px}code{overflow-wrap:anywhere;color:var(--teal)}
+footer{padding:14px 2px 0;overflow-wrap:anywhere}footer a{color:var(--teal)}
+@media(max-width:860px){#layout{grid-template-columns:1fr;gap:12px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px}nav>div,nav button small{display:none}nav button{gap:4px;grid-template-columns:22px 1fr;padding:7px 5px;margin:0}nav button b{font-size:13px}nav button i{font-size:12px;grid-row:auto}.wrap{gap:5px}.wrap span{font-size:11px}main{padding:18px 0}article{padding:16px}.device{gap:8px}}
+@media(max-width:560px){h1{font-size:23px}h2{font-size:20px}body{font-size:14px}.chips span,.pill{font-size:12px}.chips{gap:5px}
+nav button{display:block;padding:6px 2px;text-align:center;line-height:1.45;background:#f3f7f9}nav button i{display:none}nav button b{font-size:12px}
+.probe{padding:10px 8px;gap:4px;grid-template-columns:1.05fr .9fr .75fr .7fr;font-size:13px}
+.probe:not(button){padding:8px;font-size:12px}.probe strong{font-size:16px}.probe small{font-size:12px}
+.compare{grid-template-columns:1fr;gap:8px}.tile{padding:10px 12px}.tile em{font-size:23px}.highlight b{font-size:17px}
+.counts{gap:5px}.counts div{padding:8px 6px}.counts b{font-size:21px}.device{grid-template-columns:1fr 58px 56px;gap:6px}.bar{grid-row:2;grid-column:1/-1;height:8px;margin:5px 0}#stamp{font-size:11px}.pager button{padding:6px 10px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b class="brand"><svg width="32" height="24" aria-hidden="true"><path d="M0 13H6L11 2L18 22L23 9L26 13H32" stroke="#66e6ce" stroke-width="2.4" fill="none"/></svg>裕量哨兵</b><span>MCP　/　LOCAL REVIEW</span></div></header>
+<main>
+<h1>同样能补齐 4 项，先查哪条电源？</h1>
+<p id="intro"></p>
+<div class="chips" id="meta"></div>
+<div id="layout">
+<nav aria-label="按工具调用顺序回看"><div>本机实测　·　调用顺序</div></nav>
+<article>
+ <div class="spread"><span id="stamp"></span><span class="pill" id="badge"></span></div>
+ <section id="panel" aria-live="polite"></section>
+ <details id="trace"><summary>查看本次 MCP 参数与返回摘要</summary><div id="raw"></div></details>
+ <div class="pager"><button id="prev">← 上一步</button><span id="position"></span><button class="primary" id="next">下一步 →</button></div>
+</article>
+</div>
+<details class="more" id="method"><summary>如何复验这次模型回答和工具调用？</summary><div id="notes"></div></details>
+<footer>合成网表与假设工况　·　工具调用由 Python 宿主编排，模型只回答三个问题。记录保存在本页，离线查看不会再调用模型或编辑器。</footer>
+</main>
+<script id="payload" type="application/json"><!--PAYLOAD--></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), all=JSON.parse($("#payload").textContent), d=all.session;
+const events=Object.fromEntries(d.events.map(e=>[e.key,e])), view=$("#panel");
+const states={violation:["违规","bad"],critical:["临界","warn"],pass:["通过","ok"],unknown:["待确认",""]};
+const names={
+ request:["读取网表","缺耐压值和三条网络电压"],direct:["核验数值","IP5306 供电上限"],focused:["回到原文","按行核对极限值"],
+ priority:["选择网络","模型选择与同分规则"],stale:["报告不符","核对补录文件的来源"],one:["只补一条","核对新增违规"],
+ rest:["补齐工况","比较原方案和候选"],original:["原方案","复核 52 V 下的压差和功率"],candidate:["候选对照","保留原方案结论"]
+};
+const pick=d.inference.priority.answer.choice, used=d.priority.used, base=events.focused.result;
+const attempts=[events.one,...all.alternatives];
+const tally=e=>e.result.by_severity;
+const serial=n=>String(n).padStart(2,"0");
+const out=(parent,tag,text,cls="")=>{
+ const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
+};
+const box=(parent,cls)=>out(parent,"div",null,cls);
+const pill=(parent,label,cls="")=>out(parent,"span",label,"pill "+cls);
+const line=t=>out(view,"p",t);
+const title=t=>out(view,"h2",t);
+function note(label,text){
+ const a=box(view,"highlight");out(a,"b",label);out(a,"p",text);
+}
+function tile(parent,label,value,detail,bad=false){
+ const a=box(parent,"tile"+(bad?" bad":""));out(a,"small",label);out(a,"em",value);out(a,"p",detail);
+}
+function counts(parent,grades){
+ const b=box(parent,"counts");
+ Object.entries(states).forEach(([k,[label]])=>{
+   const cell=box(b);out(cell,"small",label);out(cell,"b",grades[k],k==="violation"&&grades[k]?"red":"");
+ });
+}
+function badge(text,cls="ok"){
+ $("#badge").textContent=text;$("#badge").className="pill "+cls;
+}
+function toolRecord(parent,event){
+ out(parent,"h3",event.tool+"　·　ID "+event.id);
+ out(parent,"p","参数与返回字段节选。$run 表示临时报告目录，完整工程文件留在本机。","muted");
+ out(parent,"pre",JSON.stringify({arguments:event.arguments,isError:event.isError,result:event.result},null,2));
+}
+function details(event){
+ const raw=$("#raw");raw.replaceChildren();
+ const record=d.inference[event.key];
+ if(record){out(raw,"h3","模型实际输出");out(raw,"pre",JSON.stringify(record,null,2))}
+ toolRecord(raw,event);
+}
+function priority(){
+ badge(d.priority.fallback?"已按约定调整":"模型选择已核对",d.priority.fallback?"warn":"ok");
+ title("如果只能先补一条电压");
+ line("第一步看有多少项只缺这条电压。本例同分时先核对假设电压较高的网络。点选一行，查看从同一份报告单独补录的结果。");
+ const table=box(view,"probes"), head=box(table,"probe");
+ ["网络","假设电位","可判定","新违规"].forEach(t=>out(head,"span",t));
+ const bts=attempts.map(e=>{
+   const [net,v]=Object.entries(e.arguments.rails)[0], r=e.result.change;
+   const b=out(table,"button",null,"probe");b.dataset.net=net;
+   const name=box(b);out(name,"b",net);out(name,"small",net===pick&&net===used?"选中并采用":net===pick?"模型首选":net===used?"规则首选":"补充对照");
+   out(b,"span",v+" V");out(b,"b",r.resolved+" 项");out(b,"strong",r.new_violations+" 项",r.new_violations?"red":"");
+   b.onclick=()=>{
+     bts.forEach(el=>el.setAttribute("aria-pressed",String(el===b)));
+     const a=$("#detail");a.replaceChildren();
+     out(a,"b","只填 "+net+"　·　"+(e===events.one?"原会话第 6 步":"离线复跑时的独立对照"));
+     counts(a,tally(e));
+     const ref=out(a,"details");out(ref,"summary","核对这次补录的参数和结果");toolRecord(ref,e);
+   };
+   return b;
+ });
+ box(view,"").id="detail";bts[0].click();
+ note("模型选择 "+pick+"，实际先查 "+used,
+   "BUS 和 VLOGIC 各关联 4 项。同分时按本例事先约定的电压顺序核对。三条电压来自样例配置与“上限”工况，模型没有写入电压。这个对照不能证明高电压网络总是更危险。");
+}
+function parts(e){
+ const g=e.result.focus, rows=g.connected_checks.examples, alt=e.key==="candidate";
+ badge(alt?"仅候选通过":"原方案仍违规",alt?"ok":"bad");
+ title(alt?"换件假设改善了哪些检查？":"52 V 下，哪两项违规？");
+ line("同一 BUS 网络的 "+g.connected_checks.total+" 项检查。竖线表示 100% 额定值，横条表示当前应力占比。");
+ const ids=events.original.result.focus.connected_checks.examples.map(f=>f.id);
+ ids.forEach(id=>{
+   const r=rows.find(f=>f.id===id),a=box(view,"device"), identity=box(a);
+   out(identity,"b",r.designator+" · "+r.rule_label);out(identity,"small",r.measured+" / "+r.limit);
+   const bar=box(a,"bar");const fill=out(bar,"i",null,r.severity);fill.style.width=(Math.min(120,parseFloat(r.ratio_text))/1.2)+"%";
+   out(a,"b",r.ratio_text);pill(a,...states[r.severity]);
+ });
+ note(alt?"原方案的违规仍然有效":"点“候选对照”复核同一工况",
+  "候选假设将 C1 和 D1 改为 80 V，R1 额定功率改为 500 mW。没有修改原工程，也未确认封装、温升、瞬态或实际选型。");
+ const b=out(view,"button",alt?"返回原方案":"切换到候选对照","primary");
+ b.onclick=()=>go(alt?7:8);
+}
+
+function render(e){
+ const v=e.result, k=e.key;
+ if(k==="priority")return priority();
+ if(k==="original"||k==="candidate")return parts(e);
+ if(k==="request"){
+   badge("需要补充输入","warn");
+   title("先确认网表里缺了什么");
+   line("合成网表包含 C1、C2、D1、R1、R2 和 U1。首次扫描未提供电源电位，也没有给 IP5306 填耐压值。");
+   counts(view,v.by_severity);
+   const a=box(view,"compare");
+   tile(a,"宿主请求","C181692","需要从手册中核对 U1 的输入供电极限。");
+   tile(a,"工具返回",v.verdict,"器件未判定的项目仍保留在报告中。");
+   note("只有原文通过核验后才使用限值","下一步先看本机模型直接报出的电压。手册摘录的 SHA-256 在每次回答时都会重新核对。");
+ }else if(k==="direct"||k==="focused"){
+   const a=v.extractions[0], direct=k==="direct", answer=d.inference[k].answer, used=a.applied.includes("voltage");
+   const value=direct?answer.voltage_max_v:a.values.voltage_max_v;
+   badge(used?"已核对原文":"未采用",used?"ok":"bad");
+   title(direct?"模型直接报出的数值能用吗？":"让模型选行，再从原文取值");
+   line(direct?"本机 Qwen 直接回答输入耐压。即使手册文本摘要一致，数值仍需与极限参数对应。":"只给模型极限章节中的行，让它选出直流供电上限。程序回查原行、引脚、单位和上下文。");
+   const b=box(view,"compare");
+   tile(b,direct?"模型报数":"模型选中 "+answer.choice,value==null?"无回答":value+" V",used?"来自极限参数第 "+a.source_lines.voltage_max_v+" 行。":"拒绝原因　"+a.rejected.voltage_max_v,!used);
+   tile(b,"来源核对",a.host_hash_matched?"摘要一致":"缺少凭据","IP5306 · "+a.part+" · 手册文本摘录");
+   const c=box(view,"");
+   for(const [s,n] of [[8,10],[19,23]]){
+     out(c,"h3",all.source_rows[s]+"　·　第 "+n+" 行");
+     out(c,"code",all.source_rows[n]);
+   }
+   note("6 V 是绝对极限，5.5 V 是推荐工作上限","核对 U1 的耐压不等于确认了工作状态。此时 AUX 电位仍然未知，不能据此宣布 U1 通过。");
+ }else if(k==="stale"){
+   badge("预期拒绝","bad");title("同名网络，也可能属于另一份报告");
+   line("这是一次故意输入错误文件的测试。MCP 拒绝了其他报告导出的补录表，未把其中的电压写入本次复验。");
+   const a=box(view,"compare");
+   tile(a,"当前审查摘要前 12 位",base.review_sha256.slice(0,12),"使用本机模型选行后生成的工况报告。");
+   tile(a,"补录文件绑定的摘要",all.stale_parent.slice(0,12),"demo/rails.json 绑定了另一份演示报告。",true);
+   out(view,"pre",v.error);
+   note("下一步使用明确声明的工况","保留原快照，按案例计划中的电压分别复算。不会改写旧补录文件的摘要来绕过检查。");
+ }else if(k==="one"){
+   badge("新增 "+v.change.new_violations+" 项违规","bad");title("只填 "+used+" = "+e.arguments.rails[used]+" V");
+   line("从工具返回的必要区间核对这次输入。区间来自可计算的两端阻容，实际补录值来自样例计划。");
+   const f=events.priority.result.focus, wrap=box(view,"compare");
+   tile(wrap,"同时避免违规需要",f.lower.v+" V < "+used+" < "+f.upper.v+" V","限制路径包含 "+f.upper.refs.join("、")+"。");
+   tile(wrap,"本次补录",v.change.resolved+" 项可判定","其中 "+v.change.new_violations+" 项违规。其余网络仍待确认。",true);
+   counts(view,v.by_severity);
+   note("补齐一项输入，可能暴露风险","本例 10 kΩ 电阻承受 52 V 压差，按 U² / R 计算约为 270.4 mW，超过 250 mW。C1 的额定耐压为 50 V。");
+ }else if(k==="rest"){
+   badge("原方案未通过","bad");title("补齐 VLOGIC 与 AUX，再复验候选");
+   line("在上一份报告上加入 VLOGIC 5 V 和 AUX 4.7 V，同时载入样例的工况与候选额定值。下表按各检查的最坏工况统计。");
+   out(view,"h3","原方案");counts(view,v.by_severity);
+   out(view,"h3","候选假设");counts(view,v.candidate.by_severity);
+   note("两份结论独立保留","切换下一步，对照 52 V 上限工况下相同的四项检查。所有电压都是样例假设，没有实测或自动修改原工程。");
+ }
+}
+const tabs=d.events.map((e,i)=>{
+ const button=out($("nav"),"button");button.dataset.key=e.key;
+ out(button,"i",serial(i+1));out(button,"b",names[e.key][0]);out(button,"small",names[e.key][1]);
+ button.onclick=()=>go(i);return button;
+});
+let current=0;
+function go(i){
+ const e=d.events[i];current=i;
+ tabs.forEach((el,j)=>el.setAttribute("aria-current",i===j?"step":"false"));
+ $("#position").textContent=serial(i+1)+" / "+serial(tabs.length);
+ $("#prev").disabled=i===0;$("#next").textContent=i===tabs.length-1?"回到首步 ↺":"下一步 →";
+ $("#stamp").textContent="MCP　"+serial(i+1)+"　/　"+e.tool.replace("margin_sentinel_","");
+ view.replaceChildren();render(e);$("#trace").open=false;details(e);
+}
+$("#prev").onclick=()=>go(current-1);$("#next").onclick=()=>go((current+1)%tabs.length);
+$("#intro").textContent="Qwen 选了 "+pick+"。"+(d.priority.fallback?"按本例同分规则先查 "+used+"，会提前看到什么？":"点选网络，比较三个不同起点。");
+const meta=$("#meta");
+for(const t of ["合成网表","Qwen2.5 · 1.5B","3 次本机推理",d.events.length+" 次 MCP 工具调用","另做 "+all.alternatives.length+" 次单网对照"])pill(meta,t);
+const desc=$("#notes");
+out(desc,"p","记录开始时间　"+d.started_utc+"　·　MCP "+d.handshake.protocol+"　·　裕量哨兵 "+d.version);
+out(desc,"p","在解压后的项目根目录运行以下命令。程序核对三次模型请求的摘要，重放保存的回答，重新启动本地 MCP 服务，执行九次工具调用和两次独立补录对照。");
+out(desc,"code","python scripts/agent_case.py");
+out(desc,"p","模型只负责报数、选行、选择优先网络。调用顺序、同分策略、工程计算和文件一致性检查由程序执行。回放不会发起新的推理。");
+out(desc,"p","模型文件　"+d.model+"　·　SHA-256 "+d.sha256);
+out(desc,"p","手册摘录 SHA-256　"+d.source_sha256);
+out(desc,"p","资料位置　docs/agent-session.json　·　fixtures/datasheets/C181692.txt　·　examples/study/plan.json");
+go(3);
+</script>
+</body>
+</html>

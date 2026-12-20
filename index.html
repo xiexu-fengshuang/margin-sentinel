@@ -43,7 +43,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <body>
 <header>
 <div class="brand"><svg width="34" height="25" aria-hidden="true"><path d="M0 14H7L13 2L20 23L26 9L29 14H34" stroke="#007c72" stroke-width="3" fill="none"/></svg>裕量哨兵 <span>v0.9.0</span></div>
-<nav aria-label="演示导航"><a href="#watch">演示视频</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
+<nav aria-label="演示导航"><a href="#watch">演示视频</a><a href="#agent">Agent 实测</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
 </header>
 <main>
 <div class="hero" id="watch">
@@ -64,6 +64,12 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
   <div class="row"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
  </div>
 </div>
+<a class="extra" id="agent" href="demo/agent.html">
+ <div><span class="num">本机 Agent 实测　/　Qwen2.5 · 3 次推理 · 9 次 MCP 工具调用</span>
+ <h3>同样能补齐 4 项，先查哪条电源？</h3>
+ <p>模型选了 VLOGIC。试着切换到 BUS，看看先补哪条电压能更早发现两项违规。每一步都能核对实际调用和结果。</p></div>
+ <b>查看完整会话 ↗</b>
+</a>
 <section id="reports">
 <div class="row"><h2>亲手复核六个问题</h2><span class="note">点击任一报告，浏览器返回即可切换。无需安装软件或联网。</span></div>
 <div class="grid">
@@ -98,7 +104,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <section id="run" class="panel">
  <div>
   <h3>本地复验　·　Python 3.10+</h3>
-  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照、串联电容推导和模型记录回放通过，报告写入 demo/out/check。</p>
+  <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照、串联电容推导、MCP 会话和模型记录回放通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>

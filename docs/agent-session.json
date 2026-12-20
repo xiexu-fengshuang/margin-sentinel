@@ -1,0 +1,640 @@
+{
+  "version": "0.9.0",
+  "model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "options": [
+    "--offline",
+    "--no-ui",
+    "--reasoning",
+    "off",
+    "-c",
+    "8192",
+    "-np",
+    "1",
+    "-ngl",
+    "auto"
+  ],
+  "started_utc": "2026-12-20T04:19:20+00:00",
+  "engine": "version: 1.2.0-dev (build 13435, commit 0c93da0d7)",
+  "handshake": {
+    "protocol": "2025-06-18",
+    "server": {
+      "name": "margin-sentinel",
+      "version": "0.9.0"
+    },
+    "tools": [
+      "margin_sentinel_scan_netlist",
+      "margin_sentinel_scan_project",
+      "margin_sentinel_triage",
+      "margin_sentinel_recheck",
+      "margin_sentinel_locate",
+      "margin_sentinel_doctor",
+      "margin_sentinel_list_vendors"
+    ]
+  },
+  "source_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+  "inference": {
+    "direct": {
+      "request_sha256": "370be079ca5e7d7caecac22aca76c946dfee03e4449f7a26653de2a11f162142",
+      "ms": 1006,
+      "usage": {
+        "completion_tokens": 19,
+        "prompt_tokens": 676,
+        "total_tokens": 695,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": {
+        "voltage_max_v": 5.5
+      }
+    },
+    "focused": {
+      "request_sha256": "e0dc16311cdfeccddcd102452927e2a98119e6e0dc0c1594b23b36689c64e297",
+      "ms": 321,
+      "usage": {
+        "completion_tokens": 16,
+        "prompt_tokens": 157,
+        "total_tokens": 173,
+        "prompt_tokens_details": {
+          "cached_tokens": 24
+        }
+      },
+      "answer": {
+        "choice": "A"
+      }
+    },
+    "priority": {
+      "request_sha256": "2adadda82760d1e0aeb9be6beb285f581912a9cd621c966ab14266e2311c749e",
+      "ms": 275,
+      "usage": {
+        "completion_tokens": 18,
+        "prompt_tokens": 135,
+        "total_tokens": 153,
+        "prompt_tokens_details": {
+          "cached_tokens": 24
+        }
+      },
+      "answer": {
+        "choice": "VLOGIC"
+      }
+    }
+  },
+  "priority": {
+    "choices": [
+      {
+        "net": "BUS",
+        "sole": 4,
+        "assumed_volts": 52
+      },
+      {
+        "net": "VLOGIC",
+        "sole": 4,
+        "assumed_volts": 5
+      },
+      {
+        "net": "AUX",
+        "sole": 1,
+        "assumed_volts": 4.7
+      }
+    ],
+    "used": "BUS",
+    "fallback": true
+  },
+  "events": [
+    {
+      "key": "request",
+      "id": 3,
+      "tool": "margin_sentinel_scan_netlist",
+      "arguments": {
+        "netlist": "examples/study/bus.enet",
+        "config": "examples/study/missing.json",
+        "datasheets": "fixtures/datasheets",
+        "review": true,
+        "include_findings": false,
+        "llm": "host",
+        "report_name": "request",
+        "llm_requests_out": "$run/requests.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "3c1dea6564f48177dd871ec4e4c3a07d9b71c8dce58b4a2810c13e309287c5cd",
+        "verdict": "incomplete",
+        "by_severity": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 9
+        },
+        "unmapped": [
+          {
+            "net": "BUS",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:filter",
+              "voltage:diode",
+              "power:bleed"
+            ]
+          },
+          {
+            "net": "VLOGIC",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:logic",
+              "current:load",
+              "power:load"
+            ]
+          }
+        ],
+        "extractions": []
+      }
+    },
+    {
+      "key": "direct",
+      "id": 4,
+      "tool": "margin_sentinel_scan_netlist",
+      "arguments": {
+        "netlist": "examples/study/bus.enet",
+        "config": "examples/study/missing.json",
+        "datasheets": "fixtures/datasheets",
+        "review": true,
+        "include_findings": false,
+        "llm": "host",
+        "report_name": "direct",
+        "llm_responses": "$run/direct-response.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "4600fca74a5a8fabaf61c7efb1d66861e830b269d224d82dcd2acae63f082fea",
+        "verdict": "incomplete",
+        "by_severity": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 9
+        },
+        "unmapped": [
+          {
+            "net": "BUS",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:filter",
+              "voltage:diode",
+              "power:bleed"
+            ]
+          },
+          {
+            "net": "VLOGIC",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:logic",
+              "current:load",
+              "power:load"
+            ]
+          }
+        ],
+        "extractions": [
+          {
+            "part": "C181692",
+            "values": {
+              "voltage_max_v": null,
+              "power_w": null,
+              "current_rating_a": null
+            },
+            "applied": [],
+            "rejected": {
+              "voltage_max_v": "not_absolute_or_rated"
+            },
+            "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+            "host_hash_matched": true,
+            "source_lines": {}
+          }
+        ]
+      }
+    },
+    {
+      "key": "focused",
+      "id": 5,
+      "tool": "margin_sentinel_scan_netlist",
+      "arguments": {
+        "netlist": "examples/study/bus.enet",
+        "config": "examples/study/missing.json",
+        "datasheets": "fixtures/datasheets",
+        "review": true,
+        "include_findings": false,
+        "llm": "host",
+        "report_name": "focused",
+        "llm_responses": "$run/focused-response.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "3945071363798b8131c3588e4af3e22f09693671888709cfd7e871d91df3f347",
+        "verdict": "incomplete",
+        "by_severity": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 9
+        },
+        "unmapped": [
+          {
+            "net": "BUS",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:filter",
+              "voltage:diode",
+              "power:bleed"
+            ]
+          },
+          {
+            "net": "VLOGIC",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:logic",
+              "current:load",
+              "power:load"
+            ]
+          },
+          {
+            "net": "AUX",
+            "sole": 1,
+            "affected": 1,
+            "examples": [
+              "voltage:input"
+            ]
+          }
+        ],
+        "extractions": [
+          {
+            "part": "C181692",
+            "values": {
+              "voltage_max_v": 6.0,
+              "power_w": null,
+              "current_rating_a": null
+            },
+            "applied": [
+              "voltage"
+            ],
+            "rejected": {},
+            "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+            "host_hash_matched": true,
+            "source_lines": {
+              "voltage_max_v": 10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "priority",
+      "id": 6,
+      "tool": "margin_sentinel_triage",
+      "arguments": {
+        "report": "$run/focused.study.html",
+        "net": "BUS",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "3945071363798b8131c3588e4af3e22f09693671888709cfd7e871d91df3f347",
+        "focus": {
+          "net": "BUS",
+          "voltage_v": null,
+          "source": "",
+          "status": "bounded",
+          "connected_checks": {
+            "total": 4,
+            "by_severity": {
+              "violation": 0,
+              "critical": 0,
+              "pass": 0,
+              "unknown": 4
+            },
+            "truncated": false,
+            "examples": [
+              {
+                "id": "voltage:filter",
+                "designator": "C1",
+                "rule_label": "耐压裕量",
+                "severity": "unknown",
+                "unknown_reason": "rail_unmapped",
+                "measured": "无法判定",
+                "limit": "50 V",
+                "ratio_text": null,
+                "limit_source": "property Voltage Rating=50V"
+              },
+              {
+                "id": "voltage:diode",
+                "designator": "D1",
+                "rule_label": "耐压裕量",
+                "severity": "unknown",
+                "unknown_reason": "rail_unmapped",
+                "measured": "无法判定",
+                "limit": "60 V",
+                "ratio_text": null,
+                "limit_source": "property Reverse Voltage=60V"
+              },
+              {
+                "id": "power:bleed",
+                "designator": "R1",
+                "rule_label": "功率裕量",
+                "severity": "unknown",
+                "unknown_reason": "rail_unmapped",
+                "measured": "无法判定",
+                "limit": "250 mW",
+                "ratio_text": null,
+                "limit_source": "property Power(Watts)=250mW"
+              },
+              {
+                "id": "voltage:bleed",
+                "designator": "R1",
+                "rule_label": "耐压裕量",
+                "severity": "unknown",
+                "unknown_reason": "rail_unmapped",
+                "measured": "无法判定",
+                "limit": "100 V",
+                "ratio_text": null,
+                "limit_source": "property Voltage Rating=100V"
+              }
+            ]
+          },
+          "lower": {
+            "v": -50.0,
+            "strict": true,
+            "steps": 1,
+            "refs": [
+              "R1"
+            ]
+          },
+          "upper": {
+            "v": 50.0,
+            "strict": true,
+            "steps": 1,
+            "refs": [
+              "R1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "stale",
+      "id": 7,
+      "tool": "margin_sentinel_recheck",
+      "arguments": {
+        "report": "$run/focused.study.html",
+        "inputs": "demo/rails.json",
+        "out_dir": "$run"
+      },
+      "isError": true,
+      "result": {
+        "ok": false,
+        "error": "ValueError: inputs belong to a different review"
+      }
+    },
+    {
+      "key": "one",
+      "id": 8,
+      "tool": "margin_sentinel_recheck",
+      "arguments": {
+        "report": "$run/focused.study.html",
+        "rails": {
+          "BUS": 52
+        },
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "0b01fcac269973134b7b2f5081b19d5080cc18c4ede217cbf68433f3c7de7513",
+        "verdict": "fail",
+        "by_severity": {
+          "violation": 2,
+          "critical": 1,
+          "pass": 1,
+          "unknown": 5
+        },
+        "change": {
+          "parent_sha256": "3945071363798b8131c3588e4af3e22f09693671888709cfd7e871d91df3f347",
+          "resolved": 4,
+          "new_unknown": 0,
+          "new_violations": 2,
+          "plan_changed": false
+        }
+      }
+    },
+    {
+      "key": "rest",
+      "id": 9,
+      "tool": "margin_sentinel_recheck",
+      "arguments": {
+        "report": "$run/review-f2a99667bcae8cc5.study.html",
+        "rails": {
+          "VLOGIC": 5,
+          "AUX": 4.7
+        },
+        "study": "examples/study/plan.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "f7340944bf91251b42b2acdfca83d286be4f5c17987e08ee7804ff550db3b675",
+        "verdict": "fail",
+        "by_severity": {
+          "violation": 2,
+          "critical": 1,
+          "pass": 6,
+          "unknown": 0
+        },
+        "change": {
+          "parent_sha256": "0b01fcac269973134b7b2f5081b19d5080cc18c4ede217cbf68433f3c7de7513",
+          "resolved": 5,
+          "new_unknown": 0,
+          "new_violations": 0,
+          "plan_changed": true
+        },
+        "candidate": {
+          "verdict": "pass",
+          "by_severity": {
+            "violation": 0,
+            "critical": 0,
+            "pass": 9,
+            "unknown": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "original",
+      "id": 10,
+      "tool": "margin_sentinel_triage",
+      "arguments": {
+        "report": "$run/review-ddd3767f73070185.study.html",
+        "net": "BUS",
+        "candidate": false,
+        "condition": "上限",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "f7340944bf91251b42b2acdfca83d286be4f5c17987e08ee7804ff550db3b675",
+        "focus": {
+          "net": "BUS",
+          "voltage_v": 52.0,
+          "source": "config rails",
+          "status": "given",
+          "connected_checks": {
+            "total": 4,
+            "by_severity": {
+              "violation": 2,
+              "critical": 1,
+              "pass": 1,
+              "unknown": 0
+            },
+            "truncated": false,
+            "examples": [
+              {
+                "id": "voltage:filter",
+                "designator": "C1",
+                "rule_label": "耐压裕量",
+                "severity": "violation",
+                "unknown_reason": null,
+                "measured": "52 V",
+                "limit": "50 V",
+                "ratio_text": "104.0%",
+                "limit_source": "property Voltage Rating=50V"
+              },
+              {
+                "id": "power:bleed",
+                "designator": "R1",
+                "rule_label": "功率裕量",
+                "severity": "violation",
+                "unknown_reason": null,
+                "measured": "270 mW",
+                "limit": "250 mW",
+                "ratio_text": "108.2%",
+                "limit_source": "property Power(Watts)=250mW"
+              },
+              {
+                "id": "voltage:diode",
+                "designator": "D1",
+                "rule_label": "耐压裕量",
+                "severity": "critical",
+                "unknown_reason": null,
+                "measured": "52 V",
+                "limit": "60 V",
+                "ratio_text": "86.7%",
+                "limit_source": "property Reverse Voltage=60V"
+              },
+              {
+                "id": "voltage:bleed",
+                "designator": "R1",
+                "rule_label": "耐压裕量",
+                "severity": "pass",
+                "unknown_reason": null,
+                "measured": "52 V",
+                "limit": "100 V",
+                "ratio_text": "52.0%",
+                "limit_source": "property Voltage Rating=100V"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "candidate",
+      "id": 11,
+      "tool": "margin_sentinel_triage",
+      "arguments": {
+        "report": "$run/review-ddd3767f73070185.study.html",
+        "net": "BUS",
+        "candidate": true,
+        "condition": "上限",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "f7340944bf91251b42b2acdfca83d286be4f5c17987e08ee7804ff550db3b675",
+        "focus": {
+          "net": "BUS",
+          "voltage_v": 52.0,
+          "source": "config rails",
+          "status": "given",
+          "connected_checks": {
+            "total": 4,
+            "by_severity": {
+              "violation": 0,
+              "critical": 0,
+              "pass": 4,
+              "unknown": 0
+            },
+            "truncated": false,
+            "examples": [
+              {
+                "id": "voltage:filter",
+                "designator": "C1",
+                "rule_label": "耐压裕量",
+                "severity": "pass",
+                "unknown_reason": null,
+                "measured": "52 V",
+                "limit": "80 V",
+                "ratio_text": "65.0%",
+                "limit_source": "candidate:C1.voltage_max_v"
+              },
+              {
+                "id": "voltage:diode",
+                "designator": "D1",
+                "rule_label": "耐压裕量",
+                "severity": "pass",
+                "unknown_reason": null,
+                "measured": "52 V",
+                "limit": "80 V",
+                "ratio_text": "65.0%",
+                "limit_source": "candidate:D1.voltage_max_v"
+              },
+              {
+                "id": "power:bleed",
+                "designator": "R1",
+                "rule_label": "功率裕量",
+                "severity": "pass",
+                "unknown_reason": null,
+                "measured": "270 mW",
+                "limit": "500 mW",
+                "ratio_text": "54.1%",
+                "limit_source": "candidate:R1.power_w"
+              },
+              {
+                "id": "voltage:bleed",
+                "designator": "R1",
+                "rule_label": "耐压裕量",
+                "severity": "pass",
+                "unknown_reason": null,
+                "measured": "52 V",
+                "limit": "100 V",
+                "ratio_text": "52.0%",
+                "limit_source": "property Voltage Rating=100V"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

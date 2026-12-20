@@ -299,3 +299,29 @@ const encodedPage=new JSDOM(sheetRaw.replaceAll("BUS",oddName),
 assert.equal(encodedPage.window.document.querySelector("#panel h2").textContent,oddName);
 encodedPage.window.close();
 console.log("OK: exact net deep link, case-sensitive names, encoded special characters and malformed fragments");
+
+
+const mcpPage=new JSDOM(fs.readFileSync("demo/agent.html","utf8"),{runScripts:"dangerously"});
+const agent=s=>mcpPage.window.document.querySelector(s);
+assert.equal(agent("nav [aria-current=step]").dataset.key,"priority");
+assert.equal(agent("#detail .counts b").textContent,"2");
+for(const [net,c] of [["VLOGIC",[0,0,4,5]],["AUX",[0,0,1,8]],["BUS",[2,1,1,5]]]){
+  agent('button[data-net="'+net+'"]').click();
+  assert.deepEqual(Array.from(mcpPage.window.document.querySelectorAll("#detail .counts b"),b=>Number(b.textContent)),c);
+  assert.match(agent("#detail pre").textContent,new RegExp('"'+net+'"'));
+}
+for(const step of ["request","direct","focused","priority","stale","one","rest","original","candidate"]){
+  agent("nav [data-key="+step+"]").click();
+  assert.equal(agent("nav [aria-current=step]").dataset.key,step);
+  assert.match(agent("#raw").textContent,/margin_sentinel_/);
+  if(step==="direct")assert.match(agent("#panel").textContent,/5\.5 V.*not_absolute_or_rated/);
+  if(step==="focused")assert.match(agent("#panel").textContent,/6 V.*第 10 行/);
+  if(step==="stale")assert.match(agent("#panel").textContent,/different review/);
+  if(step==="original")assert.match(agent("#panel").textContent,/104\.0%.*108\.2%/);
+  if(step==="candidate")assert.match(agent("#panel").textContent,/65\.0%.*54\.1%/);
+}
+agent("#next").click();
+assert.equal(agent("nav [aria-current=step]").dataset.key,"request");
+assert(agent("#prev").disabled);
+mcpPage.window.close();
+console.log("OK: nine MCP steps, rejected response and stale report, Qwen choice, independent rechecks and candidate");

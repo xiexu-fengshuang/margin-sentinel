@@ -54,6 +54,10 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 
 在大板上建议先用 `review: true` 和 `include_findings: false` 读取摘要、前五个待补电压及本地报告路径。`schematic: true` 会额外保存图纸。多板工程须明确指定 `board`。对分单元器件调用 `margin_sentinel_locate` 时，先省略 `session` 和 `unit` 查全部位置，再传入准确的 `unit` 和目标会话。已有会话由调用者管理。
 
+### 完整会话
+
+在项目根目录运行 `python scripts/agent_case.py`。程序通过标准输入输出连接单独的 MCP 进程，重放三次本地模型回答，核对九次调用及两次补录对照。无需在线密钥或编辑器。可打开[交互会话页](../demo/agent.html)，对照[可复现的模型请求和工具返回](AGENT_SESSION.md)。同分约定只用于该示例，实际设计应结合电源时序和风险安排复核。
+
 ### 缺项优先级与反算阈值
 
 ```json

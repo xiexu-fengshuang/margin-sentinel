@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from margin_sentinel import __version__
 from margin_sentinel.recheck import read_review
 from margin_sentinel.review import digest
+from scripts.agent_case import check_page as check_agent
 from scripts.bridge_example import CASES, sweep
 from scripts.model_lab import check_page
 
@@ -236,6 +237,10 @@ def check(out: Path, *, live=False, work_root=None):
     evidence["pins"] = check_pins(out)
     evidence["operating"] = check_window(out)
     evidence["bridge"] = check_bridge(out)
+    evidence["agent"] = check_agent()
+    require(evidence["agent"] == {"model_calls": 3, "tool_calls": 9, "extra_checks": 2,
+                                  "chosen": "VLOGIC", "used": "BUS"}, "MCP review changed")
+    print("+    Qwen replay   |   9 MCP calls and 2 single-net comparisons   |   BUS exposes 2 violations")
     evidence["lab"] = check_page()
     require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
             "local model evidence changed")
