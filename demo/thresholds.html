@@ -466,6 +466,9 @@ const groups=[
  {title:"核对手册",data:d.ratings,label:g=>g.supplier_part||g.part||g.refs[0],hint:g=>g.checks+" 条　·　"+(g.part||g.label),draw:showRating,search:g=>[g.supplier_part,g.part,g.manufacturer,...g.refs],help:"查料号、型号或位号"},
  {title:"约束推导",data:records,label:boundTitle,hint:boundHint,draw:showBound,search:boundSearch,help:"查未知网络或冲突位号"}
 ];
+function includesNet(g,name){
+ return g.net===name||g.nets?.includes(name)||(g.path&&(g.start===name||g.end===name));
+}
 const buttons=groups.map((g,i)=>{const b=one("button",$("nav"),g.title+"　"+g.data.length);b.onclick=()=>tab(i);return b});
 function tab(index,term="",exact=false,checkId=null){
  const group=groups[index], input=$("#query"), entries=$("#entries");
@@ -476,7 +479,7 @@ function tab(index,term="",exact=false,checkId=null){
  function refresh(){
    const q=input.value.trim().toLowerCase();
    entries.replaceChildren();panel.replaceChildren();
-   const matches=group.data.filter(g=>checkId?g.constraints.some(c=>c.id===checkId):!q||(exact?g.nets.includes(term):group.search(g).some(v=>String(v).toLowerCase().includes(q))));
+   const matches=group.data.filter(g=>checkId?g.constraints.some(c=>c.id===checkId):exact?includesNet(g,term):!q||group.search(g).some(v=>String(v).toLowerCase().includes(q)));
    $("#count").textContent="显示 "+matches.length+" / "+group.data.length+(exact?"　·　网络精确匹配":checkId?"　·　来自约束推导":"");
    if(!matches.length)one("p",panel,q?"未找到匹配项，请换个关键词。":"本工况没有此类记录。请继续核对原报告的其他检查。");
    let selected=null;
@@ -495,7 +498,20 @@ function tab(index,term="",exact=false,checkId=null){
  }
  input.oninput=()=>{exact=false;checkId=null;refresh()};refresh();
 }
-tab(example||bs.conflicts||bs.skipped_nets?3:cap.missing_rails?1:cap.pairs?0:2);
+function selectView(){
+ if(!example&&location.hash.startsWith("#net=")){
+   let term;
+   try{term=decodeURIComponent(location.hash.slice(5))}catch{term=""}
+   if(term){
+     const idx=[3,1,0].find(i=>groups[i].data.some(g=>includesNet(g,term)));
+     tab(idx??3,term,true);
+     return;
+   }
+ }
+ tab(example||bs.conflicts||bs.skipped_nets?3:cap.missing_rails?1:cap.pairs?0:2);
+}
+if(!example)window.addEventListener("hashchange",selectView);
+selectView();
 }
 function simulate(sweep){
  const sim=$("#sim");sim.replaceChildren();

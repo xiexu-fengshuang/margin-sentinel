@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 import json
 import math
 from pathlib import Path
+from urllib.parse import quote
 
 from . import __version__
 from .bounds import network_bounds
@@ -128,7 +129,7 @@ def differential_limits(components: dict[str, Component], cfg: dict, findings: l
     return sorted(results, key=lambda g: (-g["checks"], g["nets"]))
 
 
-def analyze(components, cfg):
+def analyze(components, cfg, *, net=None):
     """Keep the original rule severity even for equal potentials and missing rails."""
     findings = evaluate(components, cfg)
     unknown = Counter(f["unknown_reason"] for f in findings if f["severity"] == "unknown")
@@ -136,7 +137,7 @@ def analyze(components, cfg):
     ratings = rating_groups(components, findings)
     missing = priorities(components, cfg, findings)
     count = sum(p["checks"] for p in pairs)
-    return {
+    result = {
         "summary": summarize(findings), "unresolved_by_reason": dict(sorted(unknown.items())),
         "coverage": {"checks": len(findings), "inverted": count, "not_inverted": len(findings) - count,
                      "pairs": len(pairs), "missing_rails": len(missing), "rating_groups": len(ratings),
@@ -144,9 +145,12 @@ def analyze(components, cfg):
         "rails": missing, "ratings": ratings, "pairs": pairs,
         "bounds": network_bounds(components, cfg, findings, pairs),
     }
+    if net is not None:
+        result["focus"] = _net_focus(result, components, cfg, net, findings)
+    return result
 
 
-def _read_case(document, condition, candidate):
+def _read_case(document, condition, candidate, net):
     plan = document["plan"]
     if candidate and "candidate" not in plan:
         raise ValueError("this study contains no candidate")
@@ -164,12 +168,85 @@ def _read_case(document, condition, candidate):
     cfg = {**document["config"], "_review_defaults": snapshot["defaults"]}
     local, settings = scenario(components, cfg, rails, plan["candidate"] if candidate else {},
                                corner.get("resistors"))
-    result = analyze(local, settings)
+    result = analyze(local, settings, net=net)
     saved = document["candidate" if candidate else "original"]["runs"]
     matches = [run for run in saved if run["name"] == condition]
     if len(matches) != 1 or matches[0]["summary"] != result["summary"]:
         raise ValueError("condition differs from the saved study; rescan")
     return result
+
+
+def _focused_path(edges, path):
+    """Use report indices to recover longer paths without flooding a tool response."""
+    return {"steps": len(path), "truncated": len(path) > 12,
+            "path": [{"index": i, **edges[i]} for i in path[:12]]}
+
+
+def _connected_checks(components, findings, net):
+    """Describe checks on connected parts, without implying the net caused each one."""
+    rows = []
+    for f in findings:
+        c = components[f["id"].partition(":")[2]]
+        pins = f["inputs"]["pin_pair"] if f["rule"] == "pin_voltage" else c.pins
+        if any(c.pins[k] == net for k in pins):
+            rows.append(f)
+    counts = summarize(rows)
+    order = {"violation": 0, "unknown": 1, "critical": 2, "pass": 3}
+    rows.sort(key=lambda f: (order[f["severity"]], f["designator"], f["id"]))
+    fields = ("id", "designator", "rule_label", "severity", "unknown_reason", "measured",
+              "limit", "ratio_text", "limit_source")
+    return {"total": len(rows), "by_severity": counts["by_severity"], "truncated": len(rows) > 5,
+            "examples": [{k: r[k] for k in fields} for r in rows[:5]]}
+
+
+def _net_focus(data, components, settings, net, findings):
+    if (not isinstance(net, str) or not net.strip() or net == "<unconnected>"
+            or not any(net in c.pins.values() for c in components.values())):
+        raise ValueError(f"unknown connected net (exact name required): {net}")
+    voltage, source = rail_voltage(net, settings)
+    graph = data["bounds"]
+    edges = graph["edges"]
+    pairs = [g for g in data["pairs"] if net in g["nets"]]
+    pairs.sort(key=lambda g: (g["violation_v"], g["violation_operator"] != ">=", g["nets"]))
+    result = {"net": net, "voltage_v": voltage, "source": source, "pair_count": len(pairs),
+              "connected_checks": _connected_checks(components, findings, net),
+              "first_limits": [{"nets": g["nets"], "first_violation": g["constraints"][0]}
+                               for g in pairs[:3]],
+              "missing": next((r for r in data["rails"] if r["net"] == net), None)}
+    hits = [c for c in graph["conflicts"] if net in c["nets"] or net in (c["start"], c["end"])]
+    if hits:
+        witness = hits[0]
+        result["conflicting_groups"] = len(hits)
+        result["first_conflict"] = {k: v for k, v in witness.items() if k not in {"path", "nets"}}
+        result["first_conflict"].update(_focused_path(edges, witness["path"]))
+        result["on_witness"] = any(net in (edges[i]["start"], edges[i]["end"]) for i in witness["path"])
+    if voltage is not None:
+        return {**result, "status": "given"}
+    if hits:
+        return {**result, "status": "conflict_group"}
+    if any(net in row["nets"] for row in graph["skipped"]):
+        return {**result, "status": "incomplete"}
+    index = {row["net"]: row for row in graph["intervals"]}
+    if net not in index:
+        return {**result, "status": "no_constraints"}
+    for side in ("lower", "upper"):
+        endpoint = index[net][side]
+        if endpoint is None:
+            result[side] = None
+            continue
+        path, node = [], net
+        while node in index:
+            edge = index[node][side]["edge"]
+            path.append(edge)
+            node = edges[edge]["start" if side == "upper" else "end"]
+            if len(path) > len(index):
+                raise ValueError("cycle in DC bound evidence")
+        if side == "upper":
+            path.reverse()
+        result[side] = {k: v for k, v in endpoint.items() if k != "edge"}
+        result[side].update(_focused_path(edges, path))
+    sides = sum(result[k] is not None for k in ("lower", "upper"))
+    return {**result, "status": ("unbounded", "one_sided", "bounded")[sides]}
 
 
 def render_sheet(data: dict) -> str:
@@ -180,11 +257,13 @@ def render_sheet(data: dict) -> str:
     return template.replace("<!--PAYLOAD-->", safe)
 
 
-def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = False) -> dict:
+def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = False,
+           net: str | None = None) -> dict:
     """Return a short agent summary and write a local, stand-alone audit sheet."""
     document, parent = verified_review(report)
     try:
-        data = _read_case(document, condition, candidate)
+        data = _read_case(document, condition, candidate, net)
+        focus = data.pop("focus", None)
         data.update(version=__version__, review_sha256=parent, project=document["project"],
                     condition=condition, candidate=candidate, scope=SCOPE, warnings=document["warnings"])
     except (KeyError, IndexError, AttributeError, TypeError, ArithmeticError) as exc:
@@ -199,6 +278,12 @@ def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = 
             raise ValueError("refusing to overwrite a linked file or review input")
     paths["json"].write_text(encoded + "\n", encoding="utf-8", newline="\n")
     paths["html"].write_text(render_sheet(data), encoding="utf-8", newline="\n")
+    base = {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs", "bounds"}},
+            "bound_summary": data["bounds"]["summary"], **{k: str(v) for k, v in paths.items()}}
+    if focus is not None:
+        if focus["pair_count"] or focus["missing"] or focus["status"] not in ("given", "no_constraints") or focus.get("on_witness"):
+            focus["view"] = paths["html"].as_uri() + "#net=" + quote(net, safe="")
+        return {**base, "focus": focus}
     top_parts = [{k: v for k, v in g.items() if k not in {"ids", "refs"}} | {"examples": g["refs"][:3]}
                  for g in data["ratings"][:5]]
     top_pairs = [{k: v for k, v in g.items() if k != "constraints"} |
@@ -213,7 +298,5 @@ def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = 
         for key in ("lower", "upper"):
             item[key] = {k: v for k, v in r[key].items() if k != "edge"} if r[key] else None
         intervals.append(item)
-    return {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs", "bounds"}},
-            "bound_summary": bounds["summary"], "top_conflicts": conflicts, "top_intervals": intervals,
-            "top_rails": data["rails"][:5], "top_ratings": top_parts, "top_pairs": top_pairs,
-            **{k: str(v) for k, v in paths.items()}}
+    return {**base, "top_conflicts": conflicts, "top_intervals": intervals,
+            "top_rails": data["rails"][:5], "top_ratings": top_parts, "top_pairs": top_pairs}

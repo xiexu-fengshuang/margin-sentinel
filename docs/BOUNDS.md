@@ -31,6 +31,20 @@ python -m margin_sentinel.cli triage --report demo/bridge.study.html --candidate
 
 [CLI 与 MCP](MCP.md) 同时返回 `bound_summary`，以及最多五条 `top_conflicts` 和 `top_intervals`。冲突摘要的 `refs` 至多十步，`steps` 是实际步数。`bound_summary.status` 的可能值为 `conflict`、`incomplete`、`no_conflict_found` 或 `no_constraints`。任何状态下都应查看 `skipped_nets`。`summary` 仍是所选方案、工况的正向检查结果。
 
+## 从大工程中只查一条网络
+
+```shell
+python -m margin_sentinel.cli triage --report demo/bridge.study.html --net MID --condition "降压" --out demo/out
+```
+
+`--net` 精确匹配已连接网名，区分大小写。若网名以减号开头可写 `--net=-12V`。拼错网名会返回错误。CLI 和 MCP 在此模式用 `focus` 替代多组前五项摘要。`summary`、`bound_summary`、`--fail-on-conflict`、磁盘上的 HTML 和 JSON 仍覆盖所选工况的全板数据。
+
+`focus.status` 中，`given` 表示电位已经给定，需核对 `source`。`bounded`、`one_sided` 与 `unbounded` 分别表示两侧、一侧和没有有限界限。`conflict_group` 表示所在连通组有冲突，只有 `on_witness` 为真时，该网络才位于所示的冲突路径上。`incomplete` 和 `no_constraints` 分别表示未求解和缺少适用约束。`first_limits` 最多列出三组相关阻容的首条违规阈值。
+
+`connected_checks` 统计相连器件的检查，指定引脚规则只计入这一对引脚涉及的网络。`examples` 按违规、待确认、临界和通过的顺序展示最多五项。同一器件可能跨接多条网络，这些统计不表示每个问题都由所查网络造成。`view` 若存在，是打开本地清单并精确选中网络的链接，只在报告所在电脑上有效。对未包含在清单任何页签中的网络不提供链接。
+
+上下界的 `path` 按有向压差相加顺序返回，下界从待查网络通向参考点，上界从参考点通向待查网络。每条路径至多显示前 12 步，`index` 对应全量 `bounds.edges` 的下标。若 `truncated` 为真，必须回到完整报告核对剩余步骤。不要用截断的局部路径求和。
+
 ## 复核证据
 
 完整 JSON 的 `bounds` 只纳入至少一端电压未知、限值明确且已启用的检查。`checks` 统计纳入的检查条数。`edges` 保留影响边界的有向约束，同方向的重复约束保留最紧的一条，等值时优先严格不等式。原始两端阻容各检查的公式仍在 `pairs` 中。

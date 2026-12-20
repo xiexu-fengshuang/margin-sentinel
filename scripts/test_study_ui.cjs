@@ -277,3 +277,25 @@ modes.forEach((mode,i)=>{
 assert.equal(tested,176);
 bridge.window.close();
 console.log("OK: 176 forward samples, 4 midpoint proofs, evidence links and independent gate");
+
+
+const sheetRaw=fs.readFileSync("demo/checklist.html","utf8");
+const focusPage=new JSDOM(sheetRaw,{url:"file:///example.html#net=BUS",runScripts:"dangerously"});
+const lookupNet=s=>focusPage.window.document.querySelector(s);
+assert.equal(lookupNet("#query").value,"BUS");
+assert.match(lookupNet("#panel h2").textContent,/^BUS$/);
+assert.match(lookupNet("#count").textContent,/网络精确匹配/);
+assert.match(lookupNet("#panel").textContent,/-50 V < BUS < 50 V/);
+focusPage.window.location.hash="#net=bus";
+focusPage.window.dispatchEvent(new focusPage.window.Event("hashchange"));
+assert.match(lookupNet("#panel").textContent,/未找到/);
+focusPage.window.location.hash="#net=%fe%ff";
+focusPage.window.dispatchEvent(new focusPage.window.Event("hashchange"));
+assert.match(lookupNet("#panel").textContent,/只缺这条电压/);
+focusPage.window.close();
+const oddName="电源 +A#B?/%";
+const encodedPage=new JSDOM(sheetRaw.replaceAll("BUS",oddName),
+  {url:"file:///example.html#net="+encodeURIComponent(oddName),runScripts:"dangerously"});
+assert.equal(encodedPage.window.document.querySelector("#panel h2").textContent,oddName);
+encodedPage.window.close();
+console.log("OK: exact net deep link, case-sensitive names, encoded special characters and malformed fragments");

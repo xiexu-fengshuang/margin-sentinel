@@ -44,7 +44,7 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 | --- | --- | --- |
 | `margin_sentinel_scan_netlist` | 审查导出的 `.enet` 网表（可选 BOM），离线可用 | `netlist` |
 | `margin_sentinel_scan_project` | 通过 `lceda-pro` headless 审查 `.eprj3` 文件夹工程 | `project` |
-| `margin_sentinel_triage` | 按工况核对缺项、压差阈值和未知电位约束 | `report`，可选 `condition`、`candidate`、`out_dir` |
+| `margin_sentinel_triage` | 按工况核对缺项、压差阈值和未知电位约束 | `report`，可选 `condition`、`candidate`、`net`、`out_dir` |
 | `margin_sentinel_recheck` | 读取同版本交互报告，离线复算电压或替换工况计划 | `report` 加 `inputs`、`rails` 或 `study` 至少一项 |
 | `margin_sentinel_locate` | 按位号查询图页与坐标，指定已有 `session` 后在 EDA 中选中并缩放 | `report`、`ref` |
 | `margin_sentinel_doctor` | 默认查询状态。传入 `{"probe":true}` 会打开临时无界面会话，核对连接及版本后关闭 | 无 |
@@ -63,6 +63,12 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 在返回的 `top_pairs` 中查找 BUS 与 GND。R1 的功率违规线约为 48.734 V，选中工况的实际输入假设为 49 V。传入 `candidate: true` 可反算候选。改用 `demo/review.study.html` 并移除 `condition` 可读取缺失输入的优先级。只返回前五条摘要，完整清单见输出的 `html` 和 `json`。不得将单项压差阈值作为供电建议。[公式与适用范围](TRIAGE.md)
 
 将 `report` 换成 `demo/bridge.study.html`，省略 `condition`。此时正向检查有两项待确认，`bound_summary.status` 为 `conflict`。`top_conflicts[0]` 给出 C2、C1 对应的路径，总压差 24 V，允许的压差严格小于 20 V。改用 `condition` 等于“降压”，`top_intervals[0]` 显示 8 V < MID < 10 V。请同时检查 `skipped_nets`，不得把推导区间当成实测输入。MCP 将有效的冲突证据当作正常结果返回。[证据字段](BOUNDS.md)
+
+大工程建议先用 `include_findings=false` 和 `review=true` 获取报告路径，再按确切网名查询。以下请求返回 `focus.lower` 和 `focus.upper` 的逐步证据。`focus.connected_checks` 提供相关检查摘要，`focus.view` 可在生成报告的电脑上跳转到精确网名。原始文件仍含全量数据，建议不要把整份文件传给模型。
+
+```json
+{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"margin_sentinel_triage","arguments":{"report":"demo/bridge.study.html","condition":"降压","net":"MID","out_dir":"demo/out"}}}
+```
 
 ### 离线补录与复算
 

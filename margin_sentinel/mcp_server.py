@@ -124,6 +124,7 @@ TOOLS: list[dict[str, Any]] = [
                 "report": {"type": "string", "description": "原始 .study.html 或 .study.json"},
                 "condition": {"type": "string", "description": "工况名，默认基准"},
                 "candidate": {"type": "boolean", "description": "改用候选额定值"},
+                "net": {"type": "string", "description": "精确网名。只收取该网络的推导路径及全局统计，报告仍含全量数据"},
                 "out_dir": {"type": "string"},
             },
             "required": ["report"],
@@ -325,7 +326,8 @@ def _tool_scan_project(args: dict[str, Any]) -> dict[str, Any]:
 
 def _tool_triage(args: dict[str, Any]) -> dict[str, Any]:
     return triage(Path(_require_str(args, "report")), Path(_optional_str(args, "out_dir") or "reports"),
-                  condition=_optional_str(args, "condition") or BASE, candidate=_optional_bool(args, "candidate"))
+                  condition=_optional_str(args, "condition") or BASE, candidate=_optional_bool(args, "candidate"),
+                  net=_optional_str(args, "net"))
 
 
 def _tool_recheck(args: dict[str, Any]) -> dict[str, Any]:

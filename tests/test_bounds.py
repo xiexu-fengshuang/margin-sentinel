@@ -282,3 +282,105 @@ def test_long_path_keeps_all_evidence():
     assert len(conflict["path"]) == 80 and conflict["excess_v"] == 0
     assert len(full["edges"]) == 160
     verify_proof(full)
+
+@pytest.mark.parametrize("condition,status", [("基准", "conflict_group"), ("降压", "bounded")])
+def test_focus_matches_mcp_and_does_not_filter_full_reports(tmp_path, capsys, condition, status):
+    from margin_sentinel.mcp_server import MCPServer
+    original = triage(BRIDGE, tmp_path, condition=condition)
+    raw = Path(original["json"]).read_bytes()
+    assert main(["triage", "--report", str(BRIDGE), "--condition", condition, "--net", "MID",
+                 "--out", str(tmp_path)]) == 0
+    cli = json.loads(capsys.readouterr().out)
+    assert "top_intervals" not in cli and cli["bound_summary"] == original["bound_summary"]
+    assert Path(cli["json"]).read_bytes() == raw
+    result = MCPServer().handle({"jsonrpc": "2.0", "method": "tools/call", "id": 1, "params": {
+        "name": "margin_sentinel_triage", "arguments": {"report": str(BRIDGE), "out_dir": str(tmp_path),
+                                                       "net": "MID", "condition": condition}
+    }})["result"]
+    assert json.loads(result["content"][0]["text"]) == cli
+    item = cli["focus"]
+    assert item["net"] == "MID" and item["status"] == status and item["voltage_v"] is None
+    if status == "bounded":
+        assert item["lower"]["v"] == 8 and item["upper"]["v"] == 10
+        assert item["lower"]["path"][0]["end"] == "BUS"
+        assert item["upper"]["path"][0]["start"] == "GND"
+    else:
+        assert item["on_witness"] and item["first_conflict"]["steps"] == 2
+        assert item["first_conflict"]["path"][0]["ref"] == "C2"
+
+
+def test_focus_must_exist_and_preserves_given_rail_and_global_gate(tmp_path, capsys):
+    args = ["triage", "--report", str(BRIDGE), "--out", str(tmp_path), "--fail-on-conflict"]
+    assert main([*args, "--net", "mid"]) == 2
+    assert list(tmp_path.iterdir()) == []
+    capsys.readouterr()
+    assert main([*args, "--net", "BUS"]) == 1
+    item = json.loads(capsys.readouterr().out)["focus"]
+    assert item["status"] == "given" and item["source"] == "config rails" and item["voltage_v"] == 24
+    assert item["on_witness"] and item["conflicting_groups"] == 1
+
+
+def test_long_focus_path_keeps_order_and_marks_partial_evidence():
+    group = [cap("C"+str(i), "N"+str(i), "N"+str(i+1), 1) for i in range(20)]
+    cfg = load_config(None)
+    cfg["rails"] = {"N0": 0}
+    parts = {c.component_id: c for c in group}
+    data = analyze(parts, cfg, net="N20")
+    focus = data["focus"]
+    for side, start, end in (("lower", "N20", "N8"), ("upper", "N0", "N12")):
+        path = focus[side]["path"]
+        assert path[0]["start"] == start and path[-1]["end"] == end
+        assert focus[side]["truncated"] and len(path) == 12 and focus[side]["steps"] == 20
+        for e in path:
+            assert data["bounds"]["edges"][e["index"]]["id"] == e["id"]
+        assert all(x["end"] == y["start"] for x, y in zip(path, path[1:]))
+    assert focus["upper"]["v"] == 20 and focus["lower"]["v"] == -20
+
+
+def test_clarify_when_an_unknown_belongs_to_a_group_but_not_its_witness():
+    group = [cap("C1", "BUS", "MID"), cap("C2", "GND", "MID"), cap("C3", "MID", "OTHER")]
+    cfg = load_config(None)
+    cfg["rails"] = {"BUS": 24}
+    parts = {c.component_id: c for c in group}
+    result = analyze(parts, cfg, net="OTHER")["focus"]
+    assert result["status"] == "conflict_group" and not result["on_witness"]
+    assert result["first_conflict"]["steps"] == 2
+
+
+def test_net_view_uses_an_exact_encoded_fragment_and_does_not_change_the_sheet(tmp_path):
+    from margin_sentinel.review import digest
+    name = "电源 +A#B?/%"
+    payload = read_review(BRIDGE)
+    payload.pop("review_sha256")
+    for row in payload["snapshot"]["components"]:
+        row["pins"] = {k: name if v == "MID" else v for k, v in row["pins"].items()}
+    payload["review_sha256"] = digest(payload)
+    source = tmp_path/"local.json"
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    result = triage(source, tmp_path, net=name)
+    focus = result["focus"]
+    assert focus["view"] == Path(result["html"]).as_uri() + "#net=%E7%94%B5%E6%BA%90%20%2BA%23B%3F%2F%25"
+    assert focus["connected_checks"]["by_severity"]["unknown"] == 2
+    assert [r["designator"] for r in focus["connected_checks"]["examples"]] == ["C1", "C2"]
+
+
+def test_net_query_includes_known_violations_without_misattributing_other_pins(tmp_path):
+    known = triage(ROOT/"demo/rechecked.study.html", tmp_path, net="BUS")["focus"]
+    assert known["status"] == "given" and known["voltage_v"] == 52
+    assert known["connected_checks"]["by_severity"]["violation"] == 2
+    assert known["connected_checks"]["examples"][0]["severity"] == "violation"
+    pin = triage(ROOT/"demo/pins.study.html", tmp_path, net="DRIVE", condition="源极下移")["focus"]
+    checks = pin["connected_checks"]
+    assert [f["id"] for f in checks["examples"]] == ["pin.VGS:switch", "voltage:switch"]
+    assert checks["by_severity"] == {"violation": 1, "pass": 1, "unknown": 0, "critical": 0}
+
+
+def test_large_fanout_query_limits_examples_but_preserves_counts_and_limits():
+    parts = [cap(f"C{i}", "GND", "BUS", 20-i) for i in range(1, 12)]
+    cfg = load_config(None)
+    cfg["rails"] = {"BUS": 12}
+    result = analyze({p.component_id: p for p in parts}, cfg, net="BUS")["focus"]
+    counts = result["connected_checks"]
+    assert counts["total"] == 11 and counts["truncated"] and len(counts["examples"]) == 5
+    assert counts["by_severity"]["violation"] == 4
+    assert result["first_limits"][0]["first_violation"]["ref"] == "C11"
