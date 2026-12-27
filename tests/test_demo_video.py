@@ -1,4 +1,6 @@
-"""Read only the fixed-format metadata of the two published FFmpeg assets."""
+"""Read only the fixed-format metadata of the published FFmpeg assets."""
+import hashlib
+import json
 from pathlib import Path
 import re
 from struct import unpack_from
@@ -9,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo"
 FILMS = [
+    ("contest", "contest", 120, 23),
     ("v0.9", "walkthrough", 110, 19),
     ("agent", "agent", 54, 11),
 ]
@@ -70,3 +73,25 @@ def test_chinese_subtitles_cover_entire_film(suffix, base, seconds, count):
         assert re.search("[一-龥]", sentence)
         elapsed = end
     assert elapsed == seconds
+
+
+def test_contest_cut_matches_sources_caption_file_and_full_frame_counts():
+    proof = json.loads((DEMO / "contest-evidence.json").read_text(encoding="utf-8"))
+    assert (proof["fps"], proof["frames"], proof["duration_s"], proof["caption_count"]) == (25, 3000, 120, 23)
+    for key, path in {
+        "main": "margin-sentinel-v0.9.mp4", "agent": "margin-sentinel-agent.mp4",
+        "contest": "margin-sentinel-contest.mp4", "cover": "contest-cover.png", "srt_lf": "contest.srt",
+    }.items():
+        data = (DEMO / path).read_bytes()
+        if key == "srt_lf":
+            data = data.replace(b"\r\n", b"\n")
+        assert hashlib.sha256(data).hexdigest() == proof["sha256"][key]
+    seen = 0
+    for part in proof["picture"]:
+        assert part["at_s"] * 25 == seen
+        assert part["frames"] == part["length_s"] * 25
+        assert .98 < part["min_ssim"] <= part["mean_ssim"] <= 1
+        seen += part["frames"]
+    assert seen == proof["captions"]["frames"] == 3000
+    assert .98 < proof["captions"]["min_ssim"] <= proof["captions"]["mean_ssim"] <= 1
+    assert [cut["source"] for cut in proof["picture"]] == ["main", "trial", "main", "agent", "closing"]

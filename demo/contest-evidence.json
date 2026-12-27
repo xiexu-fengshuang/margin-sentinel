@@ -1,0 +1,79 @@
+{
+  "version": "0.9.0",
+  "duration_s": 120,
+  "fps": 25,
+  "frames": 3000,
+  "caption_count": 23,
+  "sources": {
+    "main": "demo/margin-sentinel-v0.9.mp4",
+    "agent": "demo/margin-sentinel-agent.mp4",
+    "trial": "demo/thresholds.html",
+    "closing": [
+      "demo/agents.html",
+      "docs/board-benchmark.json"
+    ]
+  },
+  "sha256": {
+    "main": "124427028afad1de0560a44b61da380ecded3e3ee59f61f88c4713ebf49727ee",
+    "agent": "3a4d89e2d111b58ce8144e7388d78bed1b0ab0abe5c91f00716f1276147e0646",
+    "contest": "8489a3af293d5b6305226abb559bb0f9c6a2556b5aad4c142dcaa853bb2caddb",
+    "cover": "366660581c06a9dd9a2bca16c2081e62379d5de770aae4577a489b0fca08dce4",
+    "srt_lf": "456984067df59d017a27d32159221179c355823119071c1759366ae47db28e1e"
+  },
+  "picture": [
+    {
+      "source": "main",
+      "at_s": 0,
+      "length_s": 17,
+      "offset_s": 0,
+      "frames": 425,
+      "min_ssim": 0.999672,
+      "mean_ssim": 0.999817
+    },
+    {
+      "source": "trial",
+      "at_s": 17,
+      "length_s": 9,
+      "offset_s": 0,
+      "frames": 225,
+      "min_ssim": 0.99934,
+      "mean_ssim": 0.999501
+    },
+    {
+      "source": "main",
+      "at_s": 26,
+      "length_s": 26,
+      "offset_s": 33,
+      "frames": 650,
+      "min_ssim": 0.99959,
+      "mean_ssim": 0.999796
+    },
+    {
+      "source": "agent",
+      "at_s": 52,
+      "length_s": 45,
+      "offset_s": 4,
+      "frames": 1125,
+      "min_ssim": 0.999794,
+      "mean_ssim": 0.999882
+    },
+    {
+      "source": "closing",
+      "at_s": 97,
+      "length_s": 23,
+      "offset_s": 0,
+      "frames": 575,
+      "min_ssim": 0.999436,
+      "mean_ssim": 0.999607
+    }
+  ],
+  "captions": {
+    "source": "bottom",
+    "at_s": 0,
+    "length_s": 120,
+    "offset_s": 0,
+    "frames": 3000,
+    "min_ssim": 0.999539,
+    "mean_ssim": 0.999751
+  }
+}

@@ -352,7 +352,7 @@ assert(agent("#prev").disabled);
 mcpPage.window.close();
 console.log("OK: nine MCP steps, rejected response and stale report, Qwen choice, independent rechecks and candidate");
 
-/* No network requests or external player are needed to exercise both playlists. */
+/* No network requests or external player are needed to exercise all three films. */
 function checkVideoPlayer(){
   const player=new JSDOM(fs.readFileSync("index.html","utf8"),{
     url:"file:///offline/index.html#agent-film",runScripts:"dangerously",
@@ -367,7 +367,8 @@ function checkVideoPlayer(){
   const find=s=>player.window.document.querySelector(s);
   const clip=find("video");
   assert.match(clip.src,/agent\.mp4$/);
-  for(const [key,base,chapters] of [["main","walkthrough",[0,27,33,59,73,89,103]],
+  for(const [key,base,chapters] of [["contest","contest",[0,17,26,52,67,97,107,113]],
+                                   ["main","walkthrough",[0,27,33,59,73,89,103]],
                                    ["agent","agent",[0,9,19,25,30,35,40,49]]]){
     find("[data-film="+key+"]").click();
     assert(!clip.started);
@@ -407,7 +408,7 @@ function checkVideoPlayer(){
   player.window.close();
 }
 checkVideoPlayer();
-console.log("OK: silent films, 15 chapters, 30 caption seeks and pending metadata");
+console.log("OK: three silent films, 23 chapters, 53 caption seeks and pending metadata");
 
 {
   const paired=new JSDOM(fs.readFileSync("demo/paired.html","utf8"),{runScripts:"dangerously"});

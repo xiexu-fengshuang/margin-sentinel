@@ -46,13 +46,18 @@ code{font-family:Consolas,monospace;font-size:15px}button{cursor:pointer;font:in
 .transcript button:hover,.transcript button[aria-current=true]{background:#2a625f}
 .transcript button:focus-visible{outline-offset:-3px}
 .transcript time{font-family:Consolas,monospace}
-@media(max-width:540px){.read summary{min-height:6.3em}}
+@media(max-width:540px){.read summary{min-height:6.3em}
+.films{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.films button{padding:5px 3px;line-height:1.55;white-space:nowrap}
+.films button span{display:block;font-family:Consolas,monospace}.films button i{display:none}}
+.films button i{font-style:normal}
 .segments{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .segments button{font-size:13px;border-color:#456575;background:#1c3e4e;color:#d6edf1;padding:5px 10px}
 .segments button:hover,.segments button[aria-current=true]{background:#2a625f;color:#e0fff7;border-color:var(--sea)}
 footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margin-bottom:25px}
 @media(max-width:900px){.hero{grid-template-columns:1fr;padding:24px;gap:24px}.text{padding:0}.text p{max-width:42em}.grid{grid-template-columns:1fr 1fr}.panel{grid-template-columns:1fr}.panel>div+div{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:620px){.grid{grid-template-columns:1fr}.row{gap:4px}header{gap:8px;padding:15px 0}nav{gap:17px}.hero{padding:18px;border-radius:12px}.text p{font-size:15px}.card{padding:16px}.panel>div{padding:17px}h2{font-size:21px}.media .row{font-size:12px}.command{font-size:13px}code{font-size:13px}}
+@media(max-width:365px){nav{gap:5px;font-size:12px}nav a{font-size:12px}}
 </style>
 </head>
 <body>
@@ -70,13 +75,39 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
  </div>
  <div class="media">
   <div class="films" role="group" aria-label="选择无声演示">
-   <button type="button" data-film="main" aria-pressed="true">工程演示 · 1:50</button>
-   <button type="button" data-film="agent" id="agent-film" aria-pressed="false">Agent 实测 · 0:54</button>
+   <button type="button" data-film="contest" id="contest-film" aria-pressed="true">参赛版<span><i> · </i>2:00</span></button>
+   <button type="button" data-film="main" id="main-film" aria-pressed="false">工程演示<span><i> · </i>1:50</span></button>
+   <button type="button" data-film="agent" id="agent-film" aria-pressed="false">Agent 实测<span><i> · </i>0:54</span></button>
   </div>
-  <video controls muted playsinline preload="metadata" poster="demo/walkthrough-cover.png" aria-label="工程演示 · 1:50 · 无声中文字幕" src="demo/margin-sentinel-v0.9.mp4">浏览器无法播放，请使用下方视频文件。</video>
+  <video controls muted playsinline preload="metadata" poster="demo/contest-cover.png" aria-label="参赛版 · 2:00 · 无声中文字幕" src="demo/margin-sentinel-contest.mp4">浏览器无法播放，请使用下方视频文件。</video>
   <details class="read">
    <summary><b>字幕</b> <span id="caption"></span></summary>
-   <div class="transcript" data-lines="main">
+   <div class="transcript" data-lines="contest">
+    <button type="button" data-cue="0"><time>00:00</time><span>投板前复核原理图，能找出只在公差边界越限的电阻吗？</span></button>
+    <button type="button" data-cue="5"><time>00:05</time><span>把输入升到 49 V，10 kΩ 的 R1 消耗 240.1 mW，还没到上限。</span></button>
+    <button type="button" data-cue="11"><time>00:11</time><span>点选阻值下偏 5% 的组合。功耗升至约 253 mW，超过 250 mW。</span></button>
+    <button type="button" data-cue="17"><time>00:17</time><span>保留 9.5 kΩ，试把 BUS 降到 48 V。功率回到临界区。</span></button>
+    <button type="button" data-cue="21"><time>00:21</time><span>点“违规线”，压差约 48.734 V，R1 恰好达到功率上限。</span></button>
+    <button type="button" data-cue="26"><time>00:26</time><span>再看自建的嘉立创 EDA 工程，工具从工程副本导出网表和原理图。</span></button>
+    <button type="button" data-cue="32"><time>00:32</time><span>先看 C1 在 36 V 下的结果，再切到 52 V 上限工况。</span></button>
+    <button type="button" data-cue="36"><time>00:36</time><span>选中 C1 的上限工况，图纸同步定位。52 V 超过了 50 V 额定值。</span></button>
+    <button type="button" data-cue="42"><time>00:42</time><span>改用 80 V 候选，耐压占用变成 65%。原图保持不变。</span></button>
+    <button type="button" data-cue="47"><time>00:47</time><span>点击原理图中的 R1，报告跟着切换，仍是同一工况。</span></button>
+    <button type="button" data-cue="52"><time>00:52</time><span>回到合成网表，三路电位留空。后续电压来自样例假设，未经实测。</span></button>
+    <button type="button" data-cue="57"><time>00:57</time><span>本机 Qwen 回答 5.5 V。它是推荐工作上限，不能当作绝对极限。</span></button>
+    <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具从第 10 行读出 6 V，并核对引脚与章节。</span></button>
+    <button type="button" data-cue="67"><time>01:07</time><span>两条网络同分。模型选了 VLOGIC，宿主按预设同分规则改选 BUS。</span></button>
+    <button type="button" data-cue="73"><time>01:13</time><span>从同一份快照只补 VLOGIC 的 5 V，四项通过，另有五项待确认。</span></button>
+    <button type="button" data-cue="78"><time>01:18</time><span>回到起点，只补 BUS 的 52 V。这一次发现两项违规。</span></button>
+    <button type="button" data-cue="83"><time>01:23</time><span>补齐其他电位，C1 的耐压和 R1 的功率都超过了额定值。</span></button>
+    <button type="button" data-cue="88"><time>01:28</time><span>保留工况，比较 500 mW 电阻与 80 V 器件的候选方案。</span></button>
+    <button type="button" data-cue="93"><time>01:33</time><span>候选九项通过。原方案的两项违规仍被拦截。</span></button>
+    <button type="button" data-cue="97"><time>01:37</time><span>相同任务换四个本机模型。第一轮 LFM 弃答，三套完成流程。</span></button>
+    <button type="button" data-cue="102"><time>01:42</time><span>第二轮只在弃答后交换选项复核。核对原文后，四套都完成了。</span></button>
+    <button type="button" data-cue="107"><time>01:47</time><span>四个公开工程共 71 页。实机抽查八处定位，缺资料的检查仍待确认。</span></button>
+    <button type="button" data-cue="113"><time>01:53</time><span>解压项目后运行这条命令。可复算示例、回放模型回答并重跑工具。</span></button>
+   </div>
+   <div class="transcript" data-lines="main" hidden>
     <button type="button" data-cue="0"><time>00:00</time><span>硬件工程师在投板前，如何找出只在边界条件下越限的器件？</span></button>
     <button type="button" data-cue="5"><time>00:05</time><span>把输入从 36 V 升到 49 V。标称 10 kΩ 时，R1 还没达到 250 mW。</span></button>
     <button type="button" data-cue="11"><time>00:11</time><span>点选 49 V 与 9.5 kΩ 的组合。功耗升至约 253 mW，原方案越限。</span></button>
@@ -111,7 +142,13 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
     <button type="button" data-cue="49"><time>00:49</time><span>运行这条命令，回放模型回答，在本机重新执行工具调用。</span></button>
    </div>
   </details>
-  <div class="segments" data-chapters="main" role="group" aria-label="跳到工程演示章节">
+  <div class="segments" data-chapters="contest" role="group" aria-label="跳到参赛版章节">
+   <button data-at="0" type="button">公差</button><button data-at="17" type="button">试算</button>
+   <button data-at="26" type="button">原理图</button><button data-at="52" type="button">手册</button>
+   <button data-at="67" type="button">补录</button><button data-at="97" type="button">四模型</button>
+   <button data-at="107" type="button">四板</button><button data-at="113" type="button">复验</button>
+  </div>
+  <div class="segments" data-chapters="main" role="group" aria-label="跳到工程演示章节" hidden>
    <button data-at="0" type="button">公差</button><button data-at="27" type="button">反算</button>
    <button data-at="33" type="button">原理图</button><button data-at="59" type="button">手册</button>
    <button data-at="73" type="button">补录</button><button data-at="89" type="button">四板</button>
@@ -123,7 +160,8 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
    <button data-at="30" type="button">BUS</button><button data-at="35" type="button">定位</button>
    <button data-at="40" type="button">候选</button><button data-at="49" type="button">复验</button>
   </div>
-  <div class="row" data-links="main" data-poster="demo/walkthrough-cover.png"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
+  <div class="row" data-links="contest" data-poster="demo/contest-cover.png"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-contest.mp4">视频文件</a>　<a href="demo/contest.srt">字幕</a>　<a href="demo/contest-evidence.json">逐帧核对</a></span></div>
+  <div class="row" data-links="main" data-poster="demo/walkthrough-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
   <div class="row" data-links="agent" data-poster="demo/agent-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-agent.mp4">视频文件</a>　<a href="demo/agent.srt">字幕</a>　<a href="docs/agent-session.json">会话记录</a></span></div>
  </div>
 </div>
@@ -197,7 +235,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 const video=document.querySelector("video"),films=document.querySelectorAll("[data-film]");
 const groups=document.querySelectorAll("[data-chapters]"),links=document.querySelectorAll("[data-links]");
 const transcripts=document.querySelectorAll("[data-lines]"),caption=document.querySelector("#caption");
-let active="main",pending=null,lastCue=null;
+let active="contest",pending=null,lastCue=null;
 function label(){
  const chapters=Array.from(document.querySelectorAll(".segments:not([hidden]) [data-at]"));
  const t=pending ?? video.currentTime;
@@ -247,7 +285,8 @@ document.querySelectorAll("[data-at],[data-cue]").forEach(b=>b.onclick=()=>{
 });
 function routeFilm(){
  if(location.hash==="#agent-film")selectFilm(document.querySelector("#agent-film"));
- if(location.hash==="#watch")selectFilm(document.querySelector('[data-film="main"]'));
+ if(location.hash==="#main-film")selectFilm(document.querySelector("#main-film"));
+ if(location.hash==="#watch"||location.hash==="#contest-film")selectFilm(document.querySelector("#contest-film"));
 }
 window.addEventListener("hashchange",routeFilm);
 routeFilm();

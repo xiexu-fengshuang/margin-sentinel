@@ -2,11 +2,13 @@
 
 > 截至 2026-12-28。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
 
-赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。报名与作品提交：2026-12-03 至 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
+赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。[活动说明](https://activity.jlc-bbs.com/activity-detail/26120400562)列出的截止日期为 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
+
+**建议提交[两分钟参赛版](../demo/margin-sentinel-contest.mp4)**，配套[封面](../demo/contest-cover.png)、[字幕](../demo/contest.srt)和[逐段复核说明](../demo/README.md)。23 句中文字幕已嵌入画面，无需额外叠加。2026-12-28 已完整解码并逐帧核对 3,000 帧，无音轨。
 
 [v0.9.0 无声视频](../demo/margin-sentinel-v0.9.mp4)共 110 秒，2026-12-15 用 FFmpeg 完整解码。下载仓库 ZIP 并解压，打开根目录 `index.html` 可按章节播放。工程导出、宿主回放和故意构造的错误输入分别标注。
 
-[54 秒 Agent 短片](../demo/margin-sentinel-agent.mp4)补充展示本机模型的实际回答和 MCP 复验。2026-12-20 已完整解码 1,350 帧。两部片均为无音轨中文字幕，可在 `index.html` 展开字幕逐句回看。建议主片用于展示完整流程，短片用于补充模型实测。
+[54 秒 Agent 短片](../demo/margin-sentinel-agent.mp4)补充展示本机模型的实际回答和 MCP 复验。2026-12-20 已完整解码 1,350 帧。三部片均可在 `index.html` 展开字幕逐句回看。
 
 ## 1. 已具备
 
@@ -15,7 +17,7 @@
 | 公开 GitHub 仓库 | 完成 | `gh repo view`：`visibility=PUBLIC`，topics 为 `ai-agent`、`eda`、`hardware-design`、`lceda`、`pcb` |
 | README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、21 条限制 |
 | 统一参赛话题 | 完成 | `README.md` 标题下；`demo/README.md` 视频文案模板 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A86 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A87 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
 | 第四个离线案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
 | 真实公开工程验证 | 完成 | [四板对照](BOARD_BENCHMARK.md)。71 页，2,225 个位号，8 次实机抽查，3,210 条检查，3,158 条初始待确认。公开汇总不含上游图纸 |
@@ -35,10 +37,10 @@
 | 原理图联动 | 完成 | [v0.9.0 报告](../demo/marginal.study.html) 支持风险与图纸双向查询。[定位说明](STUDY.md#原理图定位)包含 CLI、已有 EDA 会话和保密限制 |
 | MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，7 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`、`tests/test_triage.py` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | Windows 905 项通过，含 5 项真实 EDA 端到端。独立运行非 e2e 为 900 passed, 5 deselected |
+| 单元 + 端到端 + 离线测试 | 完成 | Windows 908 项通过，含 5 项真实 EDA 端到端。独立运行非 e2e 为 903 passed, 5 deselected |
 | GitHub Actions | 按提交复跑 | [工作流记录](https://github.com/xiexu-fengshuang/margin-sentinel/actions/workflows/ci.yml)覆盖 Windows、Ubuntu 及 Python 3.10 / 3.12。结果以提交 SHA 对应的四个任务为准 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.9.0` |
-| 演示视频 | 完成 | [无音轨 MP4](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕。另有 [54 秒实测](../demo/margin-sentinel-agent.mp4)和 [11 段字幕](../demo/agent.srt)。均为 1080p、25 fps |
+| 演示视频 | 完成 | [参赛版](../demo/margin-sentinel-contest.mp4)，120 秒、23 段字幕。保留[原工程演示](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕。另有 [54 秒实测](../demo/margin-sentinel-agent.mp4)和 [11 段字幕](../demo/agent.srt)。均为 1080p、25 fps |
 | 分镜 / 字幕 / 复现说明 | 完成 | [按章节核对](../demo/README.md) · [中文字幕](../demo/walkthrough.srt) · [六组运行证据](../demo/walkthrough-evidence.json) |
 | 报告脱敏 | 完成 | 三份真实报告使用 `--redact`；不包含上游 64 器件 / 50 网络明细 |
 | 明确“不替代签核” | 完成 | README 首段与限制 14；报告 Markdown 也有提示 |
@@ -49,7 +51,7 @@
 | --- | --- | --- |
 | 真实厂商 API 运行 | 已完成（6 条） | 2026-12-05 对 IP5306 手册摘录均 `ok=true`、`voltage_max_v=6.0`。厂商模式 3 条：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5`（6618.0 ms）与 Google Gemini `gemini-3.1-pro`（18901.1 ms）经 `eazydata.org` 中转。OpenAI 兼容入口 3 条：`grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）经 `eazydata.org/v1`，`vendor=openai`，耗时 22886.2 / 17574.2 / 17946.5 ms。记录见 `docs/vendor-runs/` |
 | 其余厂商的真实 API 记录 | 待办（可选扩展验证） | 19 个适配器中还有 15 家没有真实运行记录；提供对应密钥后运行 `python3 scripts/verify_matrix.py`（先 `--dry-run` 看缺哪些密钥），补跑后提交新记录并刷新 `docs/vendor-runs/SUMMARY.md`、README 与 `docs/EVENT_COMPLIANCE.md`。中转调用别家模型时用 `--model-vendor` 标注模型厂商 |
-| 视频上传到指定平台 | 待办 | 使用 `demo/margin-sentinel-v0.9.mp4` 和 `demo/walkthrough-cover.png`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
+| 视频上传到指定平台 | 待办 | 使用 `demo/margin-sentinel-contest.mp4` 和 `demo/contest-cover.png`；上传账号、标题、简介、封面由提交方填写；标题/简介必须含 `#嘉立创EDA AI生态热身赛` |
 | 报名 / 参赛者信息 | 待办 | 需要用户提供并确认，工具不代填 |
 | 实际提交表单 | 待办 | 仓库 URL、视频 URL、项目简介可直接取本仓库内容 |
 | LICENSE | 完成 | MIT，`LICENSE`，Copyright (c) 2026 xiexu-fengshuang |
@@ -80,9 +82,10 @@
 ```text
 同样是 49 V，为什么会越限？裕量哨兵审查嘉立创 EDA 原理图 #嘉立创EDA AI生态热身赛
 
-投板前，电阻阻值下偏 5%，原来的功率裕量还够吗？用嘉立创 EDA 专业版导出的原理图和合成网表，演示如何找出临界工况、核实手册数值、反查器件并复算候选方案。
-片中故意构造一条错误回答，另回放已保存的宿主 Agent 抽取记录。四个公开工程共 71 页，图纸定位与电气结论分开验证。缺少电压或限值时保留待确认，实际选型仍需工程师复核。
-源码及复现步骤 https://github.com/xiexu-fengshuang/margin-sentinel
+投板前，10 kΩ 电阻的功率占用是 96.0%。如果阻值下偏 5%，它还合格吗？
+两分钟看完一次复核。点选公差边界，反查嘉立创 EDA 原理图，再看工具如何拦下本机模型误读的 5.5 V。片中保留了模型弃答和错误选择，也保留了候选方案通过后原设计的违规记录。
+自建工程和四个公开工程均用编辑器副本验证。演示电压为假设，没有实物测量。实际选型仍需工程师复核。
+源码与复验 https://github.com/xiexu-fengshuang/margin-sentinel
 #嘉立创EDA AI生态热身赛
 ```
 
@@ -102,7 +105,7 @@ git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
 python3 scripts/quickcheck.py
-python3 -m pytest -m "not e2e"    # 期望 900 passed, 5 deselected
+python3 -m pytest -m "not e2e"    # 期望 903 passed, 5 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \
@@ -112,7 +115,7 @@ margin-sentinel --version         # 0.9.0
 python3 -m margin_sentinel.mcp_server --list-tools   # 7 个工具
 python3 scripts/verify_matrix.py --summarize-only    # 刷新 docs/vendor-runs/SUMMARY.md
 ffprobe -v error -show_entries format=duration,size \
-  -of default=noprint_wrappers=1 demo/margin-sentinel-v0.9.mp4
+  -of default=noprint_wrappers=1 demo/margin-sentinel-contest.mp4
 ```
 
 公开工程另按[四板复验](BOARD_BENCHMARK.md)准备上游输入。仅复验视频示例时运行 `python scripts/quickcheck.py` 即可。

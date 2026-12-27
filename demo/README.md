@@ -1,5 +1,28 @@
 # 裕量哨兵 v0.9.0 · 无声演示
 
+## 两分钟参赛版
+
+**[下载两分钟无声参赛片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)**　·　[封面](contest-cover.png)　·　[23 句中文字幕](contest.srt)　·　[逐帧核对记录](contest-evidence.json)
+
+[![同样是 49 V，为什么会越限？](contest-cover.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)
+
+下载仓库 ZIP 并解压，打开根目录 `index.html`。默认选中参赛版，可按 8 个章节跳转，或点开字幕逐句查看。另有 110 秒工程演示和 54 秒本机 Agent 会话。三部均为无音轨的 H.264 视频，1920 × 1080，25 fps。
+
+| 时间 | 画面和操作 | 可以复核的证据 |
+| --- | --- | --- |
+| 00:00 | 同样的 49 V，R1 标称阻值和下偏 5% 有什么差别 | [公差组合](corners.study.html)，功率占用 96.0% → 101.1% |
+| 00:17 | 将 BUS 改为 48 V，再点“只试压差”和“违规线” | [试算页面](thresholds.html)，97.0% → 100.0% |
+| 00:26 | 自建工程的实际导出，点击 C1 上限与图中 R1 | [图纸与检查项](marginal.study.html)，[原始导出记录](walkthrough-evidence.json) |
+| 00:52 | 在合成网表上，回放 Qwen 的 5.5 V 误答，查第 10 行 | [实测会话](agent.html)，[核对推荐上限与绝对极限](../docs/AGENT_SESSION.md) |
+| 01:07 | 对照单独补 VLOGIC 和 BUS，比较原方案与候选 | [MCP 记录](../docs/agent-session.json)。电压为假设，顺序由宿主决定 |
+| 01:37 | LFM 首轮弃答，第二轮经换序与原文核验后继续 | [四模型对照页](agents.html)，[八次实际会话](../docs/agent-runs/README.md) |
+| 01:47 | 四个公开工程，图纸定位抽查和电气判断分开列 | [逐板汇总](../docs/BOARD_BENCHMARK.md)，3,158 项初始待确认 |
+| 01:53 | 本地复验命令及适用范围 | `python scripts/quickcheck.py` 用保存的模型回答重新运行工具 |
+
+参赛版复用工程演示的 0–17 秒、33–59 秒，以及 Agent 短片的 4–49 秒。其余画面由[制片脚本](record_contest.cjs)实际操作本地页面、截取面板并根据汇总数据编排。重点框和字幕为后期标注，手册误答来自实际推理。工程演示 00:59 的故意错标反例仅在原片中出现。
+
+## 110 秒工程演示
+
 [观看或下载 MP4](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4) · [中文字幕](walkthrough.srt) · [封面](walkthrough-cover.png) · [六组运行记录](walkthrough-evidence.json) · [中点电压实验](bridge.html) · [四板数据](../docs/board-benchmark.json) · [引脚实验与实机对照](../docs/PIN_LIMITS.md)
 
 [![同样是 49 V，为什么会越限？](walkthrough-cover.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-v0.9.mp4)
@@ -64,9 +87,32 @@ node demo/record_agent.cjs --preview
 node demo/record_agent.cjs
 ```
 
-[短片脚本](record_agent.cjs)先校验实测记录与离线页面，再用浏览器操作页面并编排重点标注。输出位于 `demo/out/agent-film/`。发布版为 1080p、25 fps，已完整解码 1,350 帧，无音轨。两部片的封装、帧数和字幕连续性由 `tests/test_demo_video.py` 检查，入口字幕和章节由 `scripts/test_study_ui.cjs` 与 SRT 对照。
+[短片脚本](record_agent.cjs)先校验实测记录与离线页面，再用浏览器操作页面并编排重点标注。输出位于 `demo/out/agent-film/`。发布版为 1080p、25 fps，已完整解码 1,350 帧，无音轨。三部片的封装、帧数和字幕连续性由 `tests/test_demo_video.py` 检查，入口字幕和章节由 `scripts/test_study_ui.cjs` 与 SRT 对照。
 
-## 主片发布文案
+## 如何复拍两分钟参赛版
+
+准备上述浏览器、Node.js、Playwright Core 和 FFmpeg 环境。保留两部发布原片，脚本在剪辑前会检查文件摘要。无需加载任何模型或打开编辑器。
+
+```powershell
+node demo/record_contest.cjs --preview
+node demo/record_contest.cjs
+```
+
+预览只输出新拍画面、字幕和时间表。第二条命令生成 `demo/out/contest-film/contest.mp4`、封面、SRT 和 `contest-evidence.json`。脚本先核对工程示例和本机模型回放，再独立比较画面和字幕条，排除底部动态进度条。成片 3,000 帧，逐帧检查时间顺序和结构相似度。已有本次制片目录时可用 `node demo/record_contest.cjs --verify-render` 单独重做对照。结构相似度仅衡量与本地素材的一致性，无法验证电气结论。
+
+## 参赛版发布文案
+
+```text
+同样是 49 V，为什么会越限？裕量哨兵审查嘉立创 EDA 原理图 #嘉立创EDA AI生态热身赛
+
+投板前，10 kΩ 电阻的功率占用是 96.0%。如果阻值下偏 5%，它还合格吗？
+两分钟看完一次复核。点选公差边界，反查嘉立创 EDA 原理图，再看工具如何拦下本机模型误读的 5.5 V。片中保留了模型弃答和错误选择，也保留了候选方案通过后原设计的违规记录。
+自建工程和四个公开工程均用编辑器副本验证。演示电压为假设，没有实物测量。实际选型仍需工程师复核。
+源码与复验 https://github.com/xiexu-fengshuang/margin-sentinel
+#嘉立创EDA AI生态热身赛
+```
+
+## 110 秒工程演示发布文案
 
 **标题**
 
