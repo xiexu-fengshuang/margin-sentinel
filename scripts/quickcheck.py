@@ -16,6 +16,7 @@ from margin_sentinel.review import digest
 from scripts.agent_case import check_page as check_agent
 from scripts.bridge_example import CASES, sweep
 from scripts.model_lab import check_page
+from scripts.paired_example import paired_runs
 
 
 def require(condition, message):
@@ -85,6 +86,43 @@ def check_window(out: Path):
     require(checksum == digest(doc) and doc == published, "published operating input differs")
     print("+    VIN  4.45 V is at 74.2% of 6 V but 200 mV below the 4.65 V minimum   |   gate exit 1")
     return {"conditions": len(rows), "margins_v": [s[2] for s in status], "exit": 1}
+
+
+def check_paired(out: Path):
+    """Regenerate the public pairing demo and verify each displayed CLI outcome."""
+    sample = ROOT / "examples/paired"
+    first = cli("scan", "--netlist", sample/"bench.enet", "--config", sample/"config.json",
+                "--review", "--report-name", "paired", "--out", out)
+    source = first["study"]["html"]
+    published = read_review(ROOT / "demo/paired.html")
+    expected = published.pop("paired_runs")
+    sheet = cli("triage", "--report", source, "--out", out)
+    require(read_review(Path(sheet["json"])) == published, "paired checklist changed")
+    plan = sheet["rail_plan"]
+    require(plan["first_two"]["covered"] == 3 and plan["best"]["covered"] == 4
+            and plan["best"]["nets"] == ["HI", "LO"] and plan["gain"] == 1,
+            "unexpected two-rail recommendation")
+    require(len(expected) == 8 and paired_runs(Path(source), out) == expected,
+            "published pair hypotheses differ from a fresh replay")
+    seen = []
+    for row in expected:
+        # The fixture is checked against its fixed inputs. Never execute text from HTML.
+        args = [arg for net, v in row["rails"].items() for arg in ("--rail", f"{net}={v:g}")]
+        result = cli("recheck", "--report", source, "--out", out, *args)
+        data = report(result)
+        findings = data["original"]["runs"][0]["findings"]
+        checks = [{"ref": f["designator"], "severity": f["severity"],
+                   "reason": f["unknown_reason"], "ratio": f["ratio"]}
+                  for f in sorted(findings, key=lambda f: f["designator"])]
+        require(result["recheck"]["parent_sha256"] == published["review_sha256"]
+                and result["study"]["review_sha256"] == row["review_sha256"]
+                and result["summary"]["by_severity"] == row["counts"] and checks == row["checks"],
+                "paired command disagrees with the displayed experiment")
+        seen.append([row["counts"][k] for k in ("pass", "violation", "critical", "unknown")])
+    require(seen == [[3, 0, 0, 4], [2, 0, 0, 5], [2, 0, 0, 5], [1, 0, 0, 6], [1, 0, 0, 6],
+                     [0, 4, 0, 3], [0, 0, 4, 3], [0, 0, 0, 7]], "unexpected two-rail results")
+    print("+    HI/LO  4 covered vs 3 ranked   |   8 CLI rechecks including equal potentials")
+    return {"pairs": 6, "runs": len(seen), "gain": plan["gain"], "covered": plan["best"]["covered"]}
 
 
 def check_bridge(out: Path):
@@ -237,6 +275,7 @@ def check(out: Path, *, live=False, work_root=None):
     evidence["pins"] = check_pins(out)
     evidence["operating"] = check_window(out)
     evidence["bridge"] = check_bridge(out)
+    evidence["paired"] = check_paired(out)
     evidence["agent"] = check_agent()
     require(evidence["agent"] == {"model_calls": 3, "tool_calls": 9, "extra_checks": 2,
                                   "chosen": "VLOGIC", "used": "BUS"}, "MCP review changed")

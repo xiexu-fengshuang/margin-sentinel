@@ -32,6 +32,7 @@ ASSETS = [
     *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/") for key in ("lfm", "ibm", "qwen", "smol")),
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
     "docs/board-benchmark.json", "docs/pin-benchmark.json",
+    "scripts/paired_example.py", "examples/paired/bench.enet", "examples/paired/config.json", "demo/paired.html",
     *("examples/bridge/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/operating/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/pins/" + file for file in ("bench.enet", "config.json", "plan.json")),
@@ -100,6 +101,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
         "打开 demo/agent.html 看 Qwen 实际回答、MCP 工具调用和三条网络的补录对照。\n"
+        "打开 demo/paired.html 选择两条电压输入，查看七只电容的 8 组独立复算。\n"
         "打开 demo/bridge.html 试调串联电容的中点电位，对照四组约束推导。\n"
         "打开 demo/operating.study.html 比较充电输入的工作范围和耐压上限。\n"
         "补充实验可打开 demo/pins.study.html 对比不同工况下的引脚间压差。\n"

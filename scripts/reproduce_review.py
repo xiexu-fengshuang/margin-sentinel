@@ -15,6 +15,7 @@ from margin_sentinel.pipeline import scan_netlist
 from margin_sentinel.recheck import read_review, recheck
 from margin_sentinel.triage import render_sheet, triage
 from scripts.bridge_example import CASES, sweep
+from scripts.paired_example import paired_runs
 
 
 def reproduce(work: Path, publish: bool) -> None:
@@ -52,6 +53,16 @@ def reproduce(work: Path, publish: bool) -> None:
                           study_path=vin / "plan.json", report_name="operating", llm_mode="host",
                           llm_responses=ROOT / "docs/host-run/ip5306-bound.json")["study"]
     assert window["original"]["by_severity"]["violation"] == 2
+    paired = ROOT / "examples/paired"
+    start = scan_netlist(paired / "bench.enet", config_path=paired / "config.json", out_dir=work,
+                         review=True, report_name="paired")["study"]
+    budget = triage(Path(start["html"]), work)
+    assert budget["rail_plan"]["best"]["nets"] == ["HI", "LO"]
+    assert budget["rail_plan"]["gain"] == 1
+    demo = read_review(Path(budget["json"]))
+    demo["paired_runs"] = paired_runs(Path(start["html"]), work)
+    pairs_page = work / "paired.html"
+    pairs_page.write_text(render_sheet(demo), encoding="utf-8", newline="\n")
     bridge = ROOT / "examples/bridge"
     floating = scan_netlist(bridge / "bench.enet", config_path=bridge / "config.json", out_dir=work,
                             study_path=bridge / "plan.json", report_name="bridge")["study"]
@@ -64,7 +75,7 @@ def reproduce(work: Path, publish: bool) -> None:
                       "sweep": sweep(source, condition, candidate)})
     preview = work / "bridge.html"
     preview.write_text(render_sheet({"cases": cases}), encoding="utf-8", newline="\n")
-    for src, name in [(source, "bridge.study.html"), (preview, "bridge.html"),
+    for src, name in [(pairs_page, "paired.html"), (source, "bridge.study.html"), (preview, "bridge.html"),
                       (Path(window["html"]), "operating.study.html"), (Path(extra["html"]), "pins.study.html"), (Path(first["html"]), "review.study.html"), (inputs, "rails.json"),
                       (Path(checklist["html"]), "checklist.html"), (Path(thresholds["html"]), "thresholds.html"),
                       (Path(corner["html"]), "corners.study.html"),

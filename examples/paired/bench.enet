@@ -1,0 +1,146 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-paired-inputs",
+  "components": {
+    "cap1": {
+      "props": {
+        "Designator": "C1",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "A"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "cap2": {
+      "props": {
+        "Designator": "C2",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "A"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "cap3": {
+      "props": {
+        "Designator": "C3",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "B"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "cap4": {
+      "props": {
+        "Designator": "C4",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "HI"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "LO"
+        }
+      }
+    },
+    "cap5": {
+      "props": {
+        "Designator": "C5",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "HI"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "LO"
+        }
+      }
+    },
+    "cap6": {
+      "props": {
+        "Designator": "C6",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "HI"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "LO"
+        }
+      }
+    },
+    "cap7": {
+      "props": {
+        "Designator": "C7",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "HI"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "LO"
+        }
+      }
+    }
+  }
+}

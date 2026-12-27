@@ -11,7 +11,7 @@ from . import __version__
 from .bounds import network_bounds
 from .normalize import Component
 from .recheck import restore_components, verified_review
-from .review import digest, priorities
+from .review import digest, plan_two_rails, rail_dependencies, rank_rails
 from .rules import evaluate, rail_voltage, summarize, voltage_critical_at
 from .study import BASE, scenario
 
@@ -135,14 +135,19 @@ def analyze(components, cfg, *, net=None):
     unknown = Counter(f["unknown_reason"] for f in findings if f["severity"] == "unknown")
     pairs = differential_limits(components, cfg, findings)
     ratings = rating_groups(components, findings)
-    missing = priorities(components, cfg, findings)
+    dependencies = list(rail_dependencies(components, cfg, findings))
+    missing = rank_rails(dependencies)
     count = sum(p["checks"] for p in pairs)
+    eligible = {check for check, _ in dependencies}
     result = {
+        "input_labels": {f["id"]: f'{f["designator"]} · {f["rule_label"]}'
+                         for f in findings if f["id"] in eligible},
         "summary": summarize(findings), "unresolved_by_reason": dict(sorted(unknown.items())),
         "coverage": {"checks": len(findings), "inverted": count, "not_inverted": len(findings) - count,
                      "pairs": len(pairs), "missing_rails": len(missing), "rating_groups": len(ratings),
                      "missing_ratings": sum(g["checks"] for g in ratings)},
         "rails": missing, "ratings": ratings, "pairs": pairs,
+        "rail_plan": plan_two_rails(dependencies, missing),
         "bounds": network_bounds(components, cfg, findings, pairs),
     }
     if net is not None:
@@ -213,6 +218,8 @@ def _net_focus(data, components, settings, net, findings):
               "first_limits": [{"nets": g["nets"], "first_violation": g["constraints"][0]}
                                for g in pairs[:3]],
               "missing": next((r for r in data["rails"] if r["net"] == net), None)}
+    if result["missing"]:
+        result["companion"] = next((c for c in data["rail_plan"]["companions"] if c["first"] == net), None)
     hits = [c for c in graph["conflicts"] if net in c["nets"] or net in (c["start"], c["end"])]
     if hits:
         witness = hits[0]
@@ -278,11 +285,13 @@ def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = 
             raise ValueError("refusing to overwrite a linked file or review input")
     paths["json"].write_text(encoded + "\n", encoding="utf-8", newline="\n")
     paths["html"].write_text(render_sheet(data), encoding="utf-8", newline="\n")
-    base = {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs", "bounds"}},
+    base = {"ok": True, **{k: v for k, v in data.items() if k not in {"rails", "ratings", "pairs", "bounds", "rail_plan", "input_labels"}},
             "bound_summary": data["bounds"]["summary"], **{k: str(v) for k, v in paths.items()}}
     if focus is not None:
         if focus["pair_count"] or focus["missing"] or focus["status"] not in ("given", "no_constraints") or focus.get("on_witness"):
             focus["view"] = paths["html"].as_uri() + "#net=" + quote(net, safe="")
+        if focus["missing"]:
+            focus["rail_view"] = paths["html"].as_uri() + "#rail=" + quote(net, safe="")
         return {**base, "focus": focus}
     top_parts = [{k: v for k, v in g.items() if k not in {"ids", "refs"}} | {"examples": g["refs"][:3]}
                  for g in data["ratings"][:5]]
@@ -298,5 +307,6 @@ def triage(report: Path, out: Path, *, condition: str = BASE, candidate: bool = 
         for key in ("lower", "upper"):
             item[key] = {k: v for k, v in r[key].items() if k != "edge"} if r[key] else None
         intervals.append(item)
-    return {**base, "top_conflicts": conflicts, "top_intervals": intervals,
+    plan = {k: v for k, v in data["rail_plan"].items() if k not in {"joint_checks", "companions"}}
+    return {**base, "rail_plan": plan, "top_conflicts": conflicts, "top_intervals": intervals,
             "top_rails": data["rails"][:5], "top_ratings": top_parts, "top_pairs": top_pairs}

@@ -117,6 +117,14 @@ def test_published_board_benchmark_scopes_and_counts():
             assert graph["status"] == ("no_conflict_found" if graph["checks"] else "no_constraints")
             assert graph["one_sided"] == graph["conflicts"] == graph["skipped_nets"] == 0
             assert graph["nets"] == graph["bounded"] + graph["unbounded"]
+        planning = diff["two_rail_plan"]
+        n = new["missing_rails"]
+        assert planning["pairs_tested"] == n * (n-1) // 2
+        assert sum(planning[k] for k in ("one_missing", "two_missing", "more_missing")) == (
+            r["before_reasons"].get("rail_unmapped", 0))
+        assert 0 <= planning["ranked"] <= planning["best"] <= planning["one_missing"] + planning["two_missing"]
+        assert planning["gain"] == planning["best"] - planning["ranked"]
+        counts.update(planning)
         graph = diff["bounds"]
         assert graph["checks"] <= new["inverted"] and graph["nets"] <= new["missing_rails"]
         assert graph["checks"] - diff["earlier_bounds"]["checks"] == diff["overload_replaced"]
@@ -131,4 +139,6 @@ def test_published_board_benchmark_scopes_and_counts():
             counts[key] += r[key]
     assert counts == {"pages":71,"components":2225,"symbols":2296,"checks":3210,"resolved":99,
                       "inverted":2371, "replaced":663, "pairs":1216,
-                      "bounded":900, "unbounded":334, "groups":390, "included":2308}
+                      "bounded":900, "unbounded":334, "groups":390, "included":2308,
+                      "one_missing":876, "two_missing":1497, "more_missing":42, "pairs_tested":386389,
+                      "best":159, "ranked":159, "gain":0}

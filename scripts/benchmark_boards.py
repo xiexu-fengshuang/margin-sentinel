@@ -45,6 +45,33 @@ def cache_hash() -> str:
     return digest({p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(CACHE.glob("*.json"))})
 
 
+def pair_coverage(sheet: dict) -> dict:
+    """Verify the sparse result on every pair using only anonymous indices here.
+
+    No electrical results are inferred. Only aggregate counts leave the work
+    directory, without board net names or original check identifiers.
+    """
+    data = read_review(Path(sheet["json"]))
+    plan = data["rail_plan"]
+    index = {r["net"]: i for i, r in enumerate(data["rails"])}
+    singles = [r["sole"] for r in data["rails"]]
+    shared = {tuple(index[net] for net in row["nets"]): len(row["ids"])
+              for row in plan["joint_checks"]}
+    if sum(singles) != plan["one_missing"] or sum(shared.values()) != plan["two_missing"]:
+        raise ValueError("inconsistent voltage input counts")
+    # Small pinned benchmark only. The actual tool never iterates over all pairs.
+    maximum = max(singles, default=0)
+    tried = 0
+    for i, first in enumerate(singles):
+        for j in range(i + 1, len(singles)):
+            maximum = max(maximum, first + singles[j] + shared.get((i, j), 0))
+            tried += 1
+    if maximum != plan["best"]["covered"]:
+        raise ValueError("two-rail plan differs from exhaustive coverage")
+    return {**{k: plan[k] for k in ("one_missing", "two_missing", "more_missing", "gain")},
+            "ranked": plan["first_two"]["covered"], "best": maximum, "pairs_tested": tried}
+
+
 def compare_ratings(staging: Path, config: Path | None, scan, review: dict) -> dict:
     catalogue = staging / "reference-cache"
     catalogue.mkdir()
@@ -75,6 +102,7 @@ def compare_ratings(staging: Path, config: Path | None, scan, review: dict) -> d
     new_sheet = triage(Path(scan["study"]["json"]), staging)
     return {
         "earlier_coverage": old_sheet["coverage"], "coverage": new_sheet["coverage"],
+        "two_rail_plan": pair_coverage(new_sheet),
         "earlier_bounds": old_sheet["bound_summary"], "bounds": new_sheet["bound_summary"],
         "overload_before": sum(f["unknown_reason"] == "overload_only" for f in old_items.values()),
         "overload_replaced": len(replaced),

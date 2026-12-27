@@ -117,14 +117,14 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "margin_sentinel_triage",
         "title": "列出缺失资料、反算压差并检查未知网络的约束冲突",
-        "description": "从同版本审查快照列出待核实的网络电压和料号资料，反算两端阻容阈值，合并指定引脚约束，给出未知电位的必要区间或冲突证据。仅对该工况成立，不得据此补写电压或判定安全。",
+        "description": "从同版本审查快照列出待核实的网络电压和料号资料，比较最多两条电压能补齐的输入，反算两端阻容阈值，合并指定引脚约束，给出未知电位的必要区间或冲突证据。仅对该工况成立，不得据此补写电压或判定安全。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "report": {"type": "string", "description": "原始 .study.html 或 .study.json"},
                 "condition": {"type": "string", "description": "工况名，默认基准"},
                 "candidate": {"type": "boolean", "description": "改用候选额定值"},
-                "net": {"type": "string", "description": "精确网名。只收取该网络的推导路径及全局统计，报告仍含全量数据"},
+                "net": {"type": "string", "description": "精确网名。只收取该网络的推导路径、关联检查、补录搭配及全局统计，报告仍含全量数据"},
                 "out_dir": {"type": "string"},
             },
             "required": ["report"],

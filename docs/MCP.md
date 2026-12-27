@@ -74,6 +74,8 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 {"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"margin_sentinel_triage","arguments":{"report":"demo/bridge.study.html","condition":"降压","net":"MID","out_dir":"demo/out"}}}
 ```
 
+在 `examples/paired/bench.enet` 的[七电容实验](TRIAGE.md#只能核对两条电压时)中，不传 `net` 可读 `rail_plan.first_two` 与 `rail_plan.best`。前两条能覆盖 3 项电压输入，最优组合能覆盖 4 项。若先选 HI，传 `net="HI"` 可查看 `focus.companion` 和 `focus.rail_view`。`added` 为给定首网后再补第二条可多覆盖的检查数。不要把这些数字写成已解决数或违规数，应先取得对应电压再调用 `margin_sentinel_recheck`。
+
 ### 离线补录与复算
 
 下面的请求可以在初始化后发送，路径相对服务器的工作目录。

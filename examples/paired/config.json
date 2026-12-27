@@ -1,0 +1,7 @@
+{
+  "name": "合成示例 · 两条电压输入",
+  "part_ratings_cache": null,
+  "rails": {
+    "GND": 0
+  }
+}

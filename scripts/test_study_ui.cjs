@@ -382,3 +382,39 @@ function checkVideoPlayer(){
 }
 checkVideoPlayer();
 console.log("OK: silent films, 15 chapters, 30 caption seeks and pending metadata");
+
+{
+  const paired=new JSDOM(fs.readFileSync("demo/paired.html","utf8"),{runScripts:"dangerously"});
+  const q=s=>paired.window.document.querySelector(s);
+  assert.match(q(".rail-plan .best").textContent,/最多覆盖 4 项.*HI \+ LO/);
+  assert.match(q(".rail-plan b").textContent,/覆盖 3 项/);
+  assert.equal(paired.window.document.querySelectorAll(".cells > .pass").length,3);
+  q(".apply-best").click();
+  assert.match(q("#next-net option:checked").textContent,/LO/);
+  assert.match(q(".rail-plan details p").textContent,/C4 · 耐压裕量.*C7/);
+  for (const [idx,state,count,hi,lo] of [[0,"violation",4,12,1],[1,"critical",4,9,1],[2,"unknown",7,3.3,3.3]]){
+    paired.window.document.querySelectorAll(".sample-run button")[idx].click();
+    assert.equal(paired.window.document.querySelectorAll(".cells > ."+state).length,count);
+    assert.equal(paired.window.document.querySelectorAll(".cells > span").length,7);
+    const [scan,recheck,key]=Array.from(paired.window.document.querySelectorAll(".sample-run code"),n=>n.textContent);
+    assert.equal(scan,"python -m margin_sentinel.cli scan --netlist examples/paired/bench.enet --config examples/paired/config.json --review --report-name paired --out demo/out");
+    assert.equal(recheck,"python -m margin_sentinel.cli recheck --report demo/out/paired.study.html --rail HI="+hi+" --rail LO="+lo+" --out demo/out");
+    assert.match(key,/^[a-f0-9]{64}$/);
+  }
+  assert.match(q(".sample-run .muted").textContent,/同/);
+  assert.equal(q(".rail-plan details p").textContent.split("、").length,4);
+  const choice=q("#next-net");
+  choice.selectedIndex=0;
+  choice.dispatchEvent(new paired.window.Event("change"));
+  assert.match(q(".rail-plan b").textContent,/覆盖 2 项/);
+  assert.match(q(".rail-plan button").textContent,/多覆盖 2 项/);
+  q(".rail-plan button").click();
+  assert.match(q(".rail-plan b").textContent,/覆盖 4 项/);
+  assert.equal(q(".cells b").textContent,"C1");
+  paired.window.location.hash="#rail=LO";
+  paired.window.dispatchEvent(new paired.window.Event("hashchange"));
+  assert.equal(q("#panel h2").textContent,"LO");
+  assert.match(q("#next-net option:checked").textContent,/HI/);
+  paired.window.close();
+  console.log("OK: joint voltage inputs, all three HI/LO cases, command text and focused view");
+}
