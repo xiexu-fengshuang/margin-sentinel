@@ -27,9 +27,12 @@ WHEEL = f"margin_sentinel-{__version__}-py3-none-any.whl"
 ASSETS = [
     "index.html", "LICENSE", "scripts/quickcheck.py", "scripts/bridge_example.py",
     "scripts/agent_case.py", "scripts/agent_case.html", "scripts/mcp_client.py", "docs/agent-session.json",
+    "scripts/agent_matrix.py", "scripts/agent_matrix.html", "demo/agents.html", "docs/agent-runs/README.md",
+    *(f"docs/agent-runs/{phase}/{key}.json" for phase in ("baseline", "retry")
+      for key in ("lfm", "ibm", "qwen", "smol")),
     *("scripts/" + f for f in ("model_lab.py", "model_lab.html", "benchmark_supply.py", "local_supply.py")),
     *("examples/supply/" + f for f in ("bench.enet", "config.json", "models.json", "expected.json", *EXCERPTS)),
-    *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/") for key in ("lfm", "ibm", "qwen", "smol")),
+    *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/", "retry/") for key in ("lfm", "ibm", "qwen", "smol")),
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
     "docs/board-benchmark.json", "docs/pin-benchmark.json",
     "scripts/paired_example.py", "examples/paired/bench.enet", "examples/paired/config.json", "demo/paired.html",
@@ -100,6 +103,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
+        "打开 demo/agents.html 查看四个本机模型的八次 MCP 实测，切换轮次检查弃答前后的差异。\n"
         "打开 demo/agent.html 看 Qwen 实际回答、MCP 工具调用和三条网络的补录对照。\n"
         "打开 demo/paired.html 选择两条电压输入，查看七只电容的 8 组独立复算。\n"
         "打开 demo/bridge.html 试调串联电容的中点电位，对照四组约束推导。\n"

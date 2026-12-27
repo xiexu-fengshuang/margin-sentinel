@@ -1,0 +1,239 @@
+{
+  "version": "0.9.0",
+  "key": "lfm",
+  "model": "LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+  "sha256": "b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5",
+  "options": [
+    "--offline",
+    "--no-ui",
+    "--reasoning",
+    "off",
+    "-c",
+    "8192",
+    "-np",
+    "1",
+    "-ngl",
+    "auto"
+  ],
+  "started_utc": "2026-12-27T11:49:06+00:00",
+  "engine": "version: 1.2.0-dev (build 13435, commit 0c93da0d7)",
+  "status": "no_rating",
+  "reason": "abstained",
+  "inference": {
+    "direct": {
+      "request_sha256": "370be079ca5e7d7caecac22aca76c946dfee03e4449f7a26653de2a11f162142",
+      "ms": 990,
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 770,
+        "total_tokens": 785,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": {
+        "voltage_max_v": 5.5
+      }
+    },
+    "focused": {
+      "request_sha256": "e0dc16311cdfeccddcd102452927e2a98119e6e0dc0c1594b23b36689c64e297",
+      "ms": 104,
+      "usage": {
+        "completion_tokens": 9,
+        "prompt_tokens": 150,
+        "total_tokens": 159,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "answer": {
+        "choice": "NONE"
+      }
+    }
+  },
+  "events": [
+    {
+      "key": "request",
+      "id": 3,
+      "tool": "margin_sentinel_scan_netlist",
+      "arguments": {
+        "netlist": "examples/study/bus.enet",
+        "config": "examples/study/missing.json",
+        "datasheets": "fixtures/datasheets",
+        "review": true,
+        "include_findings": false,
+        "llm": "host",
+        "report_name": "request",
+        "llm_requests_out": "$run/requests.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "3c1dea6564f48177dd871ec4e4c3a07d9b71c8dce58b4a2810c13e309287c5cd",
+        "verdict": "incomplete",
+        "by_severity": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 9
+        },
+        "unmapped": [
+          {
+            "net": "BUS",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:filter",
+              "voltage:diode",
+              "power:bleed"
+            ]
+          },
+          {
+            "net": "VLOGIC",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:logic",
+              "current:load",
+              "power:load"
+            ]
+          }
+        ],
+        "extractions": []
+      }
+    },
+    {
+      "key": "direct",
+      "id": 4,
+      "tool": "margin_sentinel_scan_netlist",
+      "arguments": {
+        "netlist": "examples/study/bus.enet",
+        "config": "examples/study/missing.json",
+        "datasheets": "fixtures/datasheets",
+        "review": true,
+        "include_findings": false,
+        "llm": "host",
+        "report_name": "direct",
+        "llm_responses": "$run/direct-response.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "4600fca74a5a8fabaf61c7efb1d66861e830b269d224d82dcd2acae63f082fea",
+        "verdict": "incomplete",
+        "by_severity": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 9
+        },
+        "unmapped": [
+          {
+            "net": "BUS",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:filter",
+              "voltage:diode",
+              "power:bleed"
+            ]
+          },
+          {
+            "net": "VLOGIC",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:logic",
+              "current:load",
+              "power:load"
+            ]
+          }
+        ],
+        "extractions": [
+          {
+            "part": "C181692",
+            "values": {
+              "voltage_max_v": null,
+              "power_w": null,
+              "current_rating_a": null
+            },
+            "applied": [],
+            "rejected": {
+              "voltage_max_v": "not_absolute_or_rated"
+            },
+            "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+            "host_hash_matched": true,
+            "source_lines": {}
+          }
+        ]
+      }
+    },
+    {
+      "key": "focused",
+      "id": 5,
+      "tool": "margin_sentinel_scan_netlist",
+      "arguments": {
+        "netlist": "examples/study/bus.enet",
+        "config": "examples/study/missing.json",
+        "datasheets": "fixtures/datasheets",
+        "review": true,
+        "include_findings": false,
+        "llm": "host",
+        "report_name": "focused",
+        "llm_responses": "$run/focused-response.json",
+        "out_dir": "$run"
+      },
+      "isError": false,
+      "result": {
+        "ok": true,
+        "review_sha256": "1bca0799d2c5b1bbd6601e67d4e4158546689967927e004d6cb0e3b3609d9e3f",
+        "verdict": "incomplete",
+        "by_severity": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 9
+        },
+        "unmapped": [
+          {
+            "net": "BUS",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:filter",
+              "voltage:diode",
+              "power:bleed"
+            ]
+          },
+          {
+            "net": "VLOGIC",
+            "sole": 4,
+            "affected": 4,
+            "examples": [
+              "voltage:logic",
+              "current:load",
+              "power:load"
+            ]
+          }
+        ],
+        "extractions": [
+          {
+            "part": "C181692",
+            "values": {
+              "voltage_max_v": null,
+              "power_w": null,
+              "current_rating_a": null
+            },
+            "applied": [],
+            "rejected": {},
+            "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+            "host_hash_matched": true,
+            "source_lines": {}
+          }
+        ]
+      }
+    }
+  ]
+}

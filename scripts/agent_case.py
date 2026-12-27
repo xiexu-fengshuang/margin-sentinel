@@ -24,6 +24,10 @@ CASE = "examples/study/"
 TOOLS = {"scan_netlist", "triage", "recheck"}
 
 
+class SupplyNotVerified(ValueError):
+    """A model abstained or selected a line that cannot establish the rating."""
+
+
 def require(test, message):
     if not test:
         raise ValueError(message)
@@ -103,6 +107,9 @@ class Review:
 
     def ask(self, key, query):
         record = (infer(self.send, query) if self.send else self.archived["inference"][key])
+        return self.verify_answer(key, query, record)
+
+    def verify_answer(self, key, query, record):
         require(record["request_sha256"] == digest(body_for(query)), f"model request mismatch: {key}")
         require(validate_answer(record["answer"], query), f"model answer format mismatch: {key}")
         self.outputs[key] = record
@@ -139,6 +146,9 @@ class Review:
                          datasheets="fixtures/datasheets", review=True, include_findings=False,
                          llm="host", report_name=label, **extra)
 
+    def on_abstention(self, request):
+        raise SupplyNotVerified("abstained")
+
     def run(self):
         handshake = self.client.initialize()
         require(handshake["server"]["version"] == __version__ and handshake["protocol"] == VERSION,
@@ -158,10 +168,16 @@ class Review:
         value, reason = bind_choice(request, labels.get(choice, "NONE"))
         accepted = self.scan("focused", {request["id"]: value})
         trace, = accepted["llm"]["extractions"]
-        require(reason == "accepted" and trace["host_hash_matched"] and trace["applied"] == ["voltage"]
+        if reason != "accepted":
+            require(not trace["applied"], "a rejected source line changed the rating")
+            if reason != "abstained":
+                raise SupplyNotVerified(reason)
+            accepted = self.on_abstention(request)
+            trace, = accepted["llm"]["extractions"]
+        require(trace["host_hash_matched"] and trace["applied"] == ["voltage"]
                 and trace["values"][FIELD] == 6 and trace["source_lines"][FIELD] == 10,
                 "no verified IP5306 supply rating; stop this demonstration")
-        require(not raw["llm"]["extractions"][0]["applied"] or direct[FIELD] == value[FIELD],
+        require(not raw["llm"]["extractions"][0]["applied"] or direct[FIELD] == trace["values"][FIELD],
                 "a different voltage was used without evidence")
         # These are explicit test assumptions from the repository. Do not infer a rail
         # from the model's choice, a necessary interval or an unrelated report.

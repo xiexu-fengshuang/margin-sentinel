@@ -145,6 +145,23 @@ def read_vote(record: dict, query: tuple) -> str:
     return record["answer"]["choice"]
 
 
+def verified_pair(row, req, options):
+    questions = paired_queries(options)
+    if row["text_sha256"] != req["text_sha256"]:
+        raise ValueError("source changed")
+    if list(questions) != [item["line"] for item in row["pairs"]]:
+        raise ValueError("expected a complete ordered set of rating lines")
+    votes = {}
+    for pair in row["pairs"]:
+        line = pair["line"]
+        first, second = questions[line]
+        votes[line] = read_vote(pair["first"], first) + read_vote(pair["second"], second)
+    answer, reason, pick = paired_decision(req, votes)
+    if row["decision"] != reason or row["choice"] != pick:
+        raise ValueError("recorded paired decision mismatch")
+    return answer, reason, pick, votes
+
+
 def verify_paired(work: Path, requests: list, key: str, trace: dict) -> dict:
     """Score raw classifications and checked ratings independently, before and after binding."""
     by_id = records_by_id(requests, key, trace)
@@ -153,19 +170,7 @@ def verify_paired(work: Path, requests: list, key: str, trace: dict) -> dict:
     for req in requests:
         row = by_id[req["id"]]
         options = candidates(request_text(req))
-        questions = paired_queries(options)
-        if row["text_sha256"] != req["text_sha256"]:
-            raise ValueError("source changed")
-        if list(questions) != [item["line"] for item in row["pairs"]]:
-            raise ValueError("expected a complete ordered set of rating lines")
-        votes = {}
-        for pair in row["pairs"]:
-            line = pair["line"]
-            first, second = questions[line]
-            votes[line] = read_vote(pair["first"], first) + read_vote(pair["second"], second)
-        answer, reason, pick = paired_decision(req, votes)
-        if row["decision"] != reason or row["choice"] != pick:
-            raise ValueError("recorded paired decision mismatch")
+        answer, reason, pick, votes = verified_pair(row, req, options)
         answers[req["id"]] = answer
         part = req["part"]
         ref = expected[part]
@@ -189,6 +194,50 @@ def verify_paired(work: Path, requests: list, key: str, trace: dict) -> dict:
     return metrics
 
 
+def verify_retry(work: Path, requests: list, key: str, trace: dict) -> dict:
+    """Check the trigger independently and replay the selected line into the host."""
+    if trace.get("retry_abstention") is not True:
+        raise ValueError("expected a conditional retry trace")
+    by_id = records_by_id(requests, key, trace)
+    expected = read(CASE / "expected.json")
+    answers, scores = {}, []
+    calls, incomplete = 0, 0
+    for req in requests:
+        row = by_id[req["id"]]
+        options = candidates(request_text(req))
+        prompt, labels = focused_query(options)
+        selected = row["focused"]
+        if (row["text_sha256"] != req["text_sha256"]
+                or selected["request_sha256"] != digest(body_for(prompt))
+                or not validate_answer(selected["answer"], prompt)):
+            raise ValueError("invalid focused result for conditional retry")
+        label = selected["answer"]["choice"]
+        calls += 1
+        if label == "NONE":
+            if row.get("initial_decision") != "abstained" or "pairs" not in row:
+                raise ValueError("expected a recorded retry after NONE")
+            answer, reason, pick, votes = verified_pair(row, req, options)
+            calls += 2 * len(votes)
+            incomplete += sum(pair.count("?") for pair in votes.values())
+        else:
+            if {"pairs", "choice", "initial_decision"} & row.keys():
+                raise ValueError("unexpected retry after a concrete answer")
+            pick = labels[label]
+            answer, reason = bind_choice(req, pick)
+            if row["decision"] != reason:
+                raise ValueError("unexpected decision for a direct selection")
+        answers[req["id"]] = answer
+        target = expected[req["part"]]
+        chosen = next((r for r in options if r["id"] == pick), None)
+        line = chosen["line"] if chosen else None
+        scores.append({"part": req["part"], "initial": label, "decision": reason, "line": line,
+                       "correct_line": line == target["line"], "applied_v": answer[FIELD],
+                       "expected_v": target[FIELD]})
+    report = replay_scan(work, answers, expected, scores)
+    return {**summarize(key, scores, report), "calls": calls, "incomplete": incomplete,
+            "retried": sum(s["initial"] == "NONE" for s in scores)}
+
+
 def main():
     models = read(CASE / "models.json")
     parser = argparse.ArgumentParser(description=__doc__)
@@ -197,7 +246,9 @@ def main():
     parser.add_argument("--model", choices=list(models), action="append")
     parser.add_argument("--out", type=Path, default=ROOT / "demo/out/supply")
     parser.add_argument("--replay", type=Path, help="read saved model traces instead of running inference")
-    parser.add_argument("--paired", action="store_true", help="compare both A/B orders for each rating row")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paired", action="store_true", help="compare both A/B orders for each rating row")
+    mode.add_argument("--retry-abstention", action="store_true", help="only run both A/B orders after NONE")
     args = parser.parse_args()
     if args.replay and (args.server or args.weights):
         parser.error("use --replay alone or provide --server and --weights")
@@ -215,9 +266,11 @@ def main():
             weights = args.weights / spec["filename"]
             if weights.stat().st_size != spec["size"] or file_hash(weights) != spec["sha256"]:
                 raise ValueError(f"weight digest mismatch: {spec['filename']}")
-            _, trace = run(args.server, weights, requests, compare=not args.paired, paired=args.paired)
+            _, trace = run(args.server, weights, requests, compare=not (args.paired or args.retry_abstention),
+                           paired=args.paired, retry_abstention=args.retry_abstention)
             write(work / "trace.json", trace)
-        metrics = (verify_paired if args.paired else verify)(work, requests, key, trace)
+        verify_trace = verify_retry if args.retry_abstention else verify_paired if args.paired else verify
+        metrics = verify_trace(work, requests, key, trace)
         write(work / "scores.json", metrics)
         print(key, {k: v for k, v in metrics.items() if k not in ("model", "rows")}, flush=True)
         if metrics["wrong_applied"]:

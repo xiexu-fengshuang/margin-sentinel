@@ -65,3 +65,62 @@ assert.equal(get("#modelName").textContent,"IBM Granite 4.0 1B");
 assert.deepEqual(errors,[]);
 dom.window.close();
 console.log("OK:",total,"lab views, four examples, source lines and keyboard navigation");
+
+{
+  const page=new JSDOM(fs.readFileSync("demo/agents.html","utf8"),
+    {runScripts:"dangerously",virtualConsole:consoleForPage});
+  const doc=page.window.document;
+  const get=selector=>doc.querySelector(selector);
+  const all=selector=>Array.from(doc.querySelectorAll(selector));
+  const payload=JSON.parse(get("#payload").textContent);
+  assert.deepEqual(errors,[]);
+  assert.match(get("#delta").textContent,/3 \/ 4\s*→\s*4 \/ 4/);
+  assert.match(get("#counts").textContent,/25 次推理.*67 次工具调用/);
+  assert.match(get("#broader").textContent,/86 次推理.*正确采用 18 个.*错误采用 0 个/);
+  assert.equal(all("#models button").length,4);
+  assert.equal(all("#mode button").length,2);
+  assert.equal(all("#excerpts div").length,4);
+  assert.deepEqual(JSON.parse(get("#scores").textContent),payload.excerpts);
+  let calls=0;
+  for(const card of all("#models button")){
+    card.click();
+    for(const tab of all("#mode button")){
+      tab.click();
+      const row=payload[tab.dataset.round].find(r=>r.key===card.dataset.key);
+      assert.equal(get("#name").textContent,payload.labels[row.key]);
+      assert.equal(get("#models [aria-pressed=true]"),card);
+      assert.equal(get("#mode [aria-pressed=true]"),tab);
+      assert.equal(get("#result").dataset.open,String(row.status!=="complete"));
+      assert.equal(get("#events").open,false);
+      assert.equal(get("#weight").open,false);
+      assert.doesNotMatch(get("#detail").textContent,/undefined|NaN|null/);
+      if(row.status==="complete"){
+        assert.match(get("#result").textContent,/2 项违规、1 项临界.*9 项通过/);
+        assert.match(get("#facts").textContent,/6 V · 第 10 行/);
+        assert.ok(get("#facts").textContent.includes(row.inference.priority.answer.choice));
+        assert.match(get("#facts").textContent,/BUS/);
+      }else{
+        assert.match(get("#result").textContent,/本轮未完成.*abstained/);
+        assert.doesNotMatch(get("#facts").textContent,/BUS/);
+      }
+      get("#inference summary").click();
+      assert.deepEqual(JSON.parse(get("#inference pre").textContent),row.inference);
+      get("#weight summary").click();
+      assert.equal(JSON.parse(get("#weight pre").textContent).sha256,row.sha256);
+      get("#events summary").click();
+      const events=all("#calls details");
+      assert.equal(events.length,row.events.length);
+      events.forEach((entry,i)=>{
+        entry.querySelector("summary").click();
+        assert.ok(entry.open);
+        assert.doesNotMatch(entry.querySelector("summary").textContent,/undefined/);
+        assert.deepEqual(JSON.parse(entry.querySelector("pre").textContent),row.events[i]);
+        calls++;
+      });
+    }
+  }
+  assert.equal(calls,67);
+  assert.deepEqual(errors,[]);
+  page.window.close();
+  console.log("OK: 8 agent sessions, 67 tool calls, saved answers and conditional retries");
+}

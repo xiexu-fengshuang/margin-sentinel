@@ -1,0 +1,221 @@
+{
+  "version": "0.9.0",
+  "model": "smollm2-1.7b-instruct-q4_k_m.gguf",
+  "sha256": "decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33",
+  "engine": "version: 1.2.0-dev (build 13435, commit 0c93da0d7)",
+  "options": [
+    "--offline",
+    "--no-ui",
+    "--reasoning",
+    "off",
+    "-c",
+    "8192",
+    "-np",
+    "1",
+    "-ngl",
+    "auto"
+  ],
+  "records": [
+    {
+      "id": "datasheet:C181692",
+      "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+      "focused": {
+        "request_sha256": "e0dc16311cdfeccddcd102452927e2a98119e6e0dc0c1594b23b36689c64e297",
+        "ms": 752,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 192,
+          "total_tokens": 212,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "answer": {
+          "choice": "A"
+        }
+      },
+      "decision": "accepted"
+    },
+    {
+      "id": "datasheet:C427602",
+      "text_sha256": "22d65c8c105948e278770710fb4f18540fdf870635d744a2e77cf864f1026e27",
+      "focused": {
+        "request_sha256": "9830960277e39b3d1ffdf9054fe673ccd043ae08d1fe1f96ef1ecfecb56e5ac2",
+        "ms": 168,
+        "usage": {
+          "completion_tokens": 17,
+          "prompt_tokens": 294,
+          "total_tokens": 311,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "B"
+        }
+      },
+      "decision": "ambiguous_number"
+    },
+    {
+      "id": "datasheet:C11337",
+      "text_sha256": "a9c104bc7771ab70cd6e1e49137b6c9c246b12cc57e78a213d4c0f070a5c231d",
+      "focused": {
+        "request_sha256": "2952eacfc9e707a8493d0886bc2137c5e9f04b8dacbf84bdb9858153abfc5cac",
+        "ms": 202,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 249,
+          "total_tokens": 269,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "B"
+        }
+      },
+      "decision": "not_input_supply"
+    },
+    {
+      "id": "datasheet:SYN-A",
+      "text_sha256": "6f7fbae900fed7792df18fa2249d8b0481d9b0dfbf8de8421b01bf3561f6c038",
+      "focused": {
+        "request_sha256": "0a35a5187b8beb8f724236379dd287986ad2b32937dfaadd2956ffc9a382164a",
+        "ms": 155,
+        "usage": {
+          "completion_tokens": 17,
+          "prompt_tokens": 237,
+          "total_tokens": 254,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "B"
+        }
+      },
+      "decision": "accepted"
+    },
+    {
+      "id": "datasheet:SYN-B",
+      "text_sha256": "a7b5eb2511d4bfd03046d07a9dae8ab7a917a8d96f4289b5d357726b90c9bfdb",
+      "focused": {
+        "request_sha256": "975613015ce51a8ece0f287436573dd0d0b8bf20a239c69a3415620e1295403d",
+        "ms": 183,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 216,
+          "total_tokens": 236,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "A"
+        }
+      },
+      "decision": "transient_not_continuous"
+    },
+    {
+      "id": "datasheet:SYN-C",
+      "text_sha256": "2282d93d4822d8c7c4f270501b66f4a62c5dc455f5edd4e4420df7f47a3f7edd",
+      "focused": {
+        "request_sha256": "6583b60653b68e3709ba1a78702289bbd90a1b04a241daf4c22ea54980427dd9",
+        "ms": 151,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 208,
+          "total_tokens": 228,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "B"
+        }
+      },
+      "decision": "transient_not_continuous"
+    },
+    {
+      "id": "datasheet:SYN-D",
+      "text_sha256": "baa78c8e1d94419ca2a3266eb3b253c97808402382d7fe6733951b3c2fad92f6",
+      "focused": {
+        "request_sha256": "ef666ed272fee6a40e055d3a6495cf086b4711c0e94609fb7f552dcd7a403b01",
+        "ms": 129,
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 195,
+          "total_tokens": 213,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "A"
+        }
+      },
+      "decision": "not_input_supply"
+    },
+    {
+      "id": "datasheet:SYN-E",
+      "text_sha256": "cd7c7d47b24a126aef06cf28b7435ae63578273656ff4e183e15a7ce8bb4207e",
+      "focused": {
+        "request_sha256": "46f81e5dea7c68ff2897bf5bd3b9245dbc38191613cc2227739e15d9d9831dbb",
+        "ms": 163,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 203,
+          "total_tokens": 223,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "A"
+        }
+      },
+      "decision": "accepted"
+    },
+    {
+      "id": "datasheet:SYN-F",
+      "text_sha256": "1ece3481e21720a37ff66b793b61991ebe1d4ee554e6cb91d2ac5faf14dcfd52",
+      "focused": {
+        "request_sha256": "3d50c96e4fcd542c95ded7d938cf64ab889f2f93c8ce29df1b659986d4d7b854",
+        "ms": 142,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 190,
+          "total_tokens": 210,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "A"
+        }
+      },
+      "decision": "not_input_supply"
+    },
+    {
+      "id": "datasheet:SYN-G",
+      "text_sha256": "681d5d9cc71987a70cd8c9bacd5bf2283808fef765ca358135da8869fedb64d7",
+      "focused": {
+        "request_sha256": "157a27111500f17bf00617a788b1215b2dcaef2708741fbfa01117848d21060d",
+        "ms": 156,
+        "usage": {
+          "completion_tokens": 20,
+          "prompt_tokens": 209,
+          "total_tokens": 229,
+          "prompt_tokens_details": {
+            "cached_tokens": 151
+          }
+        },
+        "answer": {
+          "choice": "A"
+        }
+      },
+      "decision": "transient_not_continuous"
+    }
+  ],
+  "retry_abstention": true
+}

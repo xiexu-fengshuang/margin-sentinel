@@ -14,6 +14,7 @@ from margin_sentinel import __version__
 from margin_sentinel.recheck import read_review
 from margin_sentinel.review import digest
 from scripts.agent_case import check_page as check_agent
+from scripts.agent_matrix import check_page as check_matrix
 from scripts.bridge_example import CASES, sweep
 from scripts.model_lab import check_page
 from scripts.paired_example import paired_runs
@@ -280,6 +281,14 @@ def check(out: Path, *, live=False, work_root=None):
     require(evidence["agent"] == {"model_calls": 3, "tool_calls": 9, "extra_checks": 2,
                                   "chosen": "VLOGIC", "used": "BUS"}, "MCP review changed")
     print("+    Qwen replay   |   9 MCP calls and 2 single-net comparisons   |   BUS exposes 2 violations")
+    matrix = evidence["matrix"] = check_matrix()
+    first, second = matrix["baseline"], matrix["retry"]
+    require((first["complete"], second["complete"], first["inferences"] + second["inferences"],
+             first["mcp"] + second["mcp"], first["corrected"] + second["corrected"]) == (3, 4, 25, 67, 6)
+            and matrix["excerpts"] == {"calls": 86, "retried": 10, "applied": 18,
+                                       "wrong_applied": 0, "incomplete": 0}, "agent matrix changed")
+    print("+    8 agent sessions   |   25 saved replies, 67 MCP calls   |   3/4 then 4/4 complete")
+    print("+    Conditional retry   |   86 saved replies   |   18/24 supported ratings, 0 misapplied")
     evidence["lab"] = check_page()
     require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
             "local model evidence changed")

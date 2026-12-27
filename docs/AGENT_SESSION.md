@@ -1,6 +1,6 @@
 # 本机 Agent 会话实测
 
-[54 秒无声短片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-agent.mp4) · [逐句字幕](../demo/agent.srt) · [会话原始记录](agent-session.json)
+[54 秒无声短片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-agent.mp4) · [逐句字幕](../demo/agent.srt) · [会话原始记录](agent-session.json) · [另看四套本机权重的两轮对照](agent-runs/README.md)
 
 **两条电源各能补齐四项检查，先查哪条？** 在 [单文件实测页](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/agent.html) 点 BUS、VLOGIC 和 AUX，可比较分别补录一个输入后的结论。展开每一步，能看到实际调用参数与返回字段节选。离线复验只需要 Python 3.10 或更高版本。
 

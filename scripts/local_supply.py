@@ -136,10 +136,22 @@ def infer(send, query: tuple, *, capture_failure=False) -> dict:
     return {**record, "answer": value}
 
 
-def run(server: Path, model: Path, requests: list, *, compare=False, paired=False) -> tuple[dict, dict]:
+def classify_rows(request, ask):
+    """One bounded, two-order pass. No retry loop or model-provided number."""
+    votes, records = {}, []
+    for line, pair in paired_queries(candidates(request_text(request))).items():
+        first, second = (ask(f"line{line}_{i}", query) for i, query in enumerate(pair))
+        records.append({"line": line, "first": first, "second": second})
+        votes[line] = "".join(r["answer"]["choice"] if r["answer"] else "?" for r in (first, second))
+    answer, reason, choice = paired_decision(request, votes)
+    return answer, reason, choice, records
+
+
+def run(server: Path, model: Path, requests: list, *, compare=False, paired=False,
+        retry_abstention=False) -> tuple[dict, dict]:
     answers, records = {}, []
-    if paired and compare:
-        raise ValueError("run paired and baseline comparisons separately")
+    if sum((paired, compare, retry_abstention)) > 1:
+        raise ValueError("choose one local review strategy")
     if not requests:
         raise ValueError("no datasheet requests")
     model_hash = file_hash(model)
@@ -150,14 +162,11 @@ def run(server: Path, model: Path, requests: list, *, compare=False, paired=Fals
                 raise ValueError("duplicate request id")
             options = candidates(text)
             row = {"id": req["id"], "text_sha256": req["text_sha256"]}
+            def ask(_, query):
+                return infer(send, query, capture_failure=True)
+
             if paired:
-                row["pairs"] = []
-                votes = {}
-                for line, pair in paired_queries(options).items():
-                    first, second = (infer(send, q, capture_failure=True) for q in pair)
-                    row["pairs"].append({"line": line, "first": first, "second": second})
-                    votes[line] = "".join(r["answer"]["choice"] if r["answer"] else "?" for r in (first, second))
-                answers[req["id"]], row["decision"], row["choice"] = paired_decision(req, votes)
+                answers[req["id"]], row["decision"], row["choice"], row["pairs"] = classify_rows(req, ask)
                 records.append(row)
                 continue
             prompt, labels = focused_query(options)
@@ -167,10 +176,15 @@ def run(server: Path, model: Path, requests: list, *, compare=False, paired=Fals
             row["focused"] = infer(send, prompt)
             label = row["focused"]["answer"]["choice"]
             choice = "NONE" if label == "NONE" else labels[label]
-            answers[req["id"]], row["decision"] = bind_choice(req, choice)
+            if retry_abstention and label == "NONE":
+                row["initial_decision"] = "abstained"
+                answers[req["id"]], row["decision"], row["choice"], row["pairs"] = classify_rows(req, ask)
+            else:
+                answers[req["id"]], row["decision"] = bind_choice(req, choice)
             records.append(row)
     return answers, {"version": __version__, "model": model.name, "sha256": model_hash,
-                     "engine": build, "options": OPTIONS, "records": records}
+                     "engine": build, "options": OPTIONS, "records": records,
+                     **({"retry_abstention": True} if retry_abstention else {})}
 
 
 def main():
@@ -179,14 +193,18 @@ def main():
     parser.add_argument("--model", type=Path, required=True, help="trusted local GGUF weights")
     parser.add_argument("--requests", type=Path, required=True, help="scan --llm host --llm-requests-out file")
     parser.add_argument("--out", type=Path, required=True, help="new directory for answers and trace")
-    parser.add_argument("--paired", action="store_true", help="classify each rating row with both A/B orders")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paired", action="store_true", help="classify each rating row with both A/B orders")
+    mode.add_argument("--retry-abstention", action="store_true",
+                      help="after an explicit NONE only, classify each candidate once in both A/B orders")
     args = parser.parse_args()
     try:
         if args.out.exists():
             raise ValueError("choose a new output directory")
         payload = json.loads(args.requests.read_text(encoding="utf-8-sig"))
         requests = [r for r in payload["requests"] if r.get("type") == "datasheet_extraction"]
-        answers, trace = run(args.server, args.model, requests, paired=args.paired)
+        answers, trace = run(args.server, args.model, requests, paired=args.paired,
+                             retry_abstention=args.retry_abstention)
         args.out.mkdir(parents=True)
         for name, obj in (("answers", answers), ("trace", trace)):
             (args.out / (name + ".json")).write_text(
