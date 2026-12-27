@@ -143,7 +143,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 <div class="row"><h2>亲手复核六个问题</h2><span class="note">点击任一报告，浏览器返回即可切换。无需安装软件或联网。</span></div>
 <div class="grid">
 <a class="card" href="demo/corners.study.html"><div class="row"><span class="num">01　合成网表</span><b>↗</b></div><h3>同样是 49 V，为什么会越限？</h3><p>点 R1 的“标称阻值”，再点边界 3。阻值下偏 5%，功率占用从 96.0% 升到 101.1%。</p></a>
-<a class="card" href="demo/thresholds.html"><div class="row"><span class="num">02　反算阈值</span><b>↗</b></div><h3>压差到多少时会触线？</h3><p>按 250 mW、9.5 kΩ 反算，约 48.734 V 触发功率违规。展开 R1 查看公式和来源。</p></a>
+<a class="card" href="demo/thresholds.html"><div class="row"><span class="num">02　反算阈值</span><b>↗</b></div><h3>压差到多少时会触线？</h3><p>试把 BUS 从 49 V 调到 48 V，看 R1 从违规回到临界。展开公式可核对 48.734 V 的分界。</p></a>
 <a class="card" href="demo/marginal.study.html"><div class="row"><span class="num">03　自建 EDA 工程</span><b>↗</b></div><h3>这颗电容在图纸哪里？</h3><p>选择 C1 上限格，查看图中红圈。点“候选复验”对比 104% 与 65%，图纸保留原设计。</p></a>
 <a class="card" href="demo/bus.study.html"><div class="row"><span class="num">04　宿主回答回放</span><b>↗</b></div><h3>模型给出的 6 V 有依据吗？</h3><p>点击 U1 耐压格，核对手册章节、行号和文本摘要。运行下方命令可复验故意填错的 5.5 V。</p></a>
 <a class="card" href="demo/checklist.html"><div class="row"><span class="num">05　缺失资料</span><b>↗</b></div><h3>应该先确认哪条电压？</h3><p>查看 BUS 影响的检查数，再切到相关压差。即使能算出阈值，电压未知时仍需确认。</p></a>
@@ -186,6 +186,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
   <h3>四个公开工程　·　实机验证</h3>
   <p>71 页原理图，2,225 个器件。每板抽查两次编辑器选中结果，共 8 次。3,210 条电气检查中有 3,158 条初始待确认。</p>
   <p>在四个工程上各变更一条电压假设，99 项变得可判定。剩余 3,059 项仍需补充资料。实验电压未经实物测量。</p>
+  <p>另对 1,216 个网络对构造五组输入，网页试算与 Python 逐项比较 23,710 次，等级一致。</p>
   <a href="docs/board-benchmark.json">查看每板统计与耗时 →</a>　<a href="docs/pin-benchmark.json">引脚实测记录 →</a>
  </div>
 </section>

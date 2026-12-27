@@ -172,6 +172,32 @@ const bounds=new JSDOM(fs.readFileSync("demo/thresholds.html","utf8"), {runScrip
 const threshold=selector=>bounds.window.document.querySelector(selector);
 assert.match(threshold("#panel").textContent,/48\.73397/);
 assert.match(threshold("#panel").textContent,/9500 Ω/);
+const trial=(a,b)=>{
+  const left=threshold("#trial-0"),right=threshold("#trial-1");
+  left.value=a;right.value=b;right.oninput();
+  return Array.from(threshold("#trial-list").children,row=>row.dataset.level);
+};
+const snapshot=threshold("#payload").textContent;
+assert.deepEqual(trial("48","0"),["critical","critical","pass"]);
+assert.deepEqual(trial("50","1"),["violation","critical","pass"]);
+assert.deepEqual(trial("−49","0"),["violation","critical","pass"]);
+assert.deepEqual(trial("3.3","3.3"),["unknown","unknown","unknown"]);
+assert.deepEqual(trial("","0"),[]);
+assert.match(threshold("#trial-summary").textContent,/还缺 BUS/);
+for(const bad of ["0x42","5V","Infinity","1e999","1e-999","--4","NaN"]){
+  assert.deepEqual(trial(bad,"0"),[]);
+  assert.equal(threshold("#trial-0").getAttribute("aria-invalid"),"true");
+}
+threshold("#trial-reset").click();
+assert.equal(threshold("#trial-0").value,"49");
+assert.deepEqual(trial("48.73397","0"),["critical","critical","pass"]);
+assert.match(threshold(".trial-row small").textContent,/原始比值 0\.999.*违规条件 ≥ 1/);
+threshold("#trial-direct").click();
+threshold(".presets button:nth-child(2)").click();
+assert.equal(threshold(".trial-row").dataset.level,"violation");
+threshold("#trial-reset").click();
+assert.match(threshold("#trial-summary").textContent,/1 项违规/);
+assert.equal(threshold("#payload").textContent,snapshot);
 threshold("#query").value="r2";
 threshold("#query").oninput();
 assert.match(threshold("#panel h2").textContent,/VLOGIC/);
@@ -417,4 +443,80 @@ console.log("OK: silent films, 15 chapters, 30 caption seeks and pending metadat
   assert.match(q("#next-net option:checked").textContent,/HI/);
   paired.window.close();
   console.log("OK: joint voltage inputs, all three HI/LO cases, command text and focused view");
+}
+
+// Independently evaluate the browser's numeric inputs against Python's actual forward checks.
+// Each sample exercises two signed voltages and then the unsigned differential alone.
+{
+  const {execFileSync}=require("node:child_process");
+  const refs=JSON.parse(execFileSync("python",["scripts/trial_reference.py"],
+    {encoding:"utf8",maxBuffer:8*1024*1024}));
+  assert.deepEqual(refs.map(r=>r.label),["default","derated","operating"]);
+  let samples=0,checks=0;
+  for(const ref of refs){
+    const view=new JSDOM(ref.html,{runScripts:"dangerously"});
+    const q=selector=>view.window.document.querySelector(selector);
+    const original=q("#payload").textContent;
+    const initial=q("#trial-list").textContent;
+    const first=JSON.parse(original).pairs[0].constraints[0];
+    const compare=(expected,tag)=>{
+      const rows=Array.from(q("#trial-list").children);
+      assert.equal(rows.length,Object.keys(expected).length,tag);
+      for(const row of rows){
+        const [severity,ratio]=expected[row.dataset.check];
+        assert.equal(row.dataset.level,severity,tag+" "+row.dataset.check);
+        if(ratio==null)assert.equal(row.dataset.ratio,undefined);
+        else assert.ok(Math.abs(Number(row.dataset.ratio)-ratio)<=.000050000001,tag);
+        checks++;
+      }
+    };
+    for(const [hi,lo,expected] of ref.cases){
+      q("#trial-nodes").click();
+      const label=ref.label+" "+hi+" / "+lo;
+      q("#trial-0").value=hi;q("#trial-1").value=lo;q("#trial-0").oninput();
+      compare(expected,label);
+      q("#trial-direct").click();
+      assert.equal(Number(q("#trial-magnitude").value),Math.abs(hi-lo));
+      compare(expected,label+" differential");
+      samples++;
+    }
+    const presets=Array.from(q(".presets").children);
+    if(first.critical_v!=null){
+      presets[0].click();
+      assert.equal(q("#trial-list").firstChild.dataset.level,"critical");
+    }
+    presets.at(-2).click();
+    assert.equal(q("#trial-list").firstChild.dataset.level,first.violation_operator===">"?"pass":"violation");
+    presets.at(-1).click();
+    assert.equal(q("#trial-list").firstChild.dataset.level,"violation");
+    const slider=q("#trial-slider");
+    slider.value=0;slider.oninput();
+    assert.ok(Array.from(q("#trial-list").children).every(r=>r.dataset.level==="unknown"));
+    slider.value=500;slider.oninput();
+    assert.equal(Number(q("#trial-magnitude").value),first.violation_v/2);
+    const v=q("#trial-magnitude");
+    v.value=-4;v.oninput();
+    assert.equal(q("#trial-list").children.length,0);
+    assert.equal(v.getAttribute("aria-invalid"),"true");
+    v.value=400;v.oninput();
+    assert.match(q(".trial-diff small").textContent,/按输入值/);
+    assert.equal(slider.value,"1250");
+    assert.equal(q("#trial-list").firstChild.dataset.level,"violation");
+    q("#trial-reset").click();
+    assert.equal(q("#trial-nodes").getAttribute("aria-pressed"),"true");
+    assert.equal(q("#trial-list").textContent,initial);
+    assert.equal(q("#payload").textContent,original);
+    view.window.close();
+  }
+  console.log("OK:",samples,"signed voltage pairs and",checks,"browser verdicts compared to Python");
+  const smoke=JSON.parse(execFileSync("python",["-c",[
+    "import json",
+    "from pathlib import Path",
+    "from tempfile import TemporaryDirectory",
+    "from scripts.trial_reference import verify_board",
+    "with TemporaryDirectory() as folder:",
+    "    print(json.dumps(verify_board(Path('demo/review.study.html'), Path(folder))))",
+  ].join("\n")],{encoding:"utf8"}));
+  assert.deepEqual(smoke,{pairs:2,checks:7,inputs:10,comparisons:70});
+  console.log("OK: 70 full board trial checks on the synthetic review");
 }

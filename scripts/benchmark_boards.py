@@ -204,6 +204,12 @@ def run_one(name: str, opts, staging: Path) -> dict:
     comparison["after_input_bounds"] = triage(Path(output["study"]["json"]), staging)["bound_summary"]
     print(f"  {name}: {counts['pages']} pages, {counts['symbols']} symbols. Verifying selection...", flush=True)
     selected = probe(source, staging, report, index)
+    trials = {}
+    if opts.verify_trials:
+        from scripts.trial_reference import verify_board
+
+        print(f"  {name}: verifying pair trials against the forward rules...", flush=True)
+        trials["browser_trials"] = verify_board(report, staging)
     if selected != 2:
         raise ValueError(f"{name}: could not verify two independent selections")
     def reasons(items):
@@ -213,7 +219,7 @@ def run_one(name: str, opts, staging: Path) -> dict:
     return {
         "case": name, "eda": scan["report"]["eda"]["version"], "components": targets, **counts,
         "split_components": sum("units" in t for t in index["targets"].values()),
-        "ratings_comparison": comparison,
+        "ratings_comparison": comparison, **trials,
         "live_selections": selected, "checks": summary["total"], "before": summary["by_severity"],
         "before_reasons": before_reasons, "after_reasons": after_reasons,
         "test_inputs_v": rails, "after": output["summary"]["by_severity"],
@@ -233,6 +239,8 @@ def main() -> None:
     pager.add_argument("--pager", type=Path, help="optional imported EDA-Pager.eprj3 directory")
     pager.add_argument("--pager-archive", type=Path, help="verify and import the pinned upstream ZIP")
     parser.add_argument("--case", choices=SAMPLES, action="append")
+    parser.add_argument("--verify-trials", action="store_true",
+                        help="compare every differential pair with the browser (Node and jsdom required)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not args.work_root.is_dir():

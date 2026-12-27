@@ -88,6 +88,7 @@ def test_selects_split_symbol_and_another_page():
 
 def test_published_board_benchmark_scopes_and_counts():
     evidence = json.loads((ROOT/"docs/board-benchmark.json").read_text(encoding="utf-8"))
+    table = (ROOT / "docs/BOARD_BENCHMARK.md").read_text(encoding="utf-8").splitlines()
     assert evidence["version"] == __version__
     assert evidence["viewer_commit"] == bench.VIEWER_REVISION
     assert evidence["pager_archive_sha256"] == pager.SHA256
@@ -103,6 +104,8 @@ def test_published_board_benchmark_scopes_and_counts():
         assert r["pages"] == r["previews"] and r["live_selections"] == 2
         assert r["scan_seconds"] > 0 and r["median_recheck_seconds"] > 0
         assert r["identical_rechecks"] == 3
+        time_row, = [line for line in table if line.startswith("| "+name+" ") and line.endswith(" s |")]
+        assert time_row.endswith(f"| {r['scan_seconds']:.3f} s | {r['median_recheck_seconds']:.3f} s |")
         for step in ("before","after"):
             assert sum(r[step].values()) == r["checks"]
             assert sum(r[step+"_reasons"].values()) == r[step]["unknown"]
@@ -117,6 +120,12 @@ def test_published_board_benchmark_scopes_and_counts():
             assert graph["status"] == ("no_conflict_found" if graph["checks"] else "no_constraints")
             assert graph["one_sided"] == graph["conflicts"] == graph["skipped_nets"] == 0
             assert graph["nets"] == graph["bounded"] + graph["unbounded"]
+        assert r["browser_trials"] == {
+            "pairs": new["pairs"], "checks": new["inverted"], "inputs": 5 * new["pairs"],
+            "comparisons": 10 * new["inverted"],
+        }
+        displayed = " | ".join(f"{r['browser_trials'][key]:,}" for key in ("pairs", "checks", "inputs", "comparisons"))
+        assert f"| {name} | {displayed} |" in table
         planning = diff["two_rail_plan"]
         n = new["missing_rails"]
         assert planning["pairs_tested"] == n * (n-1) // 2

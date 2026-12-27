@@ -2,7 +2,7 @@
   "version": "0.9.0",
   "platform": "Windows",
   "python": "3.12.10",
-  "started_utc": "2026-12-27T11:36:35+00:00",
+  "started_utc": "2026-12-27T16:39:50+00:00",
   "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
   "cache_sha256": "1c0f50189219e2777b368186d456eb5c820b6eeb05eda1fe5669fe66ecaab99a",
   "cases": [
@@ -85,6 +85,12 @@
           "skipped_nets": 0
         }
       },
+      "browser_trials": {
+        "pairs": 16,
+        "checks": 29,
+        "inputs": 80,
+        "comparisons": 290
+      },
       "live_selections": 2,
       "checks": 44,
       "before": {
@@ -118,8 +124,8 @@
       "resolved": 1,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 17.678,
-      "median_recheck_seconds": 0.013,
+      "scan_seconds": 11.682,
+      "median_recheck_seconds": 0.015,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -202,6 +208,12 @@
           "skipped_nets": 0
         }
       },
+      "browser_trials": {
+        "pairs": 571,
+        "checks": 1105,
+        "inputs": 2855,
+        "comparisons": 11050
+      },
       "live_selections": 2,
       "checks": 1537,
       "before": {
@@ -240,8 +252,8 @@
       "resolved": 47,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 102.92,
-      "median_recheck_seconds": 0.553,
+      "scan_seconds": 102.81,
+      "median_recheck_seconds": 0.535,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -324,6 +336,12 @@
           "skipped_nets": 0
         }
       },
+      "browser_trials": {
+        "pairs": 602,
+        "checks": 1183,
+        "inputs": 3010,
+        "comparisons": 11830
+      },
       "live_selections": 2,
       "checks": 1534,
       "before": {
@@ -360,8 +378,8 @@
       "resolved": 49,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 114.358,
-      "median_recheck_seconds": 0.535,
+      "scan_seconds": 115.44,
+      "median_recheck_seconds": 0.552,
       "identical_rechecks": 3,
       "config_sha256": "cd5e37451fbb8eff3d0d028189c6a70d7f43d9c9fdff4d18889b6a448dfec150"
     },
@@ -442,6 +460,12 @@
           "skipped_nets": 0
         }
       },
+      "browser_trials": {
+        "pairs": 27,
+        "checks": 54,
+        "inputs": 135,
+        "comparisons": 540
+      },
       "live_selections": 2,
       "checks": 95,
       "before": {
@@ -474,7 +498,7 @@
       "resolved": 2,
       "new_unknown": 0,
       "new_violations": 0,
-      "scan_seconds": 15.727,
+      "scan_seconds": 13.375,
       "median_recheck_seconds": 0.026,
       "identical_rechecks": 3,
       "config_sha256": "d713e40bc3aa0073adc945333884e15c458ee7a65f1e2c59624399eac86e3eea"

@@ -25,6 +25,8 @@
 
 ## 110 秒工程主片的操作和证据
 
+片中四板耗时来自 [12 月 15 日录制时的汇总](https://github.com/xiexu-fengshuang/margin-sentinel/blob/9cb42181cce35def2535ffc4d81f5d34d45107ee/docs/board-benchmark.json)。[当前汇总](../docs/board-benchmark.json)随新的实机复验更新。运行时间受负载影响，不能用来比较不同版本的性能。
+
 | 时间 | 画面与操作 | 如何复核 |
 | --- | --- | --- |
 | 00:00 | 合成网表，在 49 V 下点选标称 10 kΩ 和下偏 5% 的 R1，再切换候选 | [公差复验](corners.study.html)显示 96.0% → 101.1% → 50.5% |

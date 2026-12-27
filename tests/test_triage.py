@@ -188,3 +188,35 @@ def test_prevent_overwriting_input(tmp_path):
     with pytest.raises(ValueError, match="overwrite"):
         triage(same, tmp_path)
     assert same.read_bytes() == CORNERS.read_bytes()
+
+
+def test_browser_trial_inputs_follow_the_selected_component_groups(tmp_path):
+    from scripts.trial_reference import board_vectors
+
+    payload, counts = board_vectors(DEMO / "review.study.html", tmp_path)
+    assert counts == {"pairs": 2, "checks": 7, "inputs": 10, "comparisons": 70}
+    sheet = tmp_path / "synthetic.html"
+    sheet.write_text(payload["html"], encoding="utf-8")
+    data = read_review(sheet)
+    assert len(payload["vectors"]) == len(data["pairs"])
+    for group, runs in zip(data["pairs"], payload["vectors"]):
+        assert len(runs) == 5
+        zero, below, edge, over, negative = runs
+        assert zero == [0, 0, ["unknown"] * group["checks"]]
+        assert below[0] < edge[0] == group["violation_v"] < over[0]
+        assert edge[1] == below[1] == over[1] == 0
+        assert negative == [0, edge[0], edge[2]]
+        assert below[2][0] != "violation"
+        assert edge[2][0] == ("pass" if group["violation_operator"] == ">" else "violation")
+        assert over[2][0] == "violation"
+
+
+def test_browser_reference_only_uses_revalidated_reports(tmp_path):
+    from scripts.trial_reference import board_vectors
+
+    content = read_review(DEMO / "review.study.html")
+    content["config"]["rails"]["BUS"] = 48
+    changed = tmp_path / "invalid.json"
+    changed.write_text(json.dumps(content), encoding="utf-8")
+    with pytest.raises(ValueError, match="checksum"):
+        board_vectors(changed, tmp_path)

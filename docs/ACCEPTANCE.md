@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-27 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 903 项通过，无跳过。非 e2e 为 898 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-28 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 905 项通过，无跳过。非 e2e 为 900 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -100,6 +100,7 @@
 | A83 | 无声短片与逐句回看 | [54 秒短片](../demo/margin-sentinel-agent.mp4)含 11 句字幕，已完整解码 1,350 帧。`tests/test_demo_video.py` 检查两部片的单视频轨与连续字幕。真实 Chrome 离线点验 15 个章节和 30 句字幕，`scripts/test_study_ui.cjs` 检查切片与字幕同步。 | 通过 |
 | A84 | 两条电压输入的组合复核 | [七电容示例](../demo/paired.html)对照全部六种组合和两个额外工况。[260 组随机对照](../tests/test_rail_plan.py)核对全局选择和指定首网。四板按板穷举 386,389 组，最大覆盖数一致。[适用范围](TRIAGE.md#只能核对两条电压时) | 通过 |
 | A85 | 四模型会话与按需换序 | [两轮独立实测](agent-runs/README.md)保留弃答与错误提议。`python scripts/agent_matrix.py` 重跑 67 次 MCP 调用，并独立复核 86 次手册回答。`tests/test_agent_matrix.py` 验证触发条件和记录一致性。 | 通过 |
+| A86 | 离线压差试算 | [两端电位与纯压差](TRIAGE.md#在浏览器里试算)保留原报告，支持严格工作上限及临界配置。`scripts/test_study_ui.cjs` 在 480 组输入上对照 3,740 个 Python 正向等级。[四板独立核对](BOARD_BENCHMARK.md)另有 23,710 次等级比较。 | 通过 |
 
 `python scripts/quickcheck.py` 执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 

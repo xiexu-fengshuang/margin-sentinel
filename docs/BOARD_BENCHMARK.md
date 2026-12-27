@@ -1,15 +1,15 @@
 # 四个公开工程的实机复验
 
-2026-12-27（北京时间），Windows、Python 3.12.10、JLCEDA Pro 4.1.128.eafc08c8，裕量哨兵 0.9.0。测试分别验证工程导出、图纸定位和补录后的规则计算。见[原始汇总](board-benchmark.json)、[执行脚本](../scripts/benchmark_boards.py)和[汇总一致性测试](../tests/test_board_workflows.py)。
+2026-12-28（北京时间），Windows、Python 3.12.10、JLCEDA Pro 4.1.128.eafc08c8，裕量哨兵 0.9.0。测试分别验证工程导出、图纸定位和补录后的规则计算。见[原始汇总](board-benchmark.json)、[执行脚本](../scripts/benchmark_boards.py)和[汇总一致性测试](../tests/test_board_workflows.py)。
 
 ## 1　能否找到正确的器件
 
 | 公开工程 | 原理图页 / SVG 预览 | 器件 / 可定位位号 | 图纸符号 | 分单元器件 | 实机选中回读 | 首次扫描 | 离线复算中位数 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| RA6E2 · 地奇星RA6E2 | 1 / 1 | 35 / 35 | 38 | 1 | 2 / 2 | 17.678 s | 0.013 s |
-| X86-PC | 35 / 35 | 1,066 / 1,066 | 1,100 | 4 | 2 / 2 | 102.920 s | 0.553 s |
-| H610 | 34 / 34 | 1,060 / 1,060 | 1,094 | 4 | 2 / 2 | 114.358 s | 0.535 s |
-| EDA-Pager | 1 / 1 | 64 / 64 | 64 | 0 | 2 / 2 | 15.727 s | 0.026 s |
+| RA6E2 · 地奇星RA6E2 | 1 / 1 | 35 / 35 | 38 | 1 | 2 / 2 | 11.682 s | 0.015 s |
+| X86-PC | 35 / 35 | 1,066 / 1,066 | 1,100 | 4 | 2 / 2 | 102.810 s | 0.535 s |
+| H610 | 34 / 34 | 1,060 / 1,060 | 1,094 | 4 | 2 / 2 | 115.440 s | 0.552 s |
+| EDA-Pager | 1 / 1 | 64 / 64 | 64 | 0 | 2 / 2 | 13.375 s | 0.026 s |
 | 合计 | 71 / 71 | 2,225 / 2,225 | 2,296 | 9 | 8 / 8 | | |
 
 每个工程都从副本导出网表、BOM、图纸和坐标。一个器件可能有多个分单元符号。脚本检查位号数量、预览数量、全部符号坐标是否落在对应 SVG 范围内，并拒绝带有扫描警告的结果。再打开新副本，每板实机抽查两个位置，优先覆盖分单元及较远图页，核对当前文档、选中对象与视口。**8 次抽样验证不代表逐个操作了 2,296 个符号**。图纸覆盖率也不能用来代表电气判断的准确率。
@@ -74,7 +74,23 @@
 
 验证脚本额外枚举每块板的所有两两组合，与正式算法得出的最大覆盖数逐板比对。结果见 `ratings_comparison.two_rail_plan`。**这批公开工程上，原排序前两条与最优解的覆盖数相同。** 可在[七电容合成例](../demo/paired.html)验证一个原排序少覆盖一项的情况。上表的待补网络包括不能用于直流约束推导的网络，因此与上节 1,234 条不同。四板合计 159 项只描述所缺电压可补齐的数量。第 2 节的 99 项来自另一组单网假设的实际复算，两者不能相加。
 
-## 5　如何复现
+## 5　网页试算和原规则是否一致
+
+四个工程各自导出后，用 [Python 正向规则](../scripts/trial_reference.py)按网络对生成参考值，再由 [jsdom](../scripts/test_board_trials.cjs)逐一点击网页，比较两种输入方式和每条检查的等级。所有比较一致。试算全程在本机进行，不将原理图或用户的设计送入在线服务。
+
+| 工程 | 网络对 | 可反算的检查 | 假设输入 | 逐条等级比较 |
+| --- | ---: | ---: | ---: | ---: |
+| RA6E2 | 16 | 29 | 80 | 290 |
+| X86-PC | 571 | 1,105 | 2,855 | 11,050 |
+| H610 | 602 | 1,183 | 3,010 | 11,830 |
+| EDA-Pager | 27 | 54 | 135 | 540 |
+| 合计 | 1,216 | 2,371 | 6,080 | 23,710 |
+
+每对以其第一条违规线 T 为参照，分别计算两端电位 (0, 0)、(0.99999T, 0)、(T, 0)、(1.00001T, 0)、(0, T)，同时试算各自的绝对压差。每项检查因此比较 10 次。可点击[小型示例](../demo/thresholds.html)亲手复核。[适用范围](TRIAGE.md#在浏览器里试算)
+
+这些电位只用于验证计算实现，各对独立输入，不能拼成整板工况。没有实际给电路加电，也没有把初始待确认项改判为通过。结果只覆盖两端阻容中可反算的项目，不评价限值来源的正确性。
+
+## 6　如何复现
 
 先在本地安装支持 CLI 的专业版。以下为仓库根目录下的 PowerShell 命令。把两个环境变量改成自己的可执行文件和客户端允许访问的已有工程目录。程序会在该目录下创建临时子目录，测试结束后回收自己的副本并关闭自己的会话。
 
@@ -93,6 +109,14 @@ python scripts/benchmark_boards.py --work-root "$env:MARGIN_EDA_WORK_ROOT" --out
 
 ```powershell
 python scripts/benchmark_boards.py --work-root "$env:MARGIN_EDA_WORK_ROOT" --pager-archive real-cases/downloads/eda-pager.zip --output demo/out/board-benchmark.json
+```
+
+要同时重跑第 5 节的页面验证，需要 Node.js 与 jsdom。在根目录准备好依赖后给上述命令加 `--verify-trials`。以下命令保留独立输出，只有这个模式会记录 `browser_trials`。
+
+```powershell
+npm install --prefix demo/out/test-ui --ignore-scripts --no-audit --no-fund jsdom@26.1.0
+$env:NODE_PATH = (Resolve-Path demo/out/test-ui/node_modules).Path
+python scripts/benchmark_boards.py --verify-trials --work-root "$env:MARGIN_EDA_WORK_ROOT" --pager-archive real-cases/downloads/eda-pager.zip --output demo/out/board-trials.json
 ```
 
 原理图报告含完整图纸。仓库为本次测试发布统计、时间、输入与配置摘要，不附上游源工程、上游图纸、网表或完整交互报告。CI 无编辑器时只核对已有汇总与离线逻辑。需要验证实时导出时请运行上面的命令。

@@ -58,6 +58,8 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 
 在项目根目录运行 `python scripts/agent_case.py`。程序通过标准输入输出连接单独的 MCP 进程，重放三次本地模型回答，核对九次调用及两次补录对照。无需在线密钥或编辑器。可打开[交互会话页](../demo/agent.html)，对照[可复现的模型请求和工具返回](AGENT_SESSION.md)。同分约定只用于该示例，实际设计应结合电源时序和风险安排复核。
 
+使用 `python scripts/agent_matrix.py` 可复验[四个本机模型的两轮会话](agent-runs/README.md)，含一次弃答中止和一次换序复核。宿主先验证回答，工具再按数据来源复算，所有失败路径均保留。
+
 ### 缺项优先级与反算阈值
 
 ```json
