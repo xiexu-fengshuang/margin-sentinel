@@ -110,3 +110,9 @@ python scripts/benchmark_workbench.py --work-root "$env:MARGIN_EDA_WORK_ROOT" --
 ```
 
 第一个浏览器测试只使用仓库样例。第二个测试核对 C1 的两次定位和源工程文件摘要。最后一个脚本只写出公开工程的汇总统计。
+
+### 重录工作台动图
+
+[README 的六步动图](../demo/workbench.gif)由 [录制脚本](../demo/record_workbench.cjs)在本机启动工作台并用 Chrome 操作内置练习生成。脚本核对初审待确认数、两次功率占用和中点冲突，再实际下载复验包。字幕和点击框在录制时叠加，画面停留时间按阅读需要设置。
+
+沿用上面的 Node.js 和 Chrome 环境，准备好 FFmpeg 并把可执行文件路径写入环境变量 `FFMPEG`，或执行 `python -m pip install imageio-ffmpeg`。运行 `node demo/record_workbench.cjs` 会更新 `demo/workbench.gif`。中间帧保存在 `demo/out/bench-capture/`。

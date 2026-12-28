@@ -1,5 +1,7 @@
 # 裕量哨兵 v0.9.0 · 无声演示
 
+想先看操作，可以打开 [18 秒工作台动图](workbench.gif)，再[按步骤复算](../docs/WORKBENCH.md)。动图使用内置合成电路，电压来自假设。
+
 ## 两分钟参赛版
 
 **[下载两分钟无声参赛片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)**　·　[封面](contest-cover.png)　·　[23 句中文字幕](contest.srt)　·　[逐帧核对记录](contest-evidence.json)
