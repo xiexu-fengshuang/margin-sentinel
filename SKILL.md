@@ -81,6 +81,15 @@ For an offline review, only an exported JLCEDA `.enet` netlist (and optional BOM
 
 Exit codes: `0` normal, `1` when `--fail-on` is triggered, `2` on environment/pipeline errors.
 
+## Interactive local review
+
+For a hands-on review, run `python -m margin_sentinel.cli workbench` with Python 3.10+.
+Optionally pass an exported `.enet` and `--bom`, or a local `.eprj3` directory with a CLI-capable editor.
+The workbench uses a temporary loopback session. Keep its URL private. Names are suggestions only.
+Its baseline disables automatic name decoding and keeps ground aliases and explicit config values.
+Reproduce a downloaded edit with `recheck --report base.study.json --inputs inputs.json`.
+Treat the resulting bundle as sensitive design data, including drawings for live project inputs.
+
 ## Draft rail inference
 
 When a netlist has no rail mapping, generate a read-only draft:

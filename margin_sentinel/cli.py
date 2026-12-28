@@ -188,6 +188,12 @@ def _cmd_vendors(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_workbench(args: argparse.Namespace) -> int:
+    from .workbench_server import launch
+
+    return launch(args)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="margin-sentinel",
@@ -195,6 +201,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"margin-sentinel {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    bench = sub.add_parser("workbench", help="在本机浏览器审查 .enet 网表、补录电压并导出报告")
+    bench.add_argument("source", nargs="?", type=Path, help="可选 .enet 文件或 .eprj3 工程目录")
+    bench.add_argument("--config", type=Path, help="本机工作台的规则配置 JSON")
+    bench.add_argument("--bom", type=Path, help="与 .enet 一起导出的 BOM")
+    bench.add_argument("--board", help="多板 .eprj3 工程中的板名")
+    bench.add_argument("--eda-binary", help="支持 CLI 的嘉立创 EDA 专业版可执行文件")
+    bench.add_argument("--work-root", type=Path, help="编辑器允许写入的工程目录")
+    bench.add_argument("--no-browser", action="store_true", help="只打印本机链接，不自动打开浏览器")
+    bench.set_defaults(func=_cmd_workbench)
 
     scan = sub.add_parser("scan", help="scan one .eprj3 project (or an exported .enet) and write JSON/Markdown reports")
     scan.add_argument("--project", help="path to an .eprj3 folder project (live lceda-pro export)")

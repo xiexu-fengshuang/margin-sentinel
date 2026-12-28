@@ -227,3 +227,29 @@ def test_schematic_cross_probe_in_another_project_copy(tmp_path):
             assert client.close_session(session) is None
     finally:
         shutil.rmtree(copied.parent, ignore_errors=True)
+
+
+def test_workbench_project_replay_preserves_coordinates():
+    import hashlib
+    from margin_sentinel.workbench_input import project_review
+
+    project, _ = load_case("marginal")
+
+    def original():
+        return {p: hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in project.rglob("*") if p.is_file()}
+
+    initial = original()
+    review = project_review(project)
+    assert review.source["project"]["targets"] == 3
+    assert review.base.view["summary"]["by_severity"]["unknown"] == 5
+    check = next(item for item in review.base.view["checks"] if item["designator"] == "C1")
+    target, = review.drawings(check["id"])
+    assert target["ref"] == "C1" and target["svg"] and target["viewBox"]
+    for value, expected in [(40, "critical"), (52, "violation")]:
+        updated = review.apply({"VIN_40V": {"volts": value, "note": "假设输入"}})
+        row = next(r for r in updated.current.view["checks"] if r["id"] == check["id"])
+        assert row["severity"] == expected
+        assert updated.drawings(check["id"]) == [target]
+        assert json.loads(updated.current.raw)["schematic"] == json.loads(review.base.raw)["schematic"]
+    assert original() == initial

@@ -9,7 +9,7 @@ from margin_sentinel.normalize import Component, detect_kind, normalize_componen
 from margin_sentinel.part_cache import load_part_cache
 from margin_sentinel.pipeline import _apply_extraction
 from margin_sentinel.rules import evaluate, rail_voltage
-from scripts.infer_rails import _name_candidate
+from margin_sentinel.rail_drafts import _name_candidate
 
 
 @pytest.mark.parametrize("label,expected", [

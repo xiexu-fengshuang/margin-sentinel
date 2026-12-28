@@ -120,11 +120,11 @@ def validate_pin_limits(cfg: dict) -> dict:
     return targets
 
 
-def _unique_fields(pairs: list) -> dict:
+def _unique_fields(pairs: list, *, source: str = "config") -> dict:
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(f"duplicate config key: {key}")
+            raise ValueError(f"duplicate {source} key: {key}")
         result[key] = value
     return result
 

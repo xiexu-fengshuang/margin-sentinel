@@ -1,0 +1,236 @@
+{
+  "version": "0.9.0",
+  "platform": "Windows",
+  "python": "3.12.10",
+  "eda": "4.1.128.eafc08c8",
+  "started_utc": "2026-12-28T05:52:43+00:00",
+  "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
+  "cache_sha256": "1c0f50189219e2777b368186d456eb5c820b6eeb05eda1fe5669fe66ecaab99a",
+  "cases": {
+    "RA6E2": {
+      "pages": 1,
+      "components": 35,
+      "nets": 46,
+      "checks": 44,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 44
+      },
+      "example": {
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 1,
+          "unknown": 43
+        },
+        "resolved": 1,
+        "new_violations": 0,
+        "new_unknown": 0
+      },
+      "browser": {
+        "browser": "159.0.8154.113",
+        "before": 44,
+        "after": 44
+      },
+      "download_replayed": true,
+      "basic_trial": {
+        "proposed": 2,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 9,
+          "unknown": 35
+        },
+        "resolved": 9,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0
+      },
+      "draft_trial": {
+        "proposed": 2,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 9,
+          "unknown": 35
+        },
+        "resolved": 9,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0,
+        "outside_bounds": 0
+      }
+    },
+    "X86-PC": {
+      "pages": 35,
+      "components": 1066,
+      "nets": 1103,
+      "checks": 1537,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 1537
+      },
+      "example": {
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 47,
+          "unknown": 1490
+        },
+        "resolved": 47,
+        "new_violations": 0,
+        "new_unknown": 0
+      },
+      "browser": {
+        "browser": "159.0.8154.113",
+        "before": 1537,
+        "after": 1537
+      },
+      "download_replayed": true,
+      "basic_trial": {
+        "proposed": 0,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 1537
+        },
+        "resolved": 0,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0
+      },
+      "draft_trial": {
+        "proposed": 8,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 46,
+          "unknown": 1491
+        },
+        "resolved": 46,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0,
+        "outside_bounds": 0
+      }
+    },
+    "H610": {
+      "pages": 34,
+      "components": 1060,
+      "nets": 1046,
+      "checks": 1534,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 1534
+      },
+      "example": {
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 49,
+          "unknown": 1485
+        },
+        "resolved": 49,
+        "new_violations": 0,
+        "new_unknown": 0
+      },
+      "browser": {
+        "browser": "159.0.8154.113",
+        "before": 1534,
+        "after": 1534
+      },
+      "download_replayed": true,
+      "basic_trial": {
+        "proposed": 1,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 0,
+          "unknown": 1534
+        },
+        "resolved": 0,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0
+      },
+      "draft_trial": {
+        "proposed": 9,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 44,
+          "unknown": 1490
+        },
+        "resolved": 44,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0,
+        "outside_bounds": 0
+      }
+    },
+    "EDA-Pager": {
+      "pages": 1,
+      "components": 64,
+      "nets": 50,
+      "checks": 95,
+      "before": {
+        "violation": 0,
+        "critical": 0,
+        "pass": 0,
+        "unknown": 95
+      },
+      "example": {
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 6,
+          "unknown": 89
+        },
+        "resolved": 6,
+        "new_violations": 0,
+        "new_unknown": 0
+      },
+      "browser": {
+        "browser": "159.0.8154.113",
+        "before": 95,
+        "after": 95
+      },
+      "download_replayed": true,
+      "basic_trial": {
+        "proposed": 3,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 11,
+          "unknown": 84
+        },
+        "resolved": 11,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0
+      },
+      "draft_trial": {
+        "proposed": 3,
+        "after": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 11,
+          "unknown": 84
+        },
+        "resolved": 11,
+        "new_violations": 0,
+        "new_unknown": 0,
+        "disputed": 0,
+        "outside_bounds": 0
+      }
+    }
+  },
+  "pager_archive_sha256": "05aa4c54600f99ffe4b257c8b66545d6b06ec5393e3f8ae71b4f3f86101fb93e"
+}

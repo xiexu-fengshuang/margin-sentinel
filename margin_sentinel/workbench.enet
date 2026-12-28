@@ -1,0 +1,127 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-workbench",
+  "components": {
+    "filter": {
+      "props": {
+        "Designator": "C1",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "50V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "GND"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "BUS"
+        }
+      }
+    },
+    "bleed": {
+      "props": {
+        "Designator": "R1",
+        "Value": "9.5kΩ",
+        "Type": "厚膜电阻",
+        "Voltage Rating": "100V",
+        "Power(Watts)": "250mW"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "GND"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "BUS"
+        }
+      }
+    },
+    "diode": {
+      "props": {
+        "Designator": "D1",
+        "Value": "TEST-60",
+        "Type": "肖特基二极管",
+        "Reverse Voltage": "60V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "GND"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "BUS"
+        }
+      }
+    },
+    "logic": {
+      "props": {
+        "Designator": "C2",
+        "Value": "1μF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "10V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "GND"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "+3V3"
+        }
+      }
+    },
+    "upper": {
+      "props": {
+        "Designator": "C3",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "25V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "MID"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "BUS"
+        }
+      }
+    },
+    "lower": {
+      "props": {
+        "Designator": "C4",
+        "Value": "100nF",
+        "Type": "多层陶瓷电容",
+        "Voltage Rating": "25V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "GND"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "MID"
+        }
+      }
+    }
+  }
+}

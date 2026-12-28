@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-28 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 908 项通过，无跳过。非 e2e 为 903 passed, 5 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-28 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,012 项通过，无跳过。非 e2e 为 1006 passed, 6 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -102,6 +102,10 @@
 | A85 | 四模型会话与按需换序 | [两轮独立实测](agent-runs/README.md)保留弃答与错误提议。`python scripts/agent_matrix.py` 重跑 67 次 MCP 调用，并独立复核 86 次手册回答。`tests/test_agent_matrix.py` 验证触发条件和记录一致性。 | 通过 |
 | A86 | 离线压差试算 | [两端电位与纯压差](TRIAGE.md#在浏览器里试算)保留原报告，支持严格工作上限及临界配置。`scripts/test_study_ui.cjs` 在 480 组输入上对照 3,740 个 Python 正向等级。[四板独立核对](BOARD_BENCHMARK.md)另有 23,710 次等级比较。 | 通过 |
 | A87 | 两分钟参赛片和三片切换 | [参赛片](../demo/margin-sentinel-contest.mp4)含 23 句中文字幕。FFmpeg 完整解码 3,000 帧，逐帧对照画面和字幕区。[核对记录](../demo/contest-evidence.json)。Chrome 离线点验三部片的 23 个章节和 53 句字幕。 | 通过 |
+| A88 | 本机工作台导入与复算 | [使用说明](WORKBENCH.md)。`node scripts/test_workbench_ui.cjs` 实际启动 Chrome，核对六种宽度、拖放、BOM、补录、复算、下载、表单异常和无页面外部请求。 | 通过 |
+| A89 | 电压建议的适用范围 | [候选测试](../tests/test_infer_rails.py)与[工作台测试](../tests/test_workbench.py)覆盖带符号电位、分域候选、控制信号、冲突保留、精确边界和多器件约束路径。 | 通过 |
+| A90 | 从工程副本定位 | [实机测试](../scripts/test_workbench_project.cjs)通过启动脚本打开自建工程，C1 在 40 V 时临界、52 V 时违规，两次均定位到 P1 同一坐标，原文件内容未变。[实测图](../demo/workbench-c1.png) | 通过 |
+| A91 | 四板真实浏览器与下载复验 | [独立对照](workbench-benchmark.json)。初审和单条假设后共 6,420 行与从导出文件重扫一致。四份 ZIP 解压复算后的完整数据一致。另计候选假设下可判定的检查，基础 20 项、扩展 110 项，未实测板上电压。 | 通过 |
 
 `python scripts/quickcheck.py` 执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 

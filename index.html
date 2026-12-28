@@ -58,6 +58,13 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
 @media(max-width:900px){.hero{grid-template-columns:1fr;padding:24px;gap:24px}.text{padding:0}.text p{max-width:42em}.grid{grid-template-columns:1fr 1fr}.panel{grid-template-columns:1fr}.panel>div+div{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:620px){.grid{grid-template-columns:1fr}.row{gap:4px}header{gap:8px;padding:15px 0}nav{gap:17px}.hero{padding:18px;border-radius:12px}.text p{font-size:15px}.card{padding:16px}.panel>div{padding:17px}h2{font-size:21px}.media .row{font-size:12px}.command{font-size:13px}code{font-size:13px}}
 @media(max-width:365px){nav{gap:5px;font-size:12px}nav a{font-size:12px}}
+.mine{display:inline-block;color:white;font-size:15px;margin:18px 0 0 15px;border-bottom:1px solid #749aab}
+.bench{background:white;display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:24px;border:1px solid var(--line);padding:21px 24px;border-radius:14px;margin:16px 0}
+.bench>div{min-width:0}.bench p{margin-top:6px;font-size:14px;color:var(--body)}
+.bench h2{font-size:21px}.bench .command{margin:6px 0}.bench code{overflow-wrap:anywhere}
+.bench .num{display:block;margin-bottom:5px}.bench a{font-weight:600}
+@media(max-width:1040px){.mine{margin-left:0;display:table}.bench{grid-template-columns:1fr;gap:10px}}
+@media(max-width:620px){.bench{padding:16px}.bench code{font-size:13px}.bench .command{gap:7px;padding:10px}}
 </style>
 </head>
 <body>
@@ -72,6 +79,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
   <h1>投板前，找出<br><em>最先越限的器件</em></h1>
   <p>核对手册里的限值，改变电压和器件公差，再从风险项回到原理图。缺少依据的检查单列为待确认。</p>
   <a class="action" href="demo/corners.study.html">打开公差复验 <span>→</span></a>
+  <a class="mine" href="#workbench">审查自己的网表 ↓</a>
  </div>
  <div class="media">
   <div class="films" role="group" aria-label="选择无声演示">
@@ -165,6 +173,19 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margi
   <div class="row" data-links="agent" data-poster="demo/agent-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-agent.mp4">视频文件</a>　<a href="demo/agent.srt">字幕</a>　<a href="docs/agent-session.json">会话记录</a></span></div>
  </div>
 </div>
+<section id="workbench" class="bench">
+ <div>
+  <span class="num">本机审查台　/　Python 3.10+</span>
+  <h2>换成你的图纸，先查哪条电源？</h2>
+  <p>Windows 双击根目录的 <code>workbench.cmd</code>。导入 .enet 网表或选择内置练习，依次试 49 V 和 52 V，查看 R1 功率越限和两只电容的中点冲突。网表在本机处理。</p>
+  <p>使用支持 CLI 的嘉立创 EDA 专业版时，也可把 .eprj3 工程目录拖到启动脚本上，查看<a href="demo/workbench-c1.png">原理图定位实测图 ↗</a>。</p>
+ </div>
+ <div>
+  <small>也可以在本页所在目录打开终端</small>
+  <div class="command"><code id="desk-cmd">python -m margin_sentinel.cli workbench</code><button type="button" id="desk-copy">复制</button></div>
+  <p>四个公开工程，补录前后共 <b>6,420 行</b>与独立扫描一致。<a href="docs/workbench-benchmark.json">工作台复验数据 ↗</a></p>
+ </div>
+</section>
 <a class="extra" id="agent" href="demo/agent.html">
  <div><span class="num">本机 Agent 实测　/　Qwen2.5 · 3 次推理 · 9 次 MCP 工具调用</span>
  <h3>同样能补齐 4 项，先查哪条电源？</h3>
@@ -291,12 +312,14 @@ function routeFilm(){
 window.addEventListener("hashchange",routeFilm);
 routeFilm();
 label();
-const btn=document.querySelector("#copy"),cmd=document.querySelector("#cmd");
+for(const [buttonId,codeId] of [["copy","cmd"],["desk-copy","desk-cmd"]]){
+const btn=document.getElementById(buttonId),cmd=document.getElementById(codeId);
 btn.onclick=async()=>{
  try{await navigator.clipboard.writeText(cmd.textContent);btn.textContent="已复制"}
  catch{const range=document.createRange();range.selectNodeContents(cmd);const s=getSelection();s.removeAllRanges();s.addRange(range);btn.textContent="请手动复制"}
  setTimeout(()=>btn.textContent="复制",2500)
 };
+}
 </script>
 </body>
 </html>

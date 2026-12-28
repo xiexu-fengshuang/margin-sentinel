@@ -171,6 +171,25 @@ class EdaClient:
             raise EdaError(f"failed to close the probe session: {close_error}")
         return status
 
+    def project_root(self) -> Path:
+        """Read the client's first local project root using our own blank session."""
+        session_id = self.open_editor()
+        try:
+            roots = self._call(
+                ["invoke", "--session", session_id, "--code",
+                 "return await eda.sys_FileSystem.getProjectsPaths();", "--timeout", "60000"],
+                timeout=90,
+            )
+        finally:
+            error = self.close_session(session_id)
+            if error:
+                raise EdaError(f"could not close the project-path session: {error}")
+        if isinstance(roots, list) and roots and isinstance(roots[0], str):
+            root = Path(roots[0])
+            if root.is_absolute() and root.is_dir():
+                return root.resolve()
+        raise EdaError("无法从编辑器获取本地工程目录，请通过 --work-root 指定已授权的目录")
+
     def version(self) -> str:
         if self._version is not None:
             return self._version

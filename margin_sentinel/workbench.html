@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>本机审查台 · 裕量哨兵</title>
+<style>
+:root{--ink:#122f40;--sub:#4b6875;--line:#d2e0e3;--mint:#62ebca;--teal:#006d61;--pale:#e5f7f3;--sheet:#f3f7f7;--soft:#fafcfc;--mono:Consolas,"Lucida Console",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--sheet);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+h1,h2,h3,p,fieldset{margin:0}h1,h2,h3{line-height:1.34;letter-spacing:-.025em}h1{font-size:clamp(25px,2.3vw,34px)}h2{font-size:20px}h3{font-size:17px}
+button,input,select{font:inherit;color:inherit;border:1px solid #b7cccf;border-radius:8px;padding:8px 12px;background:white;min-width:0}
+button,.button{cursor:pointer;font-weight:600;font-size:14px;line-height:1.6;transition:background-color .15s,border-color .15s}
+button:not(:disabled):hover,.button:hover{border-color:var(--teal);background:var(--pale);color:#04594f}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible,.drop:focus-within,.file:focus-within{outline:3px solid #e6a024;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.primary:not(:disabled):hover{background:#005349;color:white}
+.minor{border-color:transparent;background:none;color:var(--teal)}
+.compact{font-size:13px;padding:5px 10px}
+input[type=search],input[type=text]{width:100%;font-size:14px}
+small,.muted,footer{color:var(--sub);font-size:13px}small{display:block}
+.sr{position:absolute;width:1px;height:1px;padding:0;border:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.wrap{width:min(1376px,94%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.line,.between,.brand,.actions,.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+header .wrap{min-height:68px;padding:10px 0}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.03em;gap:9px}
+.brand small{border-left:1px solid var(--line);padding-left:13px;margin-left:3px;font-weight:500;font-size:15px}
+.status{font-size:13px;color:var(--teal);gap:7px}
+.dot{display:inline-block;background:#049884;border-radius:50%;width:8px;height:8px;box-shadow:0 0 0 4px #e0f7ef;margin-right:3px}
+main{padding:23px 0 8px}
+.panel,.importer,.sample{background:white;border:1px solid var(--line);border-radius:16px;min-width:0}
+.start{width:min(1120px,100%);margin:clamp(15px,6vh,82px) auto 36px;display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+.importer,.sample{padding:clamp(20px,2.8vw,40px);display:flex;flex-direction:column;gap:18px}
+.kicker{font-size:13px;color:var(--teal);font-weight:700;letter-spacing:.08em}
+.intro h1{margin:9px 0}.intro p{color:var(--sub);font-size:15px}
+.drop{position:relative;border:1.5px dashed #70afa6;border-radius:12px;background:#f3fbf9;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;text-align:center;padding:24px 14px;color:var(--teal);cursor:pointer}
+.drop:hover,.drop.drag{background:var(--pale);border-color:var(--teal)}
+.drop b{font-size:17px}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.file{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;font-size:14px;min-width:0}
+.file label{position:relative;padding:8px 11px;border-radius:8px;border:1px solid var(--line);display:block;grid-column:1/-1;font-size:13px;color:var(--sub);cursor:pointer}
+.file span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.file button{padding:0 4px}
+.wide{width:100%;padding:12px;font-size:16px}
+.importer .wide,.sample .wide{margin-top:auto}
+.sample{background:#102f3f;color:#f7ffff;position:relative;overflow:hidden;border-color:#102f3f}
+.sample .kicker{color:var(--mint)}
+.sample p{font-size:15px;color:#c7dbe2}
+.sample h2{font-size:clamp(22px,2vw,27px);margin-bottom:10px;line-height:1.48}
+.sample svg{width:100%;max-height:224px;display:block;background:radial-gradient(#224456 1px,transparent 1px);background-size:16px 16px}
+.sample .wide{border-color:var(--mint);color:#103b40;background:var(--mint)}
+.sample .wide:hover{background:#93f8df;color:#103b40}
+.alert{padding:12px 16px;border-radius:9px;margin-bottom:15px;border:1px solid #e8a998;color:#8c2b26;background:#fff3ee}
+#problem{position:sticky;top:10px;z-index:5;box-shadow:0 3px 18px #102d3d10}
+#busy{position:fixed;top:0;left:0;right:0;z-index:10;background:var(--teal);color:white;padding:6px 12px;text-align:center}
+.info{margin-bottom:17px}
+.info h1{font-size:25px}.info p{margin-top:3px}
+.actions{gap:8px}
+.overview{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(4,minmax(100px,1fr));gap:0;overflow:hidden;margin-bottom:16px}
+.summary{background:#133343;color:white;padding:16px 21px}
+.summary b{color:var(--mint);display:block;font-size:20px}
+.summary p{font-size:13px;color:#cce2e8}
+.violation{--color:#b42c3f;--tint:#fff0f2}
+.critical{--color:#945000;--tint:#fff4de}
+.unknown{--color:#4a6577;--tint:#edf2f6}
+.pass{--color:#007666;--tint:#e2f7f0}
+.tile{background:white;border:0;border-radius:0;border-left:1px solid var(--line);padding:9px 19px;text-align:left;box-shadow:inset 0 -4px transparent}
+.tile[aria-pressed=true],.tile:not(:disabled):hover{box-shadow:inset 0 -4px var(--color);background:var(--tint);color:var(--ink)}
+.tile:focus-visible{outline-offset:-4px}
+.tile span{font-weight:500;color:var(--color)}
+.tile b{font:600 31px/1.3 var(--mono);color:var(--color);margin-right:9px}
+.tile small{display:inline;font-weight:400}
+.dashboard{display:grid;grid-template-columns:clamp(345px,32%,432px) minmax(0,1fr);gap:17px;align-items:start}
+.head{padding:17px 19px 12px}
+.head p{margin-top:5px}
+.quick{padding:12px 18px;background:var(--pale);gap:7px;color:#184f48;font-size:14px}
+.quick button{font-size:14px;padding:5px 12px;border-color:#9accc5;color:var(--teal)}
+.quick button[aria-pressed=true],.quick button[aria-pressed=true]:not(:disabled):hover{background:var(--teal);color:white}
+.filter{padding:12px 18px;display:grid;grid-template-columns:1fr auto;gap:8px}
+.filter select{font-size:14px;padding:6px}
+.rail-list{max-height:clamp(320px,46vh,630px);overflow:auto;scrollbar-gutter:stable;border-block:1px solid var(--line)}
+.rail{padding:12px 17px;border-bottom:1px solid #e1ebec}
+.rail:last-child{border:0}
+.rail.edited{background:#f0f9f7}
+.rail.focus{box-shadow:inset 4px 0 var(--teal)}
+.rail-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,35%);gap:8px;align-items:center}
+.rail-name,.part{font:700 16px/1.4 var(--mono);overflow-wrap:anywhere}
+.rail-name{background:none;border:0;border-radius:4px;padding:1px 3px 1px 0;text-align:left;color:var(--teal);max-width:100%}
+.unit{display:flex;align-items:center;position:relative}
+.unit input{font:16px/1.4 var(--mono);padding:9px 24px 9px 9px}
+.unit input[aria-invalid=true]{border:1px solid #b42c3f;background:#fff2f2}
+.unit span{position:absolute;right:9px;color:var(--sub);font:14px var(--mono);pointer-events:none}
+.rail small{font-size:12px}
+.proposal{margin-top:8px;color:var(--teal);font-size:13px}
+.proposal button{padding:2px 7px;font-size:13px;color:var(--teal)}
+.rail details{font-size:13px;color:var(--sub);margin-top:5px}
+.rail summary,.meta summary{cursor:pointer}
+.rail input.note{margin-top:7px;font-size:13px}
+.bound{font-size:12px;color:#45606b;margin-top:4px}
+.danger{color:#a72c35}
+.submit{padding:14px 17px}.submit p{margin-bottom:9px}.submit .line{gap:7px;flex-wrap:nowrap}
+.submit .primary{flex:1}
+.submit button{padding-inline:10px}
+.list-top{padding:16px 19px}
+.list-top .line{gap:7px;flex-wrap:nowrap}#changed{white-space:nowrap;flex:none}
+#search{max-width:245px}
+#related{border:1px solid #96c9c1;background:var(--pale);padding:3px 8px;color:var(--teal);max-width:100%}
+.callout{background:#fff1ec;border:1px solid #fed1bf;color:#962c28;padding:10px 14px;margin:0 18px 12px;border-radius:9px}
+.callout p{font-size:13px}
+.table-line{display:grid;grid-template-columns:minmax(102px,1.2fr) minmax(85px,1fr) minmax(85px,.95fr) minmax(100px,1fr) 82px 16px;align-items:center;column-gap:12px;padding:12px 19px}
+.labels{background:var(--soft);font-size:13px;color:var(--sub);padding-block:8px}
+.finding{border-top:1px solid #e4ecee}
+.finding[open]{background:#f9fcfc}
+.finding summary{cursor:pointer;list-style:none;font-size:14px}
+.finding summary::-webkit-details-marker{display:none}
+.finding summary:hover{background:#f1faf7}
+.finding summary:focus-visible{outline-offset:-3px}
+.finding .chev{font-family:var(--mono);color:var(--sub);font-size:19px;transform:rotate(0deg);text-align:center}
+.finding[open] .chev{transform:rotate(90deg)}
+.part{display:block}.row-label{font-size:12px;color:var(--sub)}
+.state{color:var(--color);padding:3px 9px;background:var(--tint);font-size:13px;font-weight:600;border-radius:6px;display:inline-block}
+.ratio{font:700 15px var(--mono);color:var(--color)}
+meter{display:block;border:0;height:6px;width:100%;max-width:124px;margin-top:4px;background:#e0e9e9;border-radius:5px;overflow:hidden}
+meter::-webkit-meter-bar{background:#e0e9e9;border:none;height:6px;border-radius:5px}
+meter::-webkit-meter-optimum-value{background:var(--color)}
+meter::-moz-meter-bar{background:var(--color)}
+.explain{padding:0 19px 15px;font-size:14px;color:#2c4956}
+.explain p{margin:4px 0}
+.explain .math{color:var(--ink);font-weight:600}
+.explain .line{gap:5px;margin-top:9px}
+.empty{text-align:center;padding:28px 16px;color:var(--sub)}
+.paging{padding:10px 18px;border-top:1px solid var(--line)}
+.paging button{padding:4px 10px}
+.meta{padding:13px 18px;margin-top:15px;color:var(--sub);font-size:14px}
+.meta summary{font-weight:600}.meta p{margin-top:5px}
+footer{padding:19px 0 26px;border-top:1px solid var(--line);margin-top:13px}
+#ended{max-width:680px;padding:30px;margin:12vh auto}
+@media(max-width:1130px){
+.table-line{grid-template-columns:minmax(80px,1fr) minmax(72px,1fr) minmax(65px,1fr) minmax(70px,1fr) 62px 12px;gap:8px;padding-inline:14px}
+.list-top{gap:9px}.tile{padding-inline:13px}.tile b{font-size:27px}
+}
+@media(max-width:940px){
+.dashboard{grid-template-columns:1fr}
+.rail-list{display:grid;grid-template-columns:1fr 1fr;max-height:44vh}
+.rail{border-right:1px solid var(--line)}
+.rail:last-child{border-bottom:1px solid var(--line)}
+.overview{grid-template-columns:repeat(4,1fr)}.summary{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 16px}
+.start{grid-template-columns:1fr;max-width:650px;margin-top:10px}
+.sample svg{max-height:200px}.tile small{display:block}
+}
+@media(max-width:640px){
+header .wrap{min-height:58px}.wrap{width:94%}.brand{font-size:18px;gap:6px}.brand small{padding-left:8px;font-size:13px}
+.status .hint{display:none}.status{gap:5px}.dot{width:7px;height:7px}.status button{padding:5px 7px}
+main{padding-top:15px}.start{gap:15px;margin-top:0}.importer,.sample{padding:18px;gap:14px}.intro p{font-size:14px}
+.files{gap:8px}.file label{padding:7px}.drop{padding:17px 8px}.drop b{font-size:15px}
+.info h1{font-size:22px}.info .actions{gap:5px}.actions button{font-size:13px;padding:7px 8px}
+.tile{padding:9px 8px}.tile b{font-size:24px}.tile span{font-size:13px}.tile small{font-size:12px}
+.summary{gap:5px}.summary b{font-size:17px}
+.dashboard{gap:13px}.rail-list{display:block;max-height:48vh}.rail{padding:11px 14px}
+.head,.list-top{padding:14px}.head p{font-size:13px}.quick{padding:10px 14px}.quick button{padding:4px 9px}.filter{padding:10px 14px}
+.list-top .line{width:100%}#search{max-width:none;flex:1}.labels{display:none}
+.finding .table-line{grid-template-columns:minmax(90px,1fr) minmax(65px,.8fr) auto 13px;grid-template-rows:auto auto;gap:6px 10px;padding:11px 13px}
+.device{grid-area:1/1/2/2}.percent{grid-area:1/2/2/3}.level{grid-area:1/3/2/4}.chev{grid-area:1/4/2/5}
+.measure{grid-area:2/1/3/2}.limit{grid-area:2/2/3/5}.measure,.limit{font-size:13px;color:var(--sub)}
+.measure::before{content:"应力 "}.limit::before{content:"限值 "}.explain{padding-inline:13px}
+.summary p{font-size:12px}.paging{padding:9px 12px}.info{margin-bottom:13px}
+}
+@media(max-width:390px){.brand small{display:none}.files{grid-template-columns:1fr}.intro h1{font-size:23px}.tile{padding-inline:6px}.tile b{font-size:21px}.status .hint{display:inline}.quick{gap:5px}.quick button{padding-inline:7px}}
+dialog{border:0;border-radius:14px;width:min(860px,94vw);max-height:94vh;padding:19px;color:var(--ink)}
+dialog::backdrop{background:#0c2638ad}
+#unit{max-width:100%}
+#chart{border:1px solid var(--line);border-radius:7px;background:white;margin:12px 0;overflow:hidden}
+#chart svg{display:block;width:100%;height:min(50vh,50vw,470px)}
+#drawing-basis{margin-top:10px}#position{margin-top:7px}
+.explain .map{background:var(--pale);border:1px solid #8cc9bd;color:var(--teal)}
+</style>
+</head>
+<body>
+<header><div class="wrap between">
+ <div class="brand"><svg width="34" height="25" aria-hidden="true"><path d="M0 14H7L13 2L20 23L26 9L29 14H34" stroke="#007c72" stroke-width="3" fill="none"/></svg>裕量哨兵 <small>本机审查台</small></div>
+ <div class="status"><span class="dot" hidden id="online"></span><span id="link-state">连接中</span><span class="hint" id="version"></span><button type="button" class="minor compact" id="stop">结束会话</button></div>
+</div></header>
+<main class="wrap">
+<div id="busy" role="status" hidden>正在本机计算…</div>
+<div class="alert" id="problem" role="alert" tabindex="-1" hidden></div>
+<div id="start" class="start" hidden>
+ <section class="importer">
+  <div class="intro"><div class="kicker">嘉立创 EDA 专业版　/　离线网表</div><h1>审查自己的原理图</h1>
+   <p>导入网表，先查哪些器件还缺电压，再按工况复算。只在此电脑处理文件，无需模型密钥。</p>
+  </div>
+  <label class="drop" id="drop">
+   <input id="netlist" class="sr" type="file" accept=".enet,.json" aria-label="选择嘉立创 EDA 网表">
+   <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v5q0 2 2 2h18q2 0 2-2v-5M16 21V4m-7 7 7-7 7 7"/></svg>
+   <b id="file-name">选择或拖入 .enet 网表</b><small id="file-hint">支持 UTF-8 JSON，每个文件最大 16 MiB</small>
+  </label>
+  <div class="files">
+   <div class="file">BOM 选填<button id="remove-bom" class="minor compact" type="button" hidden>移除</button><label><input class="sr" type="file" id="bom" accept=".csv,.tsv,.txt" aria-label="选择物料表"><span id="bom-name">选择 BOM 文件</span></label></div>
+   <div class="file">规则选填<button id="remove-config" class="minor compact" type="button" hidden>移除</button><label><input class="sr" type="file" id="config" accept=".json" aria-label="选择规则配置"><span id="config-name">选择配置 JSON</span></label></div>
+  </div>
+  <small>默认只识别地网别名。网名里的电压先作建议，复算前由你确认。配置中已声明的电压直接参与初次审查。</small>
+  <button class="wide primary" id="scan" type="button" disabled>开始审查</button>
+ </section>
+ <section class="sample">
+  <div class="kicker">内置练习　/　6 个器件 · 7 项检查</div>
+  <div><h2>49 V 时，谁先越限？</h2><p>R1 取阻值下偏 5% 的 9.5 kΩ，额定功率 250 mW。再把电压升到 52 V，看串联电容对中点的要求能否同时满足。</p></div>
+  <svg viewBox="0 0 408 212" role="img" aria-label="局部示意图，BUS 和地之间并联 R1 电阻与 C3 C4 串联支路。中点 MID 待核对。" font-family="Consolas, monospace" font-size="15">
+    <g fill="none" stroke="#85e4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M18 35H290V68M130 35V69L121 75L139 85L121 95L139 105L121 115L139 125L130 131V172M18 172H290V145M274 68H306M274 77H306M290 77V136M274 136H306M274 145H306M290 106H373M60 172V186M46 186H74M51 192H69M56 198H64"/>
+     <path stroke="#ffbc78" d="M130 69L121 75L139 85L121 95L139 105L121 115L139 125L130 131"/>
+    </g>
+    <g fill="#85e4d4"><circle cx="130" cy="35" r="4"/><circle cx="130" cy="172" r="4"/><circle cx="290" cy="106" r="4"/><circle cx="18" cy="35" r="4"/><circle cx="18" cy="172" r="4"/></g>
+    <circle cx="375" cy="106" r="5" fill="#102f3f" stroke="#ffbc78" stroke-width="2.4"/>
+    <g fill="#e8f8fc"><text x="16" y="23">BUS</text><text x="14" y="159">GND</text><text x="156" y="92" fill="#ffc483">R1</text><text x="156" y="114">9.5 kΩ</text><text x="318" y="78">C3  25V</text><text x="318" y="147">C4  25V</text><text x="316" y="99" fill="#ffc483">MID ?</text></g>
+  </svg>
+  <small style="color:#b9d7df">图中只画出两条支路。所有示例电压均为假设。</small>
+  <button class="wide" type="button" id="sample">用样例试一次　→</button>
+ </section>
+</div>
+<div id="work" hidden>
+ <div class="between info">
+  <div><h1 id="project" tabindex="-1">审查结果</h1><p class="muted" id="brief"></p></div>
+  <div class="actions">
+   <button id="clear" type="button" class="minor">换网表</button>
+   <button type="button" data-download="report">交互报告</button>
+   <button type="button" data-download="triage">压差与缺项</button>
+   <button type="button" data-download="bundle" class="primary">下载复验包 ↓</button>
+  </div>
+ </div>
+ <section class="overview panel" id="overview" aria-label="判定统计，点按数字可筛选"></section>
+ <div class="alert" id="warnings" hidden></div>
+ <div class="dashboard">
+  <section class="panel">
+   <div class="head"><div class="between"><h2>核对网络电压</h2><button type="button" class="minor compact" id="undo">恢复初审</button></div><p id="best" class="muted"></p></div>
+   <div class="line quick" id="quick">样例 BUS
+    <button type="button" data-v="48">48 V</button><button type="button" data-v="49">49 V</button><button type="button" data-v="52">52 V</button>
+   </div>
+   <div class="filter"><input id="net-search" type="search" placeholder="查找网名" aria-label="查找网名">
+    <select id="net-scope" aria-label="筛选网络"><option value="all">全部网络</option><option value="missing">缺电压</option><option value="draft">有建议或冲突</option><option value="edit">已修改</option></select>
+   </div>
+   <div id="rails" class="rail-list" aria-label="网络电压列表"></div>
+   <div class="between paging" id="net-pages" hidden></div>
+   <div class="submit">
+    <p class="muted" id="pending" aria-live="polite"></p>
+    <div class="line"><button type="button" id="revert">放弃编辑</button><button type="button" class="primary" id="apply">按已填电压复算</button></div>
+   </div>
+  </section>
+  <div style="min-width:0">
+   <section class="panel">
+    <div class="between list-top">
+     <h2 id="list-title">检查明细</h2>
+     <div class="line"><button class="compact" id="changed" type="button" aria-pressed="false">只看变化</button><input id="search" type="search" placeholder="查位号、规则、网名" aria-label="搜索检查明细"></div>
+     <button class="compact" id="related" hidden type="button"></button>
+    </div>
+    <div id="conflicts"></div>
+    <div class="table-line labels" aria-hidden="true"><span>位号 / 规则</span><span>应力</span><span>限值</span><span>占用</span><span>判定</span><span></span></div>
+    <div id="findings"></div>
+    <div id="pages" class="between paging"></div>
+   </section>
+   <details class="meta panel"><summary>输入依据、适用范围与复验说明</summary><div id="meta"></div></details>
+  </div>
+ </div>
+ <div class="sr" id="announce" role="status"></div>
+</div>
+<section class="panel" id="ended" hidden><h1>会话已结束</h1><p>可以关闭此标签页。重新审查请在本机启动工作台。</p></section>
+</main>
+<dialog id="diagram" aria-labelledby="drawing-title">
+<div class="between"><h2 id="drawing-title"></h2><button id="close-drawing" type="button" class="compact">关闭</button></div>
+<p id="drawing-basis"></p>
+<div id="chart"></div>
+<div class="between"><select id="unit" aria-label="分单元图纸"></select><button type="button" id="zoom" class="compact"></button></div>
+<p id="position" class="muted"></p>
+</dialog>
+<footer class="wrap between"><span>只在本机复核已配置的直流条件。报告含器件和网名，分享前请检查。</span><span>30 分钟未操作自动退出　·　投板前仍需工程师签核</span></footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const labels={violation:"违规",critical:"临界",unknown:"待确认",pass:"通过"};
+const own=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
+function el(tag,cls="",text=""){
+  const x=document.createElement(tag);x.className=cls;x.textContent=text;
+  return x;
+}
+function button(text,cls,handler){
+  const b=el("button",cls,text);b.type="button";b.onclick=handler;return b;
+}
+const token=location.hash.slice(1);
+let revision="",review=null,working=false,ended=false;
+let files={},pending=new Map(),priorities,intervals,disputes,railOrder,expanded;
+let netPage=0,page=0,level="",changesOnly=false,related=null;
+const pageSize=25,netPageSize=24;
+const fmt=v=>Number.isFinite(v)?String(+v.toPrecision(7)):"—";
+const numRE=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+function problem(text=""){
+  $("problem").textContent=text;$("problem").hidden=!text;
+  if(text)$("problem").focus();
+}
+async function busy(fn,message="正在本机计算…"){
+  if(working||ended)return;
+  working=true;problem();$("busy").textContent=message;$("busy").hidden=false;
+  for(const id of ["work","start"])$(id).inert=true;
+  try{await fn()}catch(e){problem(e.message||"无法完成本次操作。")}
+  finally{
+    for(const id of ["work","start"])$(id).inert=false;
+    working=false;$("busy").hidden=true;
+  }
+}
+async function request(action,args={},file=false){
+  const body=action==="state"?{}:{revision,...args};
+  let response;
+  try{
+    response=await fetch("/"+action,{method:"POST",mode:"same-origin",credentials:"omit",
+      headers:{"Content-Type":"application/json","X-Margin-Session":token},
+      body:JSON.stringify(body)});
+  }catch{
+    $("link-state").textContent="未连接";$("online").hidden=true;
+    throw new Error("工作台连接已断开。请确认启动窗口仍在运行。超时后需重新打开本机会话。");
+  }
+  if(file&&response.ok)return response.blob();
+  const result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.error||"操作失败，请重试。");
+  if(action==="drawing")return result;
+  $("link-state").textContent="仅此电脑";$("online").hidden=false;
+  $("version").textContent="·  v"+result.version;revision=result.revision;
+  review=result.review;
+}
+function resetFiles(){
+  files={};
+  for(const id of ["netlist","bom","config"])$(id).value="";
+  fileLabels();
+}
+function fileLabels(){
+  $("file-name").textContent=files.netlist?.name||"选择或拖入 .enet 网表";
+  $("file-hint").textContent=files.netlist?Math.ceil(files.netlist.size/1024)+" KiB · 点击更换":"支持 UTF-8 JSON，每个文件最大 16 MiB";
+  for(const id of ["bom","config"]){
+    $(id+"-name").textContent=files[id]?.name||(id==="bom"?"选择 BOM 文件":"选择配置 JSON");
+    $("remove-"+id).hidden=!files[id];
+  }
+  $("scan").disabled=!files.netlist;
+}
+function choose(id,file){
+  if(!file)return;
+  problem();
+  if(!file.size||file.size>16*1024*1024){
+    delete files[id];$(id).value="";fileLabels();
+    problem("文件为空或超过 16 MiB，请重新选择。");return;
+  }
+  if(id==="netlist"&&files.netlist)resetFiles();
+  files[id]=file;fileLabels();
+}
+for(const id of ["netlist","bom","config"]){
+  $(id).onchange=e=>choose(id,e.target.files[0]);
+  if(id!=="netlist")$("remove-"+id).onclick=()=>{delete files[id];$(id).value="";fileLabels()};
+}
+for(const type of ["dragover","drop"])window.addEventListener(type,e=>e.preventDefault());
+$("drop").ondragover=()=>$("drop").classList.add("drag");
+$("drop").ondragleave=()=>$("drop").classList.remove("drag");
+$("drop").ondrop=e=>{
+  $("drop").classList.remove("drag");
+  if(e.dataTransfer.files.length!==1)return problem("请一次拖入一个 .enet 网表，BOM 和配置可在下方选取。");
+  choose("netlist",e.dataTransfer.files[0]);
+};
+function toBase64(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result.split(",")[1]);
+    reader.onerror=()=>reject(new Error("文件无法读取，请重新选择。"));
+    reader.readAsDataURL(file);
+  });
+}
+function firstView(){
+  $("start").hidden=!!review;$("work").hidden=!review;
+  if(review){
+    page=netPage=0;level="";changesOnly=false;related=null;
+    $("net-scope").value="all";$("search").value=$("net-search").value="";
+    render();resetFiles();
+  }
+  window.scrollTo(0,0);
+}
+$("scan").onclick=()=>busy(async()=>{
+  const uploads={};
+  for(const [id,file] of Object.entries(files))uploads[id]=await toBase64(file);
+  await request("scan",{files:uploads});firstView();
+},"在本机解析网表并计算…");
+$("sample").onclick=()=>busy(async()=>{await request("sample");firstView()});
+function discard(){
+  return !review||(!review.source.project&&!pending.size&&!Object.keys(review.edits).length)||confirm("离开会清除当前审查记录。需要保留时请先下载复验包。继续吗？");
+}
+$("clear").onclick=()=>{
+  if(discard())busy(async()=>{await request("clear");wipe();firstView()});
+};
+function wipe(){
+  pending.clear();priorities=intervals=disputes=railOrder=expanded=related=null;
+  for(const id of ["overview","findings","rails","conflicts","meta","brief","project","best","warnings","announce","related","pending","net-pages","pages"])$(id).replaceChildren();
+  $("net-search").value=$("search").value="";resetFiles();
+}
+$("stop").onclick=()=>{
+  if(!discard())return;
+  busy(async()=>{
+    await request("close");ended=true;wipe();$("start").hidden=$("work").hidden=true;
+    $("stop").hidden=$("online").hidden=true;$("link-state").textContent="已结束";$("ended").hidden=false;
+  },"正在结束本机会话…");
+};
+for(const b of document.querySelectorAll("[data-download]"))b.onclick=()=>busy(async()=>{
+  if(pending.size)throw new Error("先复算或放弃编辑，再下载当前结果。");
+  const name=b.dataset.download;
+  const blob=await request(name,{},true);
+  const a=el("a");a.href=URL.createObjectURL(blob);
+  a.download="margin-"+review.review_sha256.slice(0,10)+({bundle:".zip",report:".study.html",triage:".triage.html"})[name];
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+},"正在准备本地下载…");
+function saved(net){
+  return own(review.edits,net)?{value:String(review.edits[net].volts),note:review.edits[net].note}:{value:"",note:""};
+}
+function edited(net){return pending.get(net)||saved(net)}
+function valid(value){
+  return value===""||(numRE.test(value)&&Number.isFinite(Number(value))&&
+    (Number(value)!==0||!/[1-9]/.test(value.split(/[Ee]/)[0])));
+}
+function update(net,record){
+  const orig=saved(net);
+  if(orig.value===record.value&&orig.note===record.note)pending.delete(net);
+  else pending.set(net,record);
+  controls();
+}
+function controls(){
+  const count=pending.size;
+  const invalid=[...pending.values()].some(x=>!valid(x.value)||(!x.value&&x.note));
+  $("pending").textContent=invalid?"请填写有效电压。恢复初审值时请一并清空备注。":
+    count?count+" 条编辑尚未复算，右侧仍显示上次结果。":"留空沿用初审值。点网名查看相关检查。";
+  $("pending").classList.toggle("danger",invalid);
+  $("apply").disabled=!count||invalid;$("revert").disabled=!count;
+  $("undo").disabled=!count&&!Object.keys(review.edits).length;
+  for(const b of document.querySelectorAll("[data-download],[data-v]"))b.disabled=!!count;
+}
+function apply(edits){
+  busy(async()=>{
+    await request("apply",{edits});
+    page=netPage=0;level="";changesOnly=false;related=null;
+    $("net-scope").value="all";$("net-search").value=$("search").value="";
+    render();
+  });
+}
+$("apply").onclick=()=>{
+  const edits=new Map(Object.entries(review.edits));
+  for(const [net,x] of pending){
+    if(x.value==="")edits.delete(net);
+    else edits.set(net,{volts:Number(x.value),note:x.note});
+  }
+  apply(Object.fromEntries(edits));
+};
+$("revert").onclick=()=>{pending.clear();renderRails();controls()};
+$("undo").onclick=()=>apply({});
+for(const b of document.querySelectorAll("[data-v]"))b.onclick=()=>{
+  if(!review.source.sample)return;
+  apply({...review.edits,BUS:{volts:Number(b.dataset.v),note:"内置练习 · 假设工况"}});
+};
+function pager(id,count,current,size,onChange){
+  const holder=$(id);holder.replaceChildren();
+  const last=Math.max(0,Math.ceil(count/size)-1);
+  holder.hidden=!last&&id==="net-pages";
+  holder.append(el("small","",count?(current*size+1)+"–"+Math.min(count,(current+1)*size)+" / "+count+" 项":"0 项"));
+  if(!last)return;
+  const row=el("div","line");
+  for(const [offset,label] of [[-1,"上一页"],[1,"下一页"]]){
+    const b=button(label,"compact",()=>onChange(current+offset));
+    b.disabled=current+offset<0||current+offset>last;row.append(b);
+  }
+  holder.append(row);
+}
+function toggleNet(net){
+  related=net===related?null:net;page=0;level="";changesOnly=false;$("search").value="";
+  for(const item of $("rails").children)item.classList.toggle("focus",item.dataset.net===related);
+  renderOverview();renderChecks();
+  if(innerWidth<=940&&related)$("list-title").scrollIntoView({block:"start"});
+}
+function railCard(net){
+  const src=review.source,base=own(src.configured,net)?src.configured[net]:own(src.defaults,net)?src.defaults[net][0]:null;
+  const priority=priorities.get(net),item=edited(net);
+  const box=el("div","rail");box.dataset.net=net;
+  box.classList.toggle("focus",net===related);
+  const row=el("div","rail-line"),info=el("div"),name=button(net,"rail-name",()=>toggleNet(net));
+  name.title="查看关联检查";info.append(name);
+  const qualifier=base===null?"未给定":(own(src.configured,net)?"配置 ":"地网 ")+base+" V";
+  info.append(el("small","",own(review.edits,net)?"已补录 · 初审"+qualifier:
+    priority?"单补覆盖 "+priority.sole+" 项 · 关联缺项 "+priority.affected+" 项":qualifier));
+  const label=el("label","unit"),v=el("input");v.type="text";v.value=item.value;v.placeholder=base===null?"待补":String(base);
+  v.setAttribute("aria-label",net+" 电压 V");v.autocomplete="off";v.spellcheck=false;v.maxLength=32;
+  label.append(v,el("span","","V"));row.append(info,label);box.append(row);
+  const note=el("input","note");note.type="text";note.maxLength=240;note.value=item.note;note.placeholder="依据或工况备注（选填）";
+  note.setAttribute("aria-label",net+" 备注");note.autocomplete="off";
+  const extra=el("details"),cap=el("summary","","记录依据");
+  extra.append(cap);
+  const draft=own(src.drafts,net)?src.drafts[net]:null;
+  const conflicts=disputes.get(net);
+  const hints=conflicts|| (draft?[draft]:[]);
+  function refresh(){
+    const invalid=!valid(v.value.trim())||(!v.value.trim()&&!!note.value);
+    v.setAttribute("aria-invalid",String(invalid));
+    box.classList.toggle("edited",pending.has(net));
+    cap.textContent=(hints.length?"查看依据 · ":"")+(note.value?"已有备注":"添加备注");
+    if(invalid&&note.value&&!v.value.trim())extra.open=true;
+  }
+  function mark(){
+    update(net,{value:v.value.trim(),note:note.value});refresh();
+  }
+  v.oninput=note.oninput=mark;
+  v.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&!$("apply").disabled)$("apply").click()};
+  if(conflicts){
+    box.append(el("div","proposal danger","依据冲突 · "+conflicts.map(c=>c.voltage_v+" V").join(" / ")+"，请核对"));
+  }else if(draft){
+    const p=el("div","proposal between"),val=draft.voltage_v;
+    const caution=own(review.draft_warnings,net)?review.draft_warnings[net]:null;
+    const use=button("填入 "+val+" V","",()=>{v.value=String(val);mark();v.focus()});
+    const source=draft.evidence.some(e=>["component_output_voltage","power_symbol"].includes(e.source))?"器件属性建议":
+      draft.evidence.some(e=>e.source==="domain_name")?"分域网名推测":"网名建议";
+    const differs=base!==null&&base!==val;
+    const text=caution?source+"超界":differs?"与初审电压不符":source+(item.value===""?" · 待核对":"");
+    p.append(el("span",differs||caution?"danger":"",text),use);box.append(p);
+    if(caution){
+      const refs=caution.refs.join("、")+(caution.steps>caution.refs.length?" 等":"");
+      box.append(el("small","danger","该值与 "+refs+" 的约束冲突，使用前请核对。"));
+    }
+  }
+  for(const hint of hints)for(const proof of hint.evidence){
+    const evidence=proof.source==="net_name"?"从网名 "+net+" 读出的候选值":proof.detail;
+    extra.append(el("p","",hint.voltage_v+" V · "+evidence));
+  }
+  const band=intervals.get(net);
+  if(band&&(band.lower||band.upper)){
+    const l=band.lower,h=band.upper;
+    const range=(l?fmt(l.v)+" V"+(l.strict?" < ":" ≤ "):"")+"电位"+(h?(h.strict?" < ":" ≤ ")+fmt(h.v)+" V":"");
+    const line=el("p","bound","必要范围（约） "+range);
+    line.title="仅由可反算的约束推导，边界以压差清单为准，不能代替测量。";
+    box.append(line);
+  }
+  extra.append(note);
+  const restore=button("清空电压和备注，沿用初审值","minor compact",()=>{v.value=note.value="";mark();extra.open=false;v.focus()});
+  extra.append(restore);extra.open=!!note.value;
+  box.append(extra);refresh();
+  return box;
+}
+function renderRails(){
+  const q=$("net-search").value.toLowerCase().trim(),scope=$("net-scope").value;
+  const list=railOrder.filter(n=>n.toLowerCase().includes(q)&&
+    (scope==="all"||(scope==="missing"&&priorities.has(n))||
+    (scope==="edit"&&(own(review.edits,n)||pending.has(n)))||
+    (scope==="draft"&&(own(review.source.drafts,n)||disputes.has(n)))));
+  netPage=Math.min(netPage,Math.max(0,Math.ceil(list.length/netPageSize)-1));
+  const view=$("rails");view.replaceChildren();
+  for(const net of list.slice(netPage*netPageSize,(netPage+1)*netPageSize))view.append(railCard(net));
+  if(!list.length)view.append(el("div","empty","没有匹配的网络"));
+  pager("net-pages",list.length,netPage,netPageSize,p=>{netPage=p;renderRails()});
+  view.scrollTop=0;
+}
+function renderOverview(){
+  const overview=$("overview");overview.replaceChildren();
+  const s=review.source,now=review.summary.by_severity,prior=s.summary.by_severity;
+  const block=el("div","summary"),changed=Object.keys(review.edits).length;
+  block.append(el("b","",changed?"已补录 "+changed+" 条电压":"初审 · "+review.summary.total+" 项检查"));
+  block.append(el("p","",changed?"已补齐 "+review.resolved+" 项 · 新增违规 "+review.new_violations+" 项"+(review.new_unknown?" · 新增待确认 "+review.new_unknown+" 项":""):
+    "点击判定数字筛选明细"));
+  overview.append(block);
+  for(const [k,label] of Object.entries(labels)){
+    const b=button("","tile "+k,()=>{
+      level=level===k?"":k;page=0;related=null;changesOnly=false;$("search").value="";
+      renderOverview();renderChecks();
+      for(const item of $("rails").children)item.classList.remove("focus");
+      if(innerWidth<=940)$("list-title").scrollIntoView({block:"start"});
+      else $("overview").querySelector('[data-level="'+k+'"]').focus({preventScroll:true});
+    });
+    b.dataset.level=k;b.setAttribute("aria-pressed",String(level===k));
+    b.append(el("span","",label),el("div"));b.lastChild.append(el("b","",now[k]),el("small","","初审 "+prior[k]));
+    overview.append(b);
+  }
+}
+function renderConflicts(){
+  const box=$("conflicts");box.replaceChildren();
+  const count=review.bound_summary.conflicts;
+  for(const [i,c] of review.conflicts.entries()){
+    const node=el("div","callout");
+    const path=c.refs.join("、")+(c.steps>c.refs.length?" 等 "+c.steps+" 项":"");
+    node.append(el("b","","约束冲突 "+(i+1)+"/"+count+" · "+path+" 中至少一项会违规"));
+    const relation=c.strict?"小于":"不大于";
+    node.append(el("p","",c.start+" 与 "+c.end+" 相差 "+fmt(c.required_v)+" V，沿该路径需"+relation+" "+fmt(c.allowed_v)+" V。"));
+    if(c.midpoint?.lower&&c.midpoint?.upper){
+      const m=c.midpoint;
+      node.append(el("p","",m.net+" 需要同时"+(m.lower.strict?"高于":"不低于")+fmt(m.lower.v)+" V 和"+(m.upper.strict?"低于":"不高于")+fmt(m.upper.v)+" V。"));
+    }
+    node.append(el("p","","未确定具体越限器件，单项保留待确认。可下载“压差与缺项”核对路径。"));box.append(node);
+  }
+  if(count>review.conflicts.length)box.append(el("div","callout","此处仅列前五组，完整清单见“压差与缺项”。"));
+}
+function focusRail(net){
+  $("net-search").value=net;$("net-scope").value="all";netPage=0;
+  const filtered=railOrder.filter(n=>n.toLowerCase().includes(net.toLowerCase()));
+  netPage=Math.floor(filtered.indexOf(net)/netPageSize);
+  renderRails();
+  const box=[...$("rails").children].find(e=>e.dataset.net===net);
+  if(box){box.scrollIntoView({block:"center"});box.querySelector("input").focus()}
+}
+const chart=$("chart"),dialog=$("diagram");
+function node(tag,attributes){
+  const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [k,v] of Object.entries(attributes))n.setAttribute(k,v);
+  return n;
+}
+function openDrawing(row){
+  busy(async()=>{
+    const {drawings}=await request("drawing",{id:row.id});
+    const select=$("unit"),zoom=$("zoom");
+    let whole=false;
+    $("drawing-title").textContent=row.designator+" · "+row.rule_label;
+    $("drawing-basis").textContent=labels[row.severity]+"　"+row.basis;
+    select.replaceChildren();
+    for(const [index,p] of drawings.entries()){
+      const option=el("option","",(p.unit||"符号 "+(index+1))+" · "+p.title);
+      option.value=String(index);select.append(option);
+    }
+    select.hidden=drawings.length<=1;
+    function paint(){
+      chart.replaceChildren();
+      const p=drawings[Number(select.value)];
+      $("position").textContent=p.title+"　·　X "+fmt(p.x)+"　Y "+fmt(p.y);
+      zoom.hidden=!p.svg;
+      if(!p.svg){
+        chart.append(el("p","empty","已定位到坐标，当前页没有可用的图形预览。"));return;
+      }
+      zoom.textContent=whole?"查看局部":"查看整页";
+      const [x,y,width,height]=p.viewBox;
+      const cx=p.x,cy=-p.y;
+      const view=whole?p.viewBox:[cx-195,cy-110,390,220];
+      const svg=node("svg",{viewBox:view.join(" "),role:"img","aria-label":p.title+" · "+p.ref});
+      svg.append(node("image",{x,y,width,height,preserveAspectRatio:"none",
+        href:"data:image/svg+xml;base64,"+p.svg}));
+      const r=whole?Math.max(width,height)/42:18;
+      svg.append(node("circle",{cx,cy,r,fill:"#e4484815",stroke:"#cf2543","stroke-width":2.8,
+        "vector-effect":"non-scaling-stroke"}));
+      chart.append(svg);
+    }
+    select.onchange=paint;zoom.onclick=()=>{whole=!whole;paint()};
+    paint();dialog.showModal();
+  },"正在读取图页…");
+}
+$("close-drawing").onclick=()=>dialog.close();
+dialog.onclose=()=>{
+  chart.replaceChildren();$("unit").replaceChildren();$("unit").onchange=$("zoom").onclick=null;
+  $("drawing-title").textContent=$("drawing-basis").textContent=$("position").textContent="";
+};
+
+function makeFinding(row){
+  const container=el("details","finding "+row.severity);
+  const summary=el("summary","table-line");
+  const device=el("div","device");
+  device.append(el("span","part",row.designator),el("span","row-label",row.rule_label));
+  const percentage=el("div","percent");
+  if(row.ratio!==null){
+    const meter=el("meter");meter.value=Math.max(0,Math.min(1,row.ratio));meter.title=row.ratio_text;meter.setAttribute("aria-hidden","true");
+    percentage.append(el("span","ratio",row.ratio_text),meter);
+  }else percentage.append(el("span","muted",row.unknown_reason_label||"—"));
+  const state=el("div","level"),prior=review.source.checks[row.id];
+  state.append(el("span","state",labels[row.severity]));
+  if(row.severity!==prior)state.append(el("small","","原"+labels[prior]));
+  const chev=el("span","chev","›");chev.setAttribute("aria-hidden","true");
+  if(row.mapped)device.append(el("small","","可定位"));
+  summary.append(device,el("div","measure",row.measured||"—"),el("div","limit",row.limit||"—"),percentage,state,chev);
+  container.append(summary);
+  function fill(){
+    if(container.childElementCount>1)return;
+    const body=el("div","explain");
+    body.append(el("p","math",row.basis));
+    if(row.measured_source)body.append(el("p","",row.measured_source));
+    if(row.limit_source)body.append(el("p","muted","限值依据　"+row.limit_source));
+    if(row.delta_limit)body.append(el("p","","违规条件　两端压差 "+(row.delta_limit.violation_operator===">="? "≥ ":"> ")+fmt(row.delta_limit.violation_v)+" V（近似显示）"));
+    if(row.assumptions.length)body.append(el("p","","估算前提　"+row.assumptions.join(" · ")));
+    if(row.suggestion&&row.severity!=="pass")body.append(el("p","",row.suggestion));
+    const nets=el("div","line");
+    if(row.mapped)nets.append(button("定位 "+row.designator+" 原理图","compact map",()=>openDrawing(row)));
+    for(const net of row.nets)nets.append(button(net,"compact",()=>focusRail(net)));
+    if(nets.childElementCount)body.append(nets);
+    container.append(body);
+  }
+  if(expanded.has(row.id)){fill();container.open=true}
+  container.ontoggle=()=>{
+    if(!container.isConnected||!expanded)return;
+    if(container.open){expanded.add(row.id);fill()}else expanded.delete(row.id);
+  };
+  return container;
+}
+function renderChecks(){
+  const q=$("search").value.trim().toLowerCase();
+  const items=review.checks.filter(r=>(!level||r.severity===level)&&
+    (!changesOnly||r.severity!==review.source.checks[r.id])&&
+    (related===null||r.nets.includes(related))&&
+    (!q||[r.designator,r.value,r.rule_label,...r.nets].some(s=>String(s).toLowerCase().includes(q))));
+  $("list-title").textContent=(level?labels[level]:"检查")+"明细 · "+items.length;
+  $("related").hidden=related===null;$("related").textContent=related===null?"":"关联 "+related+"　×";
+  $("changed").setAttribute("aria-pressed",String(changesOnly));
+  $("changed").textContent=changesOnly?"显示全部":"只看变化";
+  $("changed").disabled=!Object.keys(review.edits).length;
+  const target=$("findings");target.replaceChildren();
+  for(const f of items.slice(page*pageSize,(page+1)*pageSize))target.append(makeFinding(f));
+  if(!items.length)target.append(el("div","empty",review.checks.length?"没有符合筛选条件的检查项。":"没有可执行的检查，不能判定为通过。"));
+  pager("pages",items.length,page,pageSize,p=>{page=p;renderChecks();$("list-title").scrollIntoView({block:"start"})});
+}
+function render(){
+  const src=review.source;
+  pending.clear();expanded=new Set();
+  priorities=new Map(review.priorities.map(x=>[x.net,x]));
+  intervals=new Map(review.intervals.map(x=>[x.net,x]));
+  disputes=new Map(src.disputes.map(x=>[x.net,x.candidates]));
+  const connected=new Set(review.nets);
+  railOrder=[...new Set([...Object.keys(review.edits),...Object.keys(review.draft_warnings),...priorities.keys(),
+    ...disputes.keys(),...Object.keys(src.drafts),...review.nets])].filter(n=>connected.has(n));
+  $("quick").hidden=!src.sample;
+  for(const b of document.querySelectorAll("[data-v]"))b.setAttribute("aria-pressed",String(review.edits.BUS?.volts===Number(b.dataset.v)));
+  $("project").textContent=src.sample?"边界练习 · 假设工况":src.project?src.project.name+" · 工程副本":"导入网表 · 单工况审查";
+  $("clear").textContent=src.project?"改用网表":"换网表";
+  $("brief").textContent=src.components+" 个器件　/　"+src.net_count+" 条网络　/　"+review.summary.total+" 项检查　·　网表 "+src.sha256.netlist.slice(0,10);
+  $("best").textContent=review.best.covered?"优先核对 "+review.best.nets.join("、")+"，可补齐 "+review.best.covered+" 项检查所缺的电压。":"当前缺项无法仅靠继续补电压解决。";
+  if(review.summary.total&&!review.summary.by_severity.unknown)$("best").textContent="可修改电压，比较其他假设工况。";
+  if(src.project)$("brief").textContent+="　·　"+src.project.pages+" 页原理图，"+src.project.targets+" 个可定位器件。下载包含图纸。";
+  const warnings=src.warnings.slice(0,3);
+  if(src.warnings.length>3)warnings.push("另有 "+(src.warnings.length-3)+" 条提示，见输入依据。");
+  if(src.disputes.length)warnings.unshift(src.disputes.length+" 条网络的电压建议冲突，未采用建议。请筛选“有建议或冲突”核实。");
+  const outside=Object.keys(review.draft_warnings);
+  if(outside.length)warnings.unshift(outside.length+" 条电压建议超出必要范围，未自动填入。请核对 "+outside.slice(0,3).join("、")+(outside.length>3?" 等网络。":"。"));
+  if(!review.summary.total)warnings.unshift("没有可执行的检查，请核对网表与启用的规则。");
+  if(review.bound_summary.skipped_nets)warnings.push("部分网络的约束推导超出计算预算，详见压差清单。");
+  $("warnings").hidden=!warnings.length;$("warnings").textContent=warnings.join("　");
+  const meta=$("meta");meta.replaceChildren();
+  for(const [k,h] of Object.entries(src.sha256))meta.append(el("p","",({netlist:"网表",bom:"BOM",config:"配置"})[k]+" SHA-256　"+h));
+  meta.append(el("p","","当前报告摘要　"+review.review_sha256));
+  if(src.project)meta.append(el("p","","嘉立创 EDA "+src.project.eda+" 导出　·　"+src.project.symbols+" 个符号，"+src.project.previews+" 页可预览。图纸属于导出副本，修改设计后需重新打开工作台。"));
+  meta.append(el("p","","通用临界线 "+fmt(src.severity.critical_at*100)+"%，违规线 "+fmt(src.severity.violation_at*100)+"%。工作范围和单独配置的电容降额按对应规则执行。"));
+  const names={voltage:"耐压",current:"电流",power:"功率"};
+  const disabled=Object.keys(names).filter(k=>src.checks_enabled[k]===false);
+  if(disabled.length)meta.append(el("p","danger","已关闭的检查　"+disabled.map(k=>names[k]).join("、")));
+  meta.append(el("p","","地网别名按 0 V 处理，配置中指定的值优先。网名和输出属性只提供建议。补录电压作为假设，备注随复验包保存。"));
+  meta.append(el("p","","必要范围来自当前未知网络上的部分约束，不代表真实电压。下载压差与缺项清单可核对边界。"));
+  meta.append(el("p","","复验包包含初审、已复算结果、输入依据和校验摘要。请在本机保存，注意保护工程信息。"));
+  for(const text of src.warnings)meta.append(el("p","",text));
+  const top=review.checks[0];
+  if(top&&["violation","critical"].includes(top.severity))expanded.add(top.id);
+  renderOverview();renderRails();controls();renderConflicts();renderChecks();
+  $("announce").textContent="计算完成。"+Object.keys(labels).map(k=>review.summary.by_severity[k]+" 项"+labels[k]).join("，");
+}
+$("changed").onclick=()=>{changesOnly=!changesOnly;page=0;renderChecks()};
+$("related").onclick=()=>toggleNet(related);
+$("search").oninput=()=>{page=0;renderChecks()};
+$("net-search").oninput=$("net-scope").onchange=()=>{netPage=0;renderRails()};
+busy(async()=>{
+  if(!token)throw new Error("请在本机运行 python -m margin_sentinel.cli workbench，再使用启动窗口中的完整链接进入。");
+  await request("state");firstView();
+},"正在连接本机工作台…");
+</script>
+</body>
+</html>

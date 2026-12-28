@@ -39,6 +39,15 @@ def check(wheel: Path, work: Path) -> None:
         assert result["ok"], result
         return result
 
+    # The workbench must contain both its page and practice circuit even
+    # when the checkout and pip are unavailable.
+    subprocess.run([sys.executable, "-I", "-S", "-c",
+                    "import sys;sys.path.insert(0,sys.argv[1]);"
+                    "from margin_sentinel.workbench_server import WorkbenchServer;"
+                    "s=WorkbenchServer();"
+                    "r=s.session.request('sample',{'revision':s.session.revision});"
+                    "assert len(s.page)>1000 and s.session.review.current.view['summary']['total']==7;"
+                    "s.server_close()", str(site)], check=True, cwd=work)
     scan = ["scan", "--netlist", str(ROOT / "examples/study/bus.enet"), "--review"]
     base = run(*scan, "--out", "baseline")
     doc = json.loads(Path(base["study"]["json"]).read_text(encoding="utf-8"))

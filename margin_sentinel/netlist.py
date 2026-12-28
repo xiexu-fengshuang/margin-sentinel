@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .config import _unique_fields
+
 
 def read_netlist(path: Path) -> dict[str, Any]:
     """Read a JLCEDA .enet JSON netlist.
@@ -15,7 +17,8 @@ def read_netlist(path: Path) -> dict[str, Any]:
     The file is written by the editor and is UTF-8. Components live under
     ``components`` and expose ``props`` plus ``pinInfoMap`` (pin -> net).
     """
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    data = json.loads(path.read_text(encoding="utf-8-sig"),
+                      object_pairs_hook=lambda pairs: _unique_fields(pairs, source="netlist"))
     if not isinstance(data, dict) or not isinstance(data.get("components"), dict):
         raise ValueError(f"{path} is not a JLCEDA JSON netlist (missing components)")
     for cid, item in data["components"].items():

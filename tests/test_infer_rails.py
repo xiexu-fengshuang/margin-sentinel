@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 _spec = importlib.util.spec_from_file_location(
@@ -325,3 +327,41 @@ def test_cli_config_snippet_without_path_prints_snippet(tmp_path, capsys):
     assert '"rails"' in captured.out
     assert '"5V": 5.0' in captured.out
     assert "未经人工确认" in captured.err
+
+
+@pytest.mark.parametrize("net,expected", [
+    ("+3V3_DUAL", 3.3), ("+5V_STBY", 5), ("-5V_AUX", -5), ("vcc1p05_proc", 1.05),
+    ("+VCCPRIM_1P8V", 1.8), ("VDD_1.8V_IO", 1.8), ("+0P82V_STANDBY", 0.82),
+    ("3V3_MAIN", 3.3), ("+VCC1P8_PROC", 1.8), ("+3P3V_ALW", 3.3),
+])
+def test_domain_hints_are_opt_in_and_never_guess_in_scan(net, expected):
+    from margin_sentinel.rules import rail_voltage
+    data = _netlist({"r": _component("R1", {"1": net, "2": "GND"})})
+    assert net not in infer_rails(data, CFG)["rails"]
+    result = infer_rails(data, CFG, domain_hints=True)["rails"][net]
+    assert result["voltage_v"] == expected
+    assert result["evidence"][0]["source"] == "domain_name"
+    assert rail_voltage(net, CFG)[0] is None
+
+
+@pytest.mark.parametrize("net", [
+    "+3V3_DUAL_EN", "+1P8V_ALW_PGD", "+3P3V_ALW_PGD", "+VCC1P05_PROC_EN",
+    "+VCC1P8_PROC_PGD", "5VSB_CTRL", "+V0P82A_PWRGD", "+VCCCORE", "+VDD2_EDGECAP",
+    "5V_EN", "12V_OK", "V12MOS", "+3V3_ADC", "P5V_A", "+VCCPRIM_P82V", "USB5V",
+    "+VCCIN_AUX_CPU", "3V3_5V", "-12V_FB", "1V8/SNS", "3VA", "AUX_3V3",
+    " +3 V3_EN", "+-1P8V", "#3V3", "0V_AUX", "VCC", "5V_UNKNOWN",
+])
+def test_control_signals_domains_and_ambiguous_numbers_abstain(net):
+    data = _netlist({"r": _component("R1", {"1": net, "2": "GND"})})
+    assert not infer_rails(data, CFG, domain_hints=True)["rails"]
+
+
+def test_domain_property_conflict_keeps_both_sources():
+    name = "+3V3_DUAL"
+    data = _netlist({"u": _component("U1", {"1": name}, pin_names={"1": "OUT"},
+                                     **{"Output Voltage": "1.8V"})})
+    before = infer_rails(data, CFG)
+    assert before["rails"][name]["voltage_v"] == 1.8
+    current = infer_rails(data, CFG, domain_hints=True)
+    assert not current["rails"]
+    assert [item["voltage_v"] for item in current["conflicts"][0]["candidates"]] == [1.8, 3.3]

@@ -48,10 +48,11 @@ jobs:
       - name: Exercise the local report and its exported inputs
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
-          npm install --prefix demo/out/test-ui --ignore-scripts --no-audit --no-fund jsdom@26.1.0
+          npm install --prefix demo/out/test-ui --ignore-scripts --no-audit --no-fund jsdom@26.1.0 playwright-core@1.57.0
           node scripts/test_eda_ready.cjs
           NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_study_ui.cjs
           NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_model_lab.cjs
+          NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_workbench_ui.cjs
       - name: Test a wheel in isolation
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |

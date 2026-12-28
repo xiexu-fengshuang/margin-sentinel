@@ -25,7 +25,7 @@ PROJECT = "MarginMarginal1205033104"
 WHEEL = f"margin_sentinel-{__version__}-py3-none-any.whl"
 # Never take all of demo/, reports/, or the user's local cache.
 ASSETS = [
-    "index.html", "LICENSE", "scripts/quickcheck.py", "scripts/bridge_example.py",
+    "index.html", "workbench.cmd", "LICENSE", "scripts/quickcheck.py", "scripts/bridge_example.py",
     "scripts/agent_case.py", "scripts/agent_case.html", "scripts/mcp_client.py", "docs/agent-session.json",
     "scripts/agent_matrix.py", "scripts/agent_matrix.html", "demo/agents.html", "docs/agent-runs/README.md",
     *(f"docs/agent-runs/{phase}/{key}.json" for phase in ("baseline", "retry")
@@ -34,7 +34,8 @@ ASSETS = [
     *("examples/supply/" + f for f in ("bench.enet", "config.json", "models.json", "expected.json", *EXCERPTS)),
     *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/", "retry/") for key in ("lfm", "ibm", "qwen", "smol")),
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
-    "docs/board-benchmark.json", "docs/pin-benchmark.json",
+    "docs/board-benchmark.json", "docs/pin-benchmark.json", "docs/workbench-benchmark.json",
+    "demo/workbench-c1.png",
     "scripts/paired_example.py", "examples/paired/bench.enet", "examples/paired/config.json", "demo/paired.html",
     *("examples/bridge/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/operating/" + file for file in ("bench.enet", "config.json", "plan.json")),
@@ -101,6 +102,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
     data["使用说明.txt"] = (
         f"裕量哨兵 {__version__} · 离线演示\n\n"
         "请先完整解压，然后双击 index.html。默认选中两分钟参赛版，也可选择工程演示（110 秒）或 Agent 实测（54 秒），均为无声中文字幕。\n"
+        "审查自己的网表需 Python 3.10+。Windows 双击 workbench.cmd，或运行 python -m margin_sentinel.cli workbench 。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
