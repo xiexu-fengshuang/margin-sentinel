@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .ui import page_template
 from .config import _finite_number
 from .corners import expand, overview, validate_axes
 from .normalize import Component
@@ -163,7 +164,7 @@ def export_study(data: dict, report: dict, out: Path, name: str) -> dict:
     json_path = out / f"{name}.study.json"
     html_path = out / f"{name}.study.html"
     raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    template = Path(__file__).with_name("study.html").read_text(encoding="utf-8")
+    template = page_template(Path(__file__).with_name("study.html"))
     html_path.write_text(template.replace("/*STUDY_DATA*/", raw.replace("<", r"\u003c")), encoding="utf-8")
     json_path.write_text(raw + "\n", encoding="utf-8")
     extra = {"review_sha256": data["review_sha256"]}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; frame-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>裕量哨兵 · 原理图裕量审查</title>
 <style>
 :root{--ink:#1d1d1a;--body:#56554e;--line:#d8d5cb;--accent:#b13921;--page:#f8f7f2;--heading:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif}
@@ -94,7 +94,7 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
   .brand{font-size:20px}nav{gap:15px;font-size:14px}
 }
 @media(max-width:640px){
-  header{gap:13px;padding:12px 0}nav{gap:6px;width:100%;font-size:13px}
+  header{gap:13px;padding:12px 0}nav{gap:6px;width:100%;font-size:12px}
   .hero{padding-top:14px;gap:24px}
   .films{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px}
   .films button{font-size:14px;line-height:1.55;padding:3px 0 6px}
@@ -112,12 +112,66 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
 @media(prefers-reduced-motion:no-preference){
   button,a{transition:color .15s,background-color .15s,border-color .15s}
 }
+.bench{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,94px);padding-block:48px}
+.bench h2{font-family:var(--heading);font-size:clamp(24px,2.2vw,34px);margin:9px 0 12px}
+.command{border-radius:5px}.command button{border-radius:3px}
+.meter{--signal:#ff956c;color:#fffef8;background:#232420;border-radius:8px;padding:clamp(20px,2.5vw,36px);font-size:14px;line-height:1.55;min-width:0}
+.meter[data-level=critical]{--signal:#f2cb84}
+.meter span,.meter label,.meter small{color:#cfcec5;font-size:13px}
+.meter strong{font-weight:550;font-size:15px}
+.readings{margin:24px 0 10px}.readings>div+div{text-align:right}
+.readings output{display:block;font:550 clamp(37px,3.8vw,58px)/1.32 "Bahnschrift","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#power-reading,#trial-verdict{color:var(--signal)}
+.rail-scale{position:relative;isolation:isolate;margin:0 10px}
+.rail-scale:before{content:"";position:absolute;inset:6px 0;background:repeating-linear-gradient(90deg,#ffffff45 0 1px,transparent 1px 2.5%)}
+.rail-scale i{position:absolute;left:var(--limit-x);top:0;bottom:0;border-left:2px solid #ff946f;pointer-events:none}
+.rail-scale input{position:relative;display:block;width:calc(100% + 20px);margin:0 -10px;height:34px;cursor:ew-resize;accent-color:#f8f7f2;z-index:1}
+.rail-scale input:focus-visible,.meter button:focus-visible{outline-color:#ffa27b}
+.scale-labels{margin:4px 0 17px;display:flex;justify-content:space-between;gap:4px}
+#rail-threshold{color:#ffad8d}
+.meter .controls{border-bottom:1px solid #52534d;padding-bottom:18px;gap:10px}
+.controls div{display:flex;gap:6px}
+.controls button{min-width:60px;padding:6px 10px;border:1px solid #73746c;border-radius:4px;font-weight:600;color:#fff}
+.controls button[aria-pressed=true]{background:#f8f7f2;color:#232420;border-color:#f8f7f2}
+.controls button:hover{border-color:#faf9ef}
+.meter #trial-mid{margin:13px 0 5px;color:#fffef8;font-size:15px}
+@media(max-width:1080px){.bench{gap:25px;grid-template-columns:1fr 1fr}.meter{padding:20px}.controls button{min-width:52px}}
+@media(max-width:899px){.bench{grid-template-columns:minmax(0,1fr);padding-block:28px}.meter{grid-row:1}.bench p{font-size:14px}}
+@media(max-width:520px){.meter{padding:17px}.meter .row:first-child{gap:4px}.meter strong{font-size:14px}.meter small,.meter span{font-size:12px}.meter .readings{margin:17px 0 8px}.readings output{font-size:clamp(31px,9vw,40px)}.controls button{padding:6px 9px;min-width:50px}.meter #trial-mid{font-size:14px;min-height:3.1em}}
+@media(max-width:360px){.controls button{min-width:46px;padding-inline:5px}.controls div{gap:4px}.meter .controls{gap:4px}}
+@media(prefers-reduced-motion:no-preference){.card .row b{transition:transform .18s}.card:hover .row b{transform:translate(3px,-3px)}}
+
+/* A local report can be opened over the film, preserving its exact position. */
+.media #replay{display:flex;align-items:center;justify-content:space-between;gap:8px 13px;
+ padding:11px 14px;margin-top:8px;border:1px solid var(--line);background:#fffefa;text-decoration:none;font-size:14px}
+#replay em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+#replay strong{margin-right:auto;font-weight:550}
+#replay i{font-style:normal;font-size:17px;line-height:1;color:var(--accent)}
+.media #replay:hover{border-color:var(--accent);background:#fff8f3}
+#inspect{width:min(1480px,96vw);height:94vh;height:94dvh;max-width:100%;max-height:100%;padding:0;border:0;color:var(--ink);background:var(--page)}
+#inspect[open]{display:flex;flex-direction:column}
+#inspect::backdrop{background:rgba(18,18,16,.76)}
+body:has(#inspect[open]){overflow:hidden}
+#inspect iframe{min-height:0;flex:1;width:100%;border:0}
+.inspect-bar{background:#23241f;color:white;display:flex;align-items:center;gap:16px;padding:12px 20px;font-size:14px}
+.inspect-bar b{margin-right:auto;font-weight:500;overflow-wrap:anywhere}
+.inspect-bar a{color:#e6e5de;white-space:nowrap}
+.inspect-bar a:hover{text-decoration:underline}
+.inspect-bar button{white-space:nowrap;padding:6px 12px;color:white;border:1px solid #797a72;border-radius:4px}
+.inspect-bar #resume{background:var(--page);color:var(--ink);border-color:var(--page);font-weight:600}
+.inspect-bar button:focus-visible,.inspect-bar a:focus-visible{outline-color:#fc997c}
+@media(max-width:720px){
+ .media #replay{padding:10px;gap:8px;font-size:13px}#replay em{font-size:12px}
+ #inspect{width:100%;height:100vh;height:100dvh}
+ .inspect-bar{gap:7px 12px;flex-wrap:wrap;padding:10px;font-size:13px}
+ .inspect-bar b{flex:1 1 100%;font-size:14px}.inspect-bar a{margin-right:auto}
+}
 </style>
 </head>
 <body>
 <header>
 <div class="brand"><svg width="41" height="24" viewBox="0 0 92 44" aria-hidden="true"><path d="M0 22H18M18 9H73V35H18ZM73 22H92" fill="none" stroke="#ba3d21" stroke-width="6"/></svg>裕量哨兵 <span>v0.9.0</span></div>
-<nav aria-label="演示导航"><a href="#watch">演示视频</a><a href="#agent">Agent 实测</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
+<nav aria-label="演示导航"><a href="#watch">演示</a><a href="#workbench">审查台</a><a href="#agent">Agent 实测</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
 </header>
 <main>
 <div class="hero" id="watch">
@@ -144,29 +198,29 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
   <details class="read">
    <summary><b>字幕</b> <span id="caption"></span></summary>
    <div class="transcript" data-lines="contest">
-    <button type="button" data-cue="0"><time>00:00</time><span>这颗 10 kΩ 电阻，额定功率为 250 mW。</span></button>
-    <button type="button" data-cue="5"><time>00:05</time><span>按标称阻值计算，功耗是 240.1 mW，还在额定值以内。</span></button>
-    <button type="button" data-cue="11"><time>00:11</time><span>阻值下偏 5%，功耗就升到约 253 mW，越过了额定线。</span></button>
+    <button type="button" data-cue="0"><time>00:00</time><span>49 V 下，这颗 10 kΩ、250 mW 的电阻够用吗？</span></button>
+    <button type="button" data-cue="5"><time>00:05</time><span>按标称阻值算，功耗是 240.1 mW，低于额定值。</span></button>
+    <button type="button" data-cue="11"><time>00:11</time><span>阻值下偏 5%，功耗就升到约 253 mW，越过额定线。</span></button>
     <button type="button" data-cue="17"><time>00:17</time><span>保留 9.5 kΩ，降到 48 V，功率回到临界区。</span></button>
-    <button type="button" data-cue="21"><time>00:21</time><span>点「违规线」反算，电压升到约 48.734 V 时触线。</span></button>
-    <button type="button" data-cue="26"><time>00:26</time><span>这张原理图来自嘉立创 EDA 工程副本，先看电容 C1。</span></button>
-    <button type="button" data-cue="32"><time>00:32</time><span>选中电容 C1，把工况从 36 V 切换到 52 V。</span></button>
-    <button type="button" data-cue="36"><time>00:36</time><span>报告定位到了图上的 C1。它的额定耐压只有 50 V。</span></button>
-    <button type="button" data-cue="42"><time>00:42</time><span>试换成 80 V 的电容，耐压占用降至 65%，原图不变。</span></button>
-    <button type="button" data-cue="47"><time>00:47</time><span>点图上的 R1，报告随之切换，工况仍是 52 V。</span></button>
-    <button type="button" data-cue="52"><time>00:52</time><span>回到合成网表，三路电压留空。接下来用假设值试算。</span></button>
-    <button type="button" data-cue="57"><time>00:57</time><span>本机 Qwen 给出 5.5 V，工具发现这是推荐上限，拒绝采用。</span></button>
-    <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具核对引脚和章节，从第 10 行读出 6 V。</span></button>
-    <button type="button" data-cue="67"><time>01:07</time><span>模型选 VLOGIC。同分时，宿主按约定先查假设电压较高的 BUS。</span></button>
+    <button type="button" data-cue="21"><time>00:21</time><span>那电压能升到多少？点「违规线」，约 48.734 V 就触线。</span></button>
+    <button type="button" data-cue="26"><time>00:26</time><span>再看一颗电容。沿着嘉立创 EDA 导出的原理图找到 C1。</span></button>
+    <button type="button" data-cue="32"><time>00:32</time><span>选中 C1，把工况从 36 V 切到 52 V。</span></button>
+    <button type="button" data-cue="36"><time>00:36</time><span>报告自动定位到图上的 C1。它的额定耐压只有 50 V。</span></button>
+    <button type="button" data-cue="42"><time>00:42</time><span>假设换成 80 V 的电容，耐压占用降到 65%，原图不变。</span></button>
+    <button type="button" data-cue="47"><time>00:47</time><span>展开整页，点 R1。同样在 52 V 下，它的耐压占用是 69.3%。</span></button>
+    <button type="button" data-cue="52"><time>00:52</time><span>如果电压没填呢？这份合成网表缺三路电压，九项待确认。</span></button>
+    <button type="button" data-cue="57"><time>00:57</time><span>先核对器件限值。Qwen 给出 5.5 V，工具发现那是推荐上限。</span></button>
+    <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具核对章节和引脚，从第 10 行读出极限 6 V。</span></button>
+    <button type="button" data-cue="67"><time>01:07</time><span>两路同分。模型选 VLOGIC，宿主优先查假设电压较高的 BUS。</span></button>
     <button type="button" data-cue="73"><time>01:13</time><span>先试模型选的 VLOGIC。只补这一路，四项通过。</span></button>
-    <button type="button" data-cue="78"><time>01:18</time><span>从同一份初审出发，只补 BUS，查出两项违规。</span></button>
-    <button type="button" data-cue="83"><time>01:23</time><span>补齐其余电压，C1 的耐压和 R1 的功率都越限。</span></button>
+    <button type="button" data-cue="78"><time>01:18</time><span>回到同一份初审，只补 BUS，就查出两项违规。</span></button>
+    <button type="button" data-cue="83"><time>01:23</time><span>补齐其余假设电压，越限的是 C1 的耐压和 R1 的功率。</span></button>
     <button type="button" data-cue="88"><time>01:28</time><span>试把 R1 换成 500 mW 的电阻，C1 和 D1 的耐压改为 80 V。</span></button>
     <button type="button" data-cue="93"><time>01:33</time><span>候选方案九项通过，原方案的两项违规仍然保留。</span></button>
-    <button type="button" data-cue="97"><time>01:37</time><span>首轮 LFM 没有选行，其余三个模型完成了流程。</span></button>
-    <button type="button" data-cue="102"><time>01:42</time><span>第二轮在弃答后交换选项复核，四个模型都完成了流程。</span></button>
-    <button type="button" data-cue="107"><time>01:47</time><span>四个公开工程共 71 页，实机抽查了八处器件定位。</span></button>
-    <button type="button" data-cue="113"><time>01:53</time><span>解压后运行这条命令，回放模型回答，在本机重跑工具。</span></button>
+    <button type="button" data-cue="97"><time>01:37</time><span>换个模型也能完成吗？首轮 LFM 弃答，其余三个完成。</span></button>
+    <button type="button" data-cue="102"><time>01:42</time><span>只在弃答后交换选项再问一次，第二轮四个模型都完成了。</span></button>
+    <button type="button" data-cue="107"><time>01:47</time><span>再看四个公开工程。共 71 页，实机抽查了八处器件定位。</span></button>
+    <button type="button" data-cue="113"><time>01:53</time><span>解压后打开 index.html 拖动电压，或运行这条命令在本机复验。</span></button>
    </div>
    <div class="transcript" data-lines="main" hidden>
     <button type="button" data-cue="0"><time>00:00</time><span>硬件工程师在投板前，如何找出只在边界条件下越限的器件？</span></button>
@@ -221,6 +275,9 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
    <button data-at="30" type="button">BUS</button><button data-at="35" type="button">定位</button>
    <button data-at="40" type="button">候选</button><button data-at="49" type="button">复验</button>
   </div>
+  <a id="replay" hidden target="_blank" rel="noopener">
+   <em>动手复验</em><strong></strong><i aria-hidden="true">↗</i>
+  </a>
   <div class="row" data-links="contest" data-poster="demo/contest-cover.png"><span>1080p · 音效版 · 无旁白</span><span><a href="demo/margin-sentinel-contest.mp4">视频文件</a>　<a href="demo/contest.srt">字幕</a>　<a href="demo/contest-evidence.json">逐帧核对</a></span></div>
   <div class="row" data-links="main" data-poster="demo/walkthrough-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
   <div class="row" data-links="agent" data-poster="demo/agent-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-agent.mp4">视频文件</a>　<a href="demo/agent.srt">字幕</a>　<a href="docs/agent-session.json">会话记录</a></span></div>
@@ -229,14 +286,24 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
 <section id="workbench" class="bench">
  <div>
   <span class="num">本机审查台　/　Python 3.10+</span>
-  <h2>换成你的图纸，先查哪条电源？</h2>
-  <p>Windows 双击根目录的 <code>workbench.cmd</code>。导入 .enet 网表或选择内置练习，依次试 49 V 和 52 V，查看 R1 功率越限和两只电容的中点冲突。网表在本机处理。</p>
-  <p>使用支持 CLI 的嘉立创 EDA 专业版时，也可把 .eprj3 工程目录拖到启动脚本上，查看<a href="demo/workbench-c1.png">原理图定位实测图 ↗</a>。</p>
+  <h2>先试一次，再换成你的网表</h2>
+  <p>拖动 BUS 电压，观察 R1 在哪里触线。到 52 V 时，再看串联电容的中点能否满足两边的耐压要求。</p>
+  <p>完整审查可在 Windows 双击根目录的 <code>workbench.cmd</code>。导入 .enet 网表或选择内置练习，文件留在本机。也可以在本页所在目录运行命令。</p>
+  <div class="command"><code id="desk-cmd">python -m margin_sentinel.cli workbench</code><button type="button" id="desk-copy" aria-label="复制工作台启动命令">复制</button></div>
+  <p>已安装支持 CLI 的嘉立创 EDA 专业版时，可把 .eprj3 工程目录拖到启动脚本上。<a href="demo/workbench-c1.png">查看 C1 定位实测图 ↗</a></p>
+  <p>四个公开工程，补录前后共 <b>6,420 行</b>与独立扫描一致。<a href="docs/workbench-benchmark.json">复验数据 ↗</a></p>
  </div>
- <div>
-  <small>也可以在本页所在目录打开终端</small>
-  <div class="command"><code id="desk-cmd">python -m margin_sentinel.cli workbench</code><button type="button" id="desk-copy">复制</button></div>
-  <p>四个公开工程，补录前后共 <b>6,420 行</b>与独立扫描一致。<a href="docs/workbench-benchmark.json">工作台复验数据 ↗</a></p>
+ <div class="meter" id="practice" hidden>
+  <div class="row"><strong>内置练习 · 局部试算</strong><span>R1　9.5 kΩ　/　250 mW</span></div>
+  <div class="row readings">
+   <div><label for="rail-trial">BUS 假设电压</label><output id="rail-reading" for="rail-trial"></output></div>
+   <div><span>R1 功率占用</span><output id="power-reading" for="rail-trial"></output></div>
+  </div>
+  <div class="rail-scale"><input id="rail-trial" type="range" min="45" max="53" step="0.1" value="49" aria-describedby="rail-threshold"><i aria-hidden="true"></i></div>
+  <div class="scale-labels"><span>45 V</span><span id="rail-threshold">触线 ≈ 48.734 V</span><span>53 V</span></div>
+  <div class="row controls"><div role="group" aria-label="试用三个假设电压"><button type="button" data-volts="48">48 V</button><button type="button" data-volts="49">49 V</button><button type="button" data-volts="52">52 V</button></div><strong id="trial-verdict"></strong></div>
+  <p id="trial-mid"></p>
+  <small>按 U²/R 计算。C3、C4 各为 25 V，中点 MID 未实测。</small>
  </div>
 </section>
 <a class="extra" id="agent" href="demo/agent.html">
@@ -294,7 +361,7 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>
- <div>
+ <div id="boards">
   <h3>四个公开工程　·　实机验证</h3>
   <p>71 页原理图，2,225 个器件。每板抽查两次编辑器选中结果，共 8 次。3,210 条电气检查中有 3,158 条初始待确认。</p>
   <p>在四个工程上各变更一条电压假设，99 项变得可判定。剩余 3,059 项仍需补充资料。实验电压未经实物测量。</p>
@@ -305,6 +372,14 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
 <p class="note below">工具仅校核指定的直流条件。候选方案只改变计算假设。投板前请核对实际器件、温度、负载和瞬态条件。</p>
 </main>
 <footer><span>MarginSentinel　/　#嘉立创EDA AI生态热身赛</span><a href="LICENSE">MIT License</a></footer>
+<dialog id="inspect" aria-labelledby="inspect-title">
+ <div class="inspect-bar">
+  <b id="inspect-title"></b>
+  <a id="separate" target="_blank" rel="noopener">独立打开 ↗</a>
+  <button id="back" type="button" autofocus>返回视频</button>
+  <button id="resume" type="button">继续播放 ▶</button>
+ </div>
+</dialog>
 <script>
 const video=document.querySelector("video"),films=document.querySelectorAll("[data-film]");
 const groups=document.querySelectorAll("[data-chapters]"),links=document.querySelectorAll("[data-links]");
@@ -339,8 +414,88 @@ function sizePlayer(wide){
 }
 theater.addEventListener("click",()=>sizePlayer(!hero.classList.contains("wide")));
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape" && !document.fullscreenElement && hero.classList.contains("wide"))sizePlayer(false);
+ if(e.key==="Escape" && !inspect.open && !document.fullscreenElement && hero.classList.contains("wide"))sizePlayer(false);
 });
+const replay=document.getElementById("replay"),inspect=document.getElementById("inspect");
+// Only bundled examples are eligible. Never let a fragment set a frame URL.
+const reviewLinks={
+ contest:[
+  [0,"demo/corners.study.html","对比 R1 的标称值与公差"],
+  [17,"demo/thresholds.html","反算 R1 的违规电压"],
+  [26,"demo/marginal.study.html","在图纸上找到 C1"],
+  [36,"demo/marginal.study.html#schematic","在原图核对 C1 的坐标"],
+  [42,"demo/marginal.study.html","切到候选，展开整页找 R1"],
+  [52,"demo/review.study.html","核对九项待确认"],
+  [57,"demo/agent.html#direct","核对 5.5 V 的出处"],
+  [62,"demo/agent.html#focused","回查手册第 10 行"],
+  [67,"demo/agent.html#priority","比较两条同分网络"],
+  [73,"demo/agent.html#priority/VLOGIC","只填 VLOGIC 的 5 V"],
+  [78,"demo/agent.html#priority/BUS","只填 BUS 的 52 V"],
+  [83,"demo/agent.html#original","查看两条越限支路"],
+  [88,"demo/agent.html#candidate","对照换料前后的判定"],
+  [97,"demo/agents.html","对照四个模型的两轮结果"],
+  [107,"#boards","查看公开工程复验记录"],
+  [113,"#workbench","拖动 BUS 电压，亲手试算"]
+ ],
+ main:[
+  [0,"demo/corners.study.html","在 49 V 下比较两组功率"],
+  [27,"demo/thresholds.html","反算 R1 的违规电压"],
+  [33,"demo/marginal.study.html","在图纸上找到 C1"],
+  [43,"demo/marginal.study.html#schematic","在原图核对 C1 的坐标"],
+  [59,"demo/bus.study.html","核对 U1 手册证据"],
+  [73,"demo/review.study.html","补录三个假设电压"],
+  [83,"demo/rechecked.study.html","查看复算后的两项违规"],
+  [89,"#boards","查看公开工程复验记录"],
+  [103,"#run","查看本机复验命令"]
+ ],
+ agent:[
+  [0,"demo/agent.html#request","查看缺少电压的初审"],
+  [9,"demo/agent.html#direct","查看被拒绝的数值"],
+  [14,"demo/agent.html#focused","回查手册第 10 行"],
+  [19,"demo/agent.html#priority","比较两条同分网络"],
+  [25,"demo/agent.html#priority/VLOGIC","只填 VLOGIC 的 5 V"],
+  [30,"demo/agent.html#priority/BUS","只填 BUS 的 52 V"],
+  [35,"demo/agent.html#original","查看两条越限支路"],
+  [40,"demo/agent.html#candidate","对照换料前后的判定"],
+  [49,"demo/agent.html#method","查看模型回放命令"]
+ ]
+};
+function updateReplay(t){
+ const [,href,text]=reviewLinks[active].filter(([at])=>at<=t).pop()||reviewLinks[active][0];
+ replay.href=href;
+ replay.target=href.startsWith("#")?"_self":"_blank";
+ replay.querySelector("strong").textContent=text;
+ replay.querySelector("i").textContent=href.startsWith("#")?"↓":"↗";
+ replay.hidden=false;
+}
+replay.onclick=event=>{
+ if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ video.pause();
+ if(replay.target==="_self"||!inspect.showModal)return;
+ event.preventDefault();
+ const text=replay.querySelector("strong").textContent;
+ const frame=document.createElement("iframe");
+ frame.setAttribute("sandbox","allow-scripts allow-downloads");
+ frame.name="margin-sentinel-review";
+ frame.title=text;
+ frame.src=replay.href;
+ document.getElementById("inspect-title").textContent=text;
+ document.getElementById("separate").href=replay.href;
+ inspect.addEventListener("close",()=>frame.remove(),{once:true});
+ inspect.append(frame);
+ inspect.showModal();
+};
+window.addEventListener("message",event=>{
+ if(!inspect.open||event.data!=="margin-sentinel:close")return;
+ const frame=inspect.querySelector("iframe");
+ if(frame&&event.source===frame.contentWindow)inspect.close();
+});
+document.getElementById("back").onclick=()=>inspect.close();
+document.getElementById("resume").onclick=()=>{
+ inspect.close();
+ startPlayback();
+ video.focus({preventScroll:true});
+};
 function label(){
  const chapters=Array.from(document.querySelectorAll(".segments:not([hidden]) [data-at]"));
  const t=pending ?? video.currentTime;
@@ -352,6 +507,7 @@ function label(){
   if(lastCue)lastCue.removeAttribute("aria-current");
   cue.setAttribute("aria-current","true");
   caption.textContent=cue.querySelector("span").textContent;
+  updateReplay(t);
   lastCue=cue;
  }
 }
@@ -404,6 +560,30 @@ btn.onclick=async()=>{
  catch{const range=document.createRange();range.selectNodeContents(cmd);const s=getSelection();s.removeAllRanges();s.addRange(range);btn.textContent="请手动复制"}
  setTimeout(()=>btn.textContent="复制",2500)
 };
+}
+// A local, deliberately narrow preview of the workbench's bundled practice netlist.
+{
+ const panel=document.getElementById("practice"),rail=document.getElementById("rail-trial");
+ const presets=panel.querySelectorAll("[data-volts]");
+ const resistance=9500,limit=.25,threshold=Math.sqrt(resistance*limit);
+ const volts=n=>Number(n.toFixed(1))+" V";
+ panel.style.setProperty("--limit-x",100*(threshold-Number(rail.min))/(Number(rail.max)-Number(rail.min))+"%");
+ function updateTrial(){
+  const v=Number(rail.value),power=v*v/resistance,over=power>=limit;
+  panel.dataset.level=over?"violation":"critical";
+  document.getElementById("rail-reading").value=volts(v);
+  document.getElementById("power-reading").value=(100*power/limit).toFixed(1)+"%";
+  document.getElementById("trial-verdict").textContent=(power*1000).toFixed(1)+" mW · "+(over?"违规":"临界");
+  const lo=volts(v-25);
+  const interval=v<50?"两只都不越限，必须满足 "+lo+" < MID < 25 V。":
+   "MID 须同时高于 "+lo+"、低于 25 V。至少一只越限。";
+  document.getElementById("trial-mid").textContent=interval;
+  rail.setAttribute("aria-valuetext",volts(v)+"，功率占用 "+(100*power/limit).toFixed(1)+"%，"+(over?"违规":"临界"));
+  for(const b of presets)b.setAttribute("aria-pressed",String(v===Number(b.dataset.volts)));
+ }
+ rail.addEventListener("input",updateTrial);
+ for(const b of presets)b.onclick=()=>{rail.value=b.dataset.volts;updateTrial()};
+ updateTrial();panel.hidden=false;
 }
 </script>
 </body>

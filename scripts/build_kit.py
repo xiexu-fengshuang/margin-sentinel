@@ -102,6 +102,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
     data["使用说明.txt"] = (
         f"裕量哨兵 {__version__} · 离线演示\n\n"
         "请先完整解压，然后双击 index.html。默认选中两分钟参赛版，有操作音效，无旁白。工程演示（110 秒）和 Agent 实测（54 秒）为无声版。三部均有中文字幕。\n"
+        "播放器下方的「动手复验」随进度切换。打开报告后可以返回视频继续播放。首页也能直接拖动 BUS 滑块试算。\n"
         "审查自己的网表需 Python 3.10+。Windows 双击 workbench.cmd，或运行 python -m margin_sentinel.cli workbench 。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"

@@ -6,20 +6,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>手册复核台 · 裕量哨兵</title>
 <style>
-:root{--ink:#112e3d;--muted:#496676;--line:#d7e4e6;--teal:#007565;--paper:#f3f7f8;--aqua:#70ead0;--red:#a02d38;--amber:#8b4b07}
 *{box-sizing:border-box}body{margin:0;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
-main,header>div{width:min(1336px,94%);margin:auto}header{background:var(--ink);color:#f6ffff;border-bottom:3px solid #3bc6ad}
-header>div,.row,nav,.brand,.legend,.metric{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header>div{padding:15px 0}.brand{font-size:18px;font-weight:700;gap:9px}.brand span{font-size:13px;color:var(--aqua);font-weight:500;border-left:1px solid #55747f;padding-left:13px;margin-left:4px}
-#counts{color:#cfdee4;font-size:13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.7vw,36px);line-height:1.35;letter-spacing:-.03em;margin-bottom:6px}h2{font-size:19px}h3{font-size:15px}
+main,header>div{width:min(1336px,94%);margin:auto}
+header>div,.row,nav,.legend,.metric{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.7vw,36px);line-height:1.35;letter-spacing:-.03em;margin-bottom:6px}h2{font-size:19px}h3{font-size:15px}
 .intro{margin:24px 0 20px;align-items:flex-end}p,small,.sub,footer{font-size:14px;color:var(--muted)}small{font-size:13px}
 button,summary{font:inherit;cursor:pointer;color:inherit}button{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 12px}
-button:focus-visible,summary:focus-visible{outline:3px solid #d18812;outline-offset:3px}button:hover{border-color:var(--teal)}
-nav{gap:7px}nav button{font-size:13px;color:#115c58;font-weight:600}
+button:focus-visible,summary:focus-visible{outline:3px solid #d18812;outline-offset:3px}button:hover{border-color:var(--accent)}
+nav{gap:7px}nav button{font-size:13px;color:var(--ink);font-weight:600}
 .columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);gap:18px;align-items:start}
-section,article{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 23px;min-width:0}
-.eyebrow{font:600 13px/1.4 Consolas,monospace;letter-spacing:.06em;color:var(--teal)}
-#methods{display:grid;grid-template-columns:repeat(4,1fr);background:#ecf2f4;border-radius:9px;padding:4px;gap:2px;margin:16px 0 8px}
+section,article{background:#fff;border:1px solid var(--line);border-radius:7px;padding:20px 23px;min-width:0}
+.eyebrow{font:600 13px/1.4 Consolas,monospace;letter-spacing:.06em;color:var(--accent)}
+#methods{display:grid;grid-template-columns:repeat(4,1fr);background:#eae9e3;border-radius:5px;padding:4px;gap:2px;margin:16px 0 8px}
 #methods button{background:none;border-color:transparent;font-size:14px;padding:6px 1px;white-space:nowrap}
 #methods button[aria-pressed=true]{background:var(--ink);color:white;font-weight:600}
 table{border-collapse:separate;border-spacing:5px 4px;width:calc(100% + 10px);margin-left:-5px;font-size:13px}
@@ -28,40 +27,42 @@ th{color:var(--muted);font-weight:500}th[scope=row]{text-align:left}#grid{table-
 #grid tbody tr:first-child th,#grid tbody tr:first-child td{padding-top:2px}#grid tbody tr:nth-child(4) :is(th,td){border-top:1px solid var(--line);padding-top:6px}
 #grid button{display:block;width:100%;height:36px;border:1px solid transparent;padding:0 1px;font-weight:600;white-space:nowrap;border-radius:6px}
 #grid button[aria-pressed=true],#grid button:hover{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.good{background:#def5ed;color:#006050}.bad{background:#fce7e7;color:var(--red)}.miss{background:#fff1d9;color:var(--amber)}.none{background:#edf2f5;color:#4f6773}
+.good{background:var(--sage);color:var(--green)}.bad{background:var(--rose);color:var(--red)}.miss{background:var(--sand);color:var(--gold)}.none{background:#eae9e3;color:var(--muted)}
 .legend{justify-content:flex-start;gap:10px 15px;font-size:12px;color:var(--muted);margin:11px 0}
 .legend span{display:flex;gap:5px;align-items:center}.legend i{width:10px;height:10px;border-radius:3px;background:currentColor}
 #methodInfo{font-size:13px;padding:10px 0 0;border-top:1px solid var(--line)}
-#detail h2{font-size:23px;margin-top:3px;line-height:1.4}#modelName{border-radius:6px;background:#e4f4f1;color:#096858;padding:4px 10px;font-weight:600;font-size:14px}
+#detail h2{font-size:23px;margin-top:3px;line-height:1.4}#modelName{border-radius:6px;background:var(--tint-active);color:var(--green);padding:4px 10px;font-weight:600;font-size:14px}
 #flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:17px 0 13px;gap:6px}
-.step{border:1px solid transparent;border-radius:8px;display:grid;align-content:start;gap:2px;padding:9px 10px;font-size:12px}
+.step{border:1px solid transparent;border-radius:5px;display:grid;align-content:start;gap:2px;padding:9px 10px;font-size:12px}
 .step.current{border-color:currentColor}.step b{font-size:19px;line-height:1.5;overflow-wrap:anywhere}.step span{font-weight:600}
 #explain{margin-bottom:14px;color:var(--ink);font-size:14px}
-#outcome{border-radius:9px;padding:11px 15px;background:var(--ink);color:white;margin-bottom:17px}
-#outcome strong{font-size:20px;line-height:1.4}#outcome small{color:#c1d9e0}#outcome b{font-size:18px;color:var(--aqua)}
-#outcome b.critical{color:#ffce83}#outcome b.violation{color:#ffa5ab}#outcome b.unknown{color:#d5e1e7}
-#evidence{margin:7px 0 10px}.line{border-top:1px solid #e1eaec;display:grid;grid-template-columns:43px minmax(0,1fr) auto;gap:6px;align-items:start;padding:9px 0}
-.lineNum,code{font:13px/1.65 Consolas,monospace;overflow-wrap:anywhere}.lineNum{color:var(--teal);font-weight:600}
+#outcome{border-radius:5px;padding:11px 15px;background:var(--ink);color:white;margin-bottom:17px}
+#outcome strong{font-size:20px;line-height:1.4}#outcome small{color:var(--line)}#outcome b{font-size:18px;color:var(--sage)}
+#outcome b.critical{color:#ffce83}#outcome b.violation{color:#ffa5ab}#outcome b.unknown{color:var(--line)}
+#evidence{margin:7px 0 10px}.line{border-top:1px solid var(--line);display:grid;grid-template-columns:43px minmax(0,1fr) auto;gap:6px;align-items:start;padding:9px 0}
+.lineNum,code{font:13px/1.65 Consolas,monospace;overflow-wrap:anywhere}.lineNum{color:var(--accent);font-weight:600}
 .line code{display:block;font-size:14px;line-height:1.45}.line small{display:block;margin-top:2px;font-size:12px}.tag{font-size:12px;padding:2px 7px;border-radius:5px;font-weight:600}
-details{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;font-size:13px}summary{color:var(--teal);font-weight:600}
-#source{max-height:300px;overflow:auto;background:#f3f7f8;padding:8px;margin-top:9px}
-#source div{display:grid;grid-template-columns:40px 1fr;min-height:21px;white-space:pre-wrap}#source div.active{background:#d1f3e7}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;font-size:13px}summary{color:var(--accent);font-weight:600}
+#source{max-height:300px;overflow:auto;background:var(--paper);padding:8px;margin-top:9px}
+#source div{display:grid;grid-template-columns:40px 1fr;min-height:21px;white-space:pre-wrap}#source div.active{background:#f5f3e9}
 #hashes{font-size:12px;display:block;white-space:pre-wrap;color:var(--muted);margin-top:10px}
 #stats{margin:18px 0 0}#stats p{margin-top:6px}#stats table{margin-top:13px;text-align:center;border-spacing:0;width:100%;margin-left:0}
 #stats th,#stats td{border-bottom:1px solid var(--line);padding:8px}#stats tbody th{font-weight:600;color:var(--ink)}
-#stats tbody td:nth-child(5){color:var(--red);font-weight:bold}#stats tbody td:nth-child(4){color:#006050;font-weight:bold}
+#stats tbody td:nth-child(5){color:var(--red);font-weight:bold}#stats tbody td:nth-child(4){color:var(--green);font-weight:bold}
 #stats .sub{margin-top:10px;font-size:13px}.scroll{overflow:auto}footer{padding:16px 2px 29px;font-size:13px}#return,.swipe{display:none}
 @media(max-width:1070px){article,section{padding:18px}.columns{grid-template-columns:1fr 1.08fr;gap:12px}.step{padding:8px 6px}.step b{font-size:16px}#grid{font-size:12px}}
-@media(max-width:930px){#return{display:block;margin-top:14px;font-size:14px;width:100%;color:var(--teal)}.columns{grid-template-columns:100%}#detail{scroll-margin:10px}#grid button{height:40px}.intro{margin:18px 0}.step b{font-size:19px}}
+@media(max-width:930px){#return{display:block;margin-top:14px;font-size:14px;width:100%;color:var(--accent)}.columns{grid-template-columns:100%}#detail{scroll-margin:10px}#grid button{height:40px}.intro{margin:18px 0}.step b{font-size:19px}}
 @media(max-width:550px){article,section{padding:13px}header>div{gap:4px}h2{font-size:17px}#modelName{font-size:12px}.row{gap:7px}#detail h2{font-size:20px}
 #methods button{font-size:12px}#grid th:first-child{width:25%}#grid thead th{font-size:11px}#grid th{font-size:11px}
 table{border-spacing:3px 4px;width:calc(100% + 6px);margin-left:-3px}#grid button{font-size:11px}nav{gap:5px}nav button{padding:5px 8px;font-size:12px}
 .swipe{display:block;margin-top:6px}#stats table{min-width:600px}#stats th[scope=row]{position:sticky;left:0;background:white;max-width:118px}.step{padding:7px}.step b{font-size:16px}#flow{grid-template-columns:1fr 1fr}.line{grid-template-columns:33px 1fr}.tag{grid-column:2;justify-self:start}#counts{font-size:12px}.legend{gap:7px}}
-@media(max-width:375px){article,section{padding:10px}#grid button{font-size:10px}#grid th:first-child{width:24%}#grid th{font-size:10px}.legend{font-size:11px}.brand{font-size:16px}}
+@media(max-width:375px){article,section{padding:10px}#grid button{font-size:10px}#grid th:first-child{width:24%}#grid th{font-size:10px}.legend{font-size:11px}}
+/*UI_THEME*/
+h1{font-family:var(--serif)}
 </style>
 </head>
 <body>
-<header><div><div class="brand"><svg width="32" height="24" aria-hidden="true"><path d="M0 14H7L13 2L20 22L26 9L29 14H32" stroke="#70ead0" stroke-width="3" fill="none"/></svg>裕量哨兵<span>手册复核台</span></div><div id="counts"></div></div></header>
+<header><div><div class="wordmark"><!--BRAND--><small>手册复核台</small></div><div id="counts" class="edition"></div></div></header>
 <main>
 <div class="row intro">
  <div><h1>同一份手册，AI 选了哪一行？</h1><p>目标是找到输入供电的绝对最大电压。点选任意一格，核对原文和 5 V 工况下的判定。</p></div>

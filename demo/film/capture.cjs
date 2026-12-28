@@ -116,8 +116,17 @@ module.exports = async function capture(browser, directory) {
     await click('[data-mode="candidate"]');
     await link("swap", "65.0%", "C1");
     await shot("to", "#variants", "#variants", {option:'[data-mode="candidate"]'});
+    // Use the report's own zoom function at 25 fps, independent of screenshot latency.
+    const position = () => first("#schematic svg").evaluate(svg => zoomPosition(svg));
+    const from = await position();
     await click("#schematic button");
     await link("wide", "65.0%", "C1");
+    const to = await position();
+    for(let i=1;i<=14;i++) {
+      await first("#schematic svg").evaluate((svg,p)=>drawZoom(svg,p.from,p.to,p.i/14), {from,to,i});
+      if(i<14) await shot("zoom"+i,"#schematic","#schematic",{cap:pins.cap});
+    }
+    await check("65.0%");
     await click(pins.resistor);
     await link("res", "69.3%", "R1");
 

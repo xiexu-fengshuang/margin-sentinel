@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 from margin_sentinel import __version__
 from margin_sentinel.review import digest
+from margin_sentinel.ui import page_template
 from margin_sentinel.supply import FIELD, bind_choice, candidates, focused_query, queries, request_text
 from scripts.local_supply import OPTIONS, body_for, file_hash, infer, serve, validate_answer
 from scripts.mcp_client import VERSION, session
@@ -266,7 +267,7 @@ def replay(archive: Path = TRACE):
 
 
 def render(payload):
-    template = read(Path(__file__).with_suffix(".html"))
+    template = page_template(Path(__file__).with_suffix(".html"))
     marker = "<!--PAYLOAD-->"
     require(template.count(marker) == 1, "expected one data slot")
     data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))

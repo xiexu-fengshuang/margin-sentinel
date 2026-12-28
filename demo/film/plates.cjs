@@ -62,16 +62,18 @@ module.exports = async function install({data, boards, matrix, cues}) {
   }
   const num = (s,x,y,px,o={}) => type(s,x,y,px,{font:number,weight:450,...o});
   const title = (s,x,y,px,o={}) => type(s,x,y,px,{font:serif,weight:650,...o});
-  function plate(key,x,y,width,height=Infinity) {
-    const im=images[key], m=data.shots[key];
-    const k=Math.min(width/m.width,height/m.height);
-    const w=m.width*k,h=m.height*k;
-    ctx.drawImage(im,x,y,w,h);
+  function targetsOf(key,x,y,width,height=Infinity) {
+    const m=data.shots[key],k=Math.min(width/m.width,height/m.height);
     const targets={};
     for(const [id,rect] of Object.entries(m.marks)){
       targets[id]={x:x+rect.x*k,y:y+rect.y*k,w:rect.w*k,h:rect.h*k};
     }
     return targets;
+  }
+  function plate(key,x,y,width,height=Infinity) {
+    const m=data.shots[key],k=Math.min(width/m.width,height/m.height);
+    ctx.drawImage(images[key],x,y,m.width*k,m.height*k);
+    return targetsOf(key,x,y,width,height);
   }
   function point(rect,u=.73,v=.63){return [rect.x+u*rect.w,rect.y+v*rect.h];}
   function glide(a,b,u){return a.map((v,i)=>lerp(v,b[i],u));}
@@ -102,8 +104,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
     for(const [at,c] of stops)g.addColorStop(at,c);
     box(0,0,W,H,g);
   }
-  function opening(im,cover=false) {
-    ctx.drawImage(im,0,0,W,H);
+  function opening(cover=false) {
     shade(5,0,955,0,[[0,"#060704a8"],[.57,"#080905ae"],[1,"#0d0e0d00"]]);
     if(!cover)shade(0,769,0,1080,[[0,"#0000"],[.8,"#030403cf"],[1,"#050604ed"]]);
     logo(112,138);
@@ -117,24 +118,31 @@ module.exports = async function install({data, boards, matrix, cues}) {
       type("三维示意",116,829,28,{weight:460,color:"#dddcd5",spacing:2});
     }
   }
-  function closing(im) {
-    ctx.drawImage(im,0,0,W,H);
+  function closing() {
     shade(0,0,1140,0,[[0,"#080906a0"],[.65,"#090a07a0"],[1,"#11120c00"]]);
     shade(0,777,0,1080,[[0,"#0000"],[.79,"#070706df"],[1,"#070706ee"]]);
     logo(112,141);
-    title("本机复验",107,385,102,{color:snow,weight:630});
-    type("打开 index.html 观看演示",115,500,42,{color:snow,weight:450});
-    type("python scripts/quickcheck.py",112,627,45,{color:snow,weight:500,font:mono,max:848});
-    type("Python 3.10+",115,690,34,{color:"#c6c6be",weight:420,font:number});
+    title("亲手试算",107,377,99,{color:snow,weight:630});
+    type("打开 index.html，拖动 BUS 电压",115,487,42,{color:snow,weight:450});
+    fade(step(t,113.18,113.8),()=>{
+      type("本机复验     /     Python 3.10+",115,630,34,{color:"#dddcd5",weight:420});
+      type("python scripts/quickcheck.py",112,705,45,{color:snow,weight:500,font:mono,max:848});
+    });
     type("github.com/xiexu-fengshuang/margin-sentinel",115,855,36,{color:snow,font:number,weight:400});
   }
 
+
+  function powerReading(voltage,ratio,over) {
+    num(voltage,108,292,126,{spacing:-4,weight:470});
+    type("功率占用",1392,277,34,{align:"right",color:graphite});
+    num(ratio,1806,289,102,{align:"right",color:over?accent:ink,weight:470});
+  }
 
   function tolerance() {
     head("01","电阻公差","合成示例     /     R1     ·     49 V");
     if (t >= 13.88) {
       const selected=t>=14.92;
-      title("哪一组越限？",114,320,92);
+      powerReading("49 V","101.1%",true);
       const marks=plate(selected?"corner":"nominal",112,431,1696);
       const cursor=glide([1390,595],point(marks.worst,.80,.65),step(t,13.92,14.84));
       fade(step(t,13.92,14.2),()=>mouse(cursor,14.92));
@@ -188,18 +196,18 @@ module.exports = async function install({data, boards, matrix, cues}) {
     const boundary=key==="boundary", start=key==="start49", direct=boundary||key==="difference";
     const result=start?"101.1%":boundary?"100.0%":"97.0%";
     const heading=start?"49 V":boundary?"≈ "+data.threshold.toFixed(3)+" V":"48 V";
-    num(heading,108,292,126,{spacing:-4,weight:470});
-    type("功率占用",1392,277,34,{align:"right",color:graphite});
-    num(result,1806,289,102,{align:"right",color:start||boundary?accent:ink,weight:470});
+    powerReading(heading,result,start||boundary);
     const width=1348, x=(W-width)/2;
-    const marks=plate(key,x,direct?332:392,width);
+    const marks=plate(key,x,330,width);
     const focus=direct?point(marks.press,.79,.6):point(marks.volts,.31,.60);
     if(!direct){
       const mode=point(marks.mode,.71,.60);
-      const pos=glide(glide([852,633],focus,step(t,17,17.72)),mode,step(t,20.74,21.39));
-      fade(step(t,17,17.32),()=>mouse(pos,t<20?17.84:21.48));
+      const from=point(targetsOf("corner",112,431,1696).worst,.80,.65);
+      const pos=glide(glide(from,focus,step(t,17,17.72)),mode,step(t,20.74,21.39));
+      mouse(pos,t<20?17.84:21.48);
     } else {
-      const pos=glide([x+286,398],focus,step(t,21.48,22.48));
+      const mode=point(targetsOf("try48",x,330,width).mode,.71,.60);
+      const pos=glide(mode,focus,step(t,21.48,22.48));
       fade(1-step(t,22.94,23.24),()=>mouse(pos,22.55));
     }
   }
@@ -211,37 +219,45 @@ module.exports = async function install({data, boards, matrix, cues}) {
       title("电容耐压",110,319,90);
       num(high?"52 V":"36 V",1806,326,137,{weight:460,align:"right",color:high?accent:ink});
       const mark=plate(high?"high":"low",115,426,1690);
-      mouse(glide(point(mark.low,.80,.53),point(mark.high,.80,.53),step(t,33.16,34.16)),34.24);
+      fade(1-step(t,34.64,35.2),()=>mouse(glide(point(mark.low,.80,.53),point(mark.high,.80,.53),step(t,33.16,34.16)),34.24));
       return;
     }
-    const wide=t>=46.64, changed=t>=42, res=t>=48.48;
-    const key=res?"res":wide?"wide":changed?"swap":"cap";
-    head("03",wide?"图纸反查":changed?"候选复验":"器件定位",data.title+"      /      52 V");
+    const frame=Math.round((t-46.64)*25),wide=frame>=0,changed=t>=42,res=t>=48.48;
+    const z=step(frame,0,14);
+    const key=res?"res":frame>=14?"wide":changed?"swap":"cap";
+    head("03",frame>=7?"图纸反查":changed?"候选复验":"器件定位",data.title+"      /      52 V");
+    // All in-between shots are the actual report's 560 ms SVG zoom.
+    const map=frame>0&&frame<14?"zoom"+frame:key+"Map";
+    const expanded=data.shots.wideMap;
+    const width=lerp(1056,Math.min(1110,717*expanded.width/expanded.height),z);
+    const pins=plate(map,lerp(109,110,z),lerp(238,167,z),width);
+    const cap=point(pins.cap,.5,.5);
+    const toggle=point(targetsOf("swapMap",109,238,1056).full,.66,.65);
+    fade(1-step(frame,0,6),()=>{
+      const control=plate(changed?"to":"from",1281,202,423);
+      type(changed?"C1 候选耐压":"C1 额定耐压",1287,405,43,{weight:540});
+      num(changed?"80 V":"50 V",1276,590,180,{weight:430,spacing:-7});
+      line(1287,655,1800,655,"#b8b5aa",2);
+      type("耐压占用",1287,748,35,{weight:420,color:graphite});
+      num(changed?"65.0%":"104.0%",1805,756,78,{weight:530,align:"right",color:changed?ink:accent});
+      if(!wide) {
+        const target=point(control.option,.82,.62);
+        const arrive=glide([cap[0]+42,cap[1]+31],target,step(t,40.59,41.90));
+        const leave=glide(target,toggle,step(t,45.68,46.52));
+        fade(step(t,40.45,40.73)*(1-step(t,42.46,42.75))+step(t,45.36,45.69),()=>mouse(changed?leave:arrive,t>45?46.64:42));
+      }
+    });
     if(wide) {
-      const marks=plate(key+"Map",110,167,1110,717);
-      const from=point(marks.cap),to=point(marks.resistor,.63,.62);
-      const p=glide(from,to,step(t,47.28,48.4));
-      mouse(p,48.48);
-      plate(key+"Info",1063,263,690);
-      const target=res?data.targets.gge2:data.targets.gge1;
-      type("X "+target.x+"     Y "+target.y,1072,767,43,{font:number,color:graphite});
-      return;
+      fade(step(frame,6,14),()=>{
+        plate(res?"resInfo":"wideInfo",1063,263,690);
+        const target=res?data.targets.gge2:data.targets.gge1;
+        type("X "+target.x+"     Y "+target.y,1072,767,43,{font:number,color:graphite});
+      });
+      const follow=glide(toggle,point(pins.cap),step(frame,0,14));
+      const next=frame<14?follow:glide(follow,point(pins.resistor,.5,.5),step(t,47.28,48.4));
+      fade(1-step(t,48.9,49.4),()=>mouse(next,t<47.4?46.64:48.48));
     }
-    const box=plate(key+"Map",109,238,1056);
-    const c=point(box.cap,.5,.5);
-    fade(1-step(t,36.29,37.2),()=>dot(...c,36+step(t,36,37.2)*48,accent,4));
-    const control=plate(changed?"to":"from",1281,202,423);
-    type(changed?"C1 候选耐压":"C1 额定耐压",1287,405,43,{weight:540});
-    num(changed?"80 V":"50 V",1276,590,180,{weight:430,spacing:-7});
-    line(1287,655,1800,655,"#b8b5aa",2);
-    type("耐压占用",1287,748,35,{weight:420,color:graphite});
-    num(changed?"65.0%":"104.0%",1805,756,78,{weight:530,align:"right",color:changed?ink:accent});
-    const target=point(control.option,.82,.62);
-    const arrive=glide([c[0]+42,c[1]+31],target,step(t,40.59,41.90));
-    const leave=glide(target,point(box.full,.66,.65),step(t,45.68,46.52));
-    fade(step(t,40.45,40.73)*(1-step(t,42.46,42.75))+step(t,45.36,45.69),()=>mouse(changed?leave:arrive,t>45?46.64:42));
   }
-
 
   function unmapped() {
     head("04","模型与手册","合成网表    /    本机 Qwen2.5 1.5B    +    MCP",true);
@@ -285,7 +301,8 @@ module.exports = async function install({data, boards, matrix, cues}) {
       num(String(row).padStart(2,"0"),934,y,36,{weight:440,align:"right",color:live?accent:graphite});
       type(data.sources[row],978,y,j%2?51:48,{color,weight:j%2?470:650,max:842});
     }
-    line(978,baseline[idx]+31,978+748*mark,baseline[idx]+31,accent,5);
+    const start=correct?0:step(t,61.56,61.96);
+    if(start<mark)line(978+748*start,baseline[idx]+31,978+748*mark,baseline[idx]+31,accent,5);
   }
 
   function priority() {
@@ -440,7 +457,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
     row(["合计",sum(b=>b.pages),fmt(sum(b=>b.checks)),fmt(sum(b=>b.before.unknown))],828,false,true);
   }
 
-  function renderScene(i){
+  function renderScene(){
     if(t<17)tolerance();
     else if(t<26)trial();
     else if(t<52)project();
@@ -453,36 +470,134 @@ module.exports = async function install({data, boards, matrix, cues}) {
     else pages();
   }
 
-  window.renderFrame=async function(frame) {
+  const cuts=[
+    // Timeline positions are the first clean frames, so a chapter jump never lands on a dissolve.
+    [5,13],[13.88,7],[17,8],[26,15],[32,11],[36,10],[52,13],[57,11],
+    [67,8],[73,8],[83,14],[93,8],[97,11],[107,8],[113,16]
+  ];
+  const buffer=document.createElement("canvas");
+  buffer.width=W;buffer.height=H;
+  const memory=buffer.getContext("2d");
+  const reversed=s=>s<5||s>=26&&s<32||s>=52&&s<57||s>=83&&s<97||s>=113;
+
+  async function picture(frame,opacity=1) {
     const cover=frame<0;
     t=Math.max(0,frame/25);
-    const i=cues.findLastIndex(([begin])=>t>=begin);
     const sheet=t>=26&&t<32;
     const photo=t<5||t>=113;
     const night=t>=52&&t<57||t>=83&&t<97;
     box(0,0,W,H,night?dark:paper);
     if(photo) {
       const openingShot=t<5;
-      let photoImage;
-      if(cover)photoImage=images.cover;
-      else photoImage=await load("macro/"+(openingShot?"open-":"end-")+String(openingShot?frame:frame-2825).padStart(4,"0")+".png");
-      if(openingShot)opening(photoImage,cover);else closing(photoImage);
+      const im=cover?images.cover:await load("macro/"+(openingShot?"open-":"end-")+String(openingShot?frame:frame-2825).padStart(4,"0")+".png");
+      ctx.drawImage(im,0,0,W,H);
+      fade(opacity,()=>openingShot?opening(cover):closing());
     } else if(sheet) {
       const im=await load("macro/sheet-"+String(frame-650).padStart(4,"0")+".png");
       ctx.drawImage(im,0,0,W,H);
       shade(0,758,0,1080,[[0,"#11100e00"],[.68,"#100f0def"],[1,"#11110ffb"]]);
-      type("工程导出图   /   三维示意",112,103,31,{color:ink});
-      fade(step(t,29.70,30.42),()=>{
-        type("Board1 / P1",124,411,44,{font:number,weight:450,color:graphite});
-        num("C1",111,599,187,{weight:510});
-        type("100 nF",131,687,56,{font:number,weight:440});
+      fade(opacity,()=>{
+        type("工程导出图   /   三维示意",112,103,31,{color:ink});
+        fade(step(t,29.70,30.42),()=>{
+          type("Board1 / P1",124,411,44,{font:number,weight:450,color:graphite});
+          num("C1",111,599,187,{weight:510});
+          type("100 nF",131,687,56,{font:number,weight:440});
+        });
       });
-    } else {
-      renderScene(i);
+    } else fade(opacity,renderScene);
+  }
+
+  function focus(rect,center,k,alpha) {
+    // Trace a single component from the paper to the matrix, then back to the SVG.
+    const [cx,cy]=glide(center,point(rect,.5,.5),k);
+    const w=lerp(108,rect.w+10,k),h=lerp(108,rect.h+10,k);
+    fade(alpha,()=>{
+      ctx.beginPath();ctx.roundRect(cx-w/2,cy-h/2,w,h,lerp(54,8,k));
+      ctx.lineWidth=4;ctx.strokeStyle=accent;ctx.stroke();
+    });
+  }
+  function followCapacitor() {
+    if(t>31.24&&t<32.56) {
+      const low=targetsOf("low",115,426,1690).low;
+      focus(low,point(low,.5,.5),step(t,31.59,32.06),step(t,31.24,31.61)*(1-step(t,32.12,32.56)));
     }
-    if(!cover) {
-      type(cues[i][1],960,985,48,{align:"center",weight:530,spacing:.35,max:1704,color:night||photo||sheet?snow:ink});
+    if(t>35.22&&t<36.86) {
+      const high=targetsOf("high",115,426,1690).high;
+      const cap=targetsOf("capMap",109,238,1056).cap;
+      focus(high,point(cap,.5,.5),1-step(t,35.5,36.09),step(t,35.22,35.44)*(1-step(t,36.35,36.86)));
+    }
+  }
+
+  function caption(inverse) {
+    const i=cues.findLastIndex(([begin])=>t>=begin);
+    type(cues[i][1],960,985,48,{align:"center",weight:530,spacing:.35,max:1704,color:inverse?snow:ink});
+  }
+
+  window.renderFrame=async function(frame) {
+    const now=Math.max(0,frame/25);
+    const cut=cuts.find(([end,len])=>now<end&&frame>Math.round(end*25)-len);
+    let inverse=reversed(now);
+    if(cut) {
+      const [end,len]=cut;
+      const next=Math.round(end*25),x=(frame-next+len)/len;
+      const p=step(x,0,1);
+      // Move the edge of a page across changes of stock. Each side keeps its
+      // original contrast, including the same unobscured line of captions.
+      if([52,57,83,97].includes(end)) {
+        await picture(frame);
+        caption(inverse);
+        memory.drawImage(canvas,0,0);
+        await picture(next);
+        t=now;
+        caption(!inverse);
+        const width=Math.round(W*(1-p)),left=inverse?0:W-width;
+        if(width>0)ctx.drawImage(buffer,left,0,width,H,left,0,width,H);
+        const edge=inverse?width:left;
+        const shadow=ctx.createLinearGradient(edge,0,edge+(inverse?-38:38),0);
+        shadow.addColorStop(0,"#18140e26");shadow.addColorStop(1,"#18140e00");
+        box(edge,0,inverse?-38:38,H,shadow);
+        return canvas.toDataURL("image/png").slice(22);
+      }
+      // Stagger replacement from top to bottom on report pages. Common type,
+      // buttons and the current 49 V reading stay registered without a blank frame.
+      const report=!inverse&&!reversed(end)||end===93;
+      await picture(frame,report?1:1-step(x,.09,.56));
+      memory.drawImage(canvas,0,0);
+      await picture(next,report?1:step(x,.44,.91));
+      if(report) {
+        const center=lerp(-225,H+225,p);
+        // Fade each line to the stock before exposing its replacement. Adjacent
+        // engineering values must never be drawn through each other.
+        const stock=inverse?dark:paper;
+        shade(0,center-225,0,center,[[0,stock+"00"],[1,stock]]);
+        const mask=memory.createLinearGradient(0,center,0,center+225);
+        mask.addColorStop(0,"#0000");mask.addColorStop(1,"#000");
+        memory.save();
+        memory.globalCompositeOperation="destination-in";
+        memory.fillStyle=mask;memory.fillRect(0,0,W,H);
+        memory.restore();
+        ctx.drawImage(buffer,0,0);
+        if(end===13.88) {
+          box(0,0,W,151,paper);
+          head("01","电阻公差","合成示例     /     R1     ·     49 V");
+        }
+        if(end===17) {
+          box(0,151,W,175,paper);
+          powerReading("49 V","101.1%",true);
+        }
+      } else fade(1-p,()=>ctx.drawImage(buffer,0,0));
+      if(inverse!==reversed(end)) {
+        if(p>=.5)inverse=!inverse;
+        const c=inverse?dark:paper;
+        fade(.36*(1-Math.abs(2*p-1)),()=>shade(0,837,0,1039,[[0,c+"00"],[.5,c],[1,c]]));
+      }
+    } else await picture(frame);
+    t=now;
+    if(frame>=0) {
+      followCapacitor();
+      caption(inverse);
     }
     return canvas.toDataURL("image/png").slice(22);
   };
+
 };

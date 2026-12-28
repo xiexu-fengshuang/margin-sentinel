@@ -33,18 +33,18 @@ async function render(){
     finally{clearTimeout(timer);lines.close()}
     assert(url,"workbench did not start");
     browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,headless:true}:{channel:"chrome",headless:true});
-    const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+    const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true,reducedMotion:"reduce"});
     page.on("dialog",d=>d.accept());
     await page.goto(url);await page.waitForSelector("#start");
     await page.evaluate(()=>{
       const bar=document.createElement("div");bar.id="record-caption";
-      bar.style.cssText="position:fixed;z-index:50;bottom:0;left:0;width:100%;height:82px;display:flex;align-items:center;gap:24px;padding:0 46px;background:#102f3f;color:#fff;pointer-events:none;font-size:28px;font-weight:600;border-top:2px solid #53dab8";
-      const tag=document.createElement("span");tag.style.cssText="color:#72efd1;font:700 23px Consolas,monospace";
+      bar.style.cssText="position:fixed;z-index:50;bottom:0;left:0;width:100%;height:82px;display:flex;align-items:center;gap:24px;padding:0 46px;background:#22231f;color:#fffefa;pointer-events:none;font-size:28px;font-weight:600;border-top:2px solid #c54825";
+      const tag=document.createElement("span");tag.style.cssText="color:#ff9d76;font:700 23px Consolas,monospace";
       const words=document.createElement("span");
-      const note=document.createElement("span");note.textContent="合成电路  /  假设电压";note.style.cssText="margin-left:auto;color:#b6d6de;font-size:19px;font-weight:400";
+      const note=document.createElement("span");note.textContent="合成电路  /  假设电压";note.style.cssText="margin-left:auto;color:#d8d7cf;font-size:19px;font-weight:400";
       bar.append(tag,words,note);document.body.append(bar);
       const ring=document.createElement("div");ring.id="pointer";
-      ring.style.cssText="position:fixed;pointer-events:none;z-index:49;border:4px solid #dd6912;border-radius:10px;box-shadow:0 0 0 2px white";
+      ring.style.cssText="position:fixed;pointer-events:none;z-index:49;border:4px solid #c44522;border-radius:7px;box-shadow:0 0 0 2px white";
       document.body.append(ring);
     });
     let count=0;

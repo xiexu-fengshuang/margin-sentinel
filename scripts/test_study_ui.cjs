@@ -15,6 +15,22 @@ get('[data-mode="candidate"]').click();
 assert.equal(get(".metric strong").textContent, "通过");
 assert.equal(get(".ratio").textContent, "65.0%");
 get('[data-mode="original"]').click();
+for(const key of ["violation","worst-critical","unknown","pass"]){
+  const number=Number(get('[data-risk="'+key+'"] strong').textContent);
+  get('[data-risk="'+key+'"]').click();
+  assert.equal(get("#filter").value,key);
+  assert.equal(doc.querySelectorAll("#matrix tbody tr td:first-child b").length,number);
+  get("#show-all").click();
+  assert.equal(rows(),9);
+}
+const navKey=key=>doc.activeElement.dispatchEvent(new dom.window.KeyboardEvent("keydown",{key,bubbles:true}));
+get("#matrix tbody .cell").focus();
+navKey("ArrowRight");assert.equal(doc.activeElement.dataset.col,"1");
+assert.equal(doc.activeElement.getAttribute("aria-pressed"),"true");
+navKey("ArrowDown");assert.equal(doc.activeElement.parentElement.parentElement.rowIndex,2);
+navKey("/");assert.equal(doc.activeElement,get("#query"));
+get("#query").value="R1";get("#query").oninput();navKey("Escape");
+assert.equal(rows(),9);
 get("#filter").value = "violation";
 get("#filter").onchange();
 assert.equal(rows(), 2);
@@ -356,6 +372,14 @@ for(const step of ["request","direct","focused","priority","stale","one","rest",
 agent("#next").click();
 assert.equal(agent("nav [aria-current=step]").dataset.key,"request");
 assert(agent("#prev").disabled);
+for(const [hash,step,net] of [["#direct","direct"],["#focused","focused"],
+    ["#priority/VLOGIC","priority","VLOGIC"],["#priority/BUS","priority","BUS"],
+    ["#missing","priority"],["#priority/%xx","priority"]]){
+  mcpPage.window.location.hash=hash;
+  mcpPage.window.dispatchEvent(new mcpPage.window.Event("hashchange"));
+  assert.equal(agent("nav [aria-current=step]").dataset.key,step);
+  if(net)assert.equal(agent(".probe[aria-pressed=true]").dataset.net,net);
+}
 mcpPage.window.close();
 console.log("OK: nine MCP steps, rejected response and stale report, Qwen choice, independent rechecks and candidate");
 
@@ -372,6 +396,34 @@ function checkVideoPlayer(){
     }
   });
   const find=s=>player.window.document.querySelector(s);
+  // Re-run each slider stop in the workbench. It uses the bundled netlist and rule engine.
+  const measurements=JSON.parse(require("node:child_process").execFileSync("python",["-c",[
+    "import json",
+    "from margin_sentinel.workbench import Session",
+    "s=Session()",
+    "s.request('sample',{'revision':s.revision})",
+    "rows=[]",
+    "for step in range(450,531):",
+    "    s.request('apply',{'revision':s.revision,'edits':{'BUS':{'volts':step/10,'note':'trial'}}})",
+    "    view=s.review.current.view",
+    "    r=next(f for f in view['checks'] if f['id']=='power:bleed')",
+    "    rows.append([step/10,r['ratio_text'],r['severity'],view['bound_summary']['conflicts']])",
+    "print(json.dumps(rows))"
+  ].join("\n")],{encoding:"utf8"}));
+  const slider=find("#rail-trial");
+  for(const [value,usage,level,conflicts] of measurements){
+    slider.value=value;
+    slider.dispatchEvent(new player.window.Event("input"));
+    assert.equal(find("#power-reading").value,usage);
+    assert.equal(find("#practice").dataset.level,level);
+    assert.equal(find("#trial-mid").textContent.includes("至少一只越限"),conflicts>0);
+  }
+  for(const v of [48,49,52]){
+    find('[data-volts="'+v+'"]').click();
+    assert.equal(slider.value,String(v));
+    assert.equal(find('[data-volts][aria-pressed="true"]').dataset.volts,String(v));
+  }
+  console.log("OK: 81 offline voltage previews versus real workbench rechecks");
   const clip=find("video");
   assert(!clip.defaultMuted && !clip.muted && !clip.autoplay);
   assert.match(clip.src,/agent\.mp4$/);
@@ -418,6 +470,12 @@ function checkVideoPlayer(){
       button.click();
       assert.equal(clip.currentTime,at);
       assert.equal(find("#caption").textContent,text);
+      const link=find("#replay"),dest=link.getAttribute("href");
+      assert(!link.hidden && link.querySelector("strong").textContent.length>0);
+      if(dest.startsWith("#"))assert(find(dest));
+      else assert(dest.startsWith("demo/")&&fs.existsSync(dest.split("#")[0]),dest);
+      if(key==="contest"&&at===62)assert.equal(dest,"demo/agent.html#focused");
+      if(key==="contest"&&at===73)assert.equal(dest,"demo/agent.html#priority/VLOGIC");
       assert.equal(find('.transcript [aria-current="true"]'),button);
       assert.equal(Number(find('.segments:not([hidden]) [aria-current="true"]').dataset.at),
         chapters.filter(t=>t<=at).pop());

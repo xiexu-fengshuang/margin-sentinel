@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from margin_sentinel import __version__
 from margin_sentinel.review import digest
+from margin_sentinel.ui import page_template
 from scripts.agent_case import Review, SupplyNotVerified, dump, load, require
 from scripts.local_supply import OPTIONS, body_for, classify_rows, file_hash, infer, serve
 from scripts.mcp_client import session
@@ -160,7 +161,7 @@ def compare():
 
 
 def render(payload):
-    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    template = page_template(Path(__file__).with_suffix(".html"))
     marker = "<!--PAYLOAD-->"
     require(template.count(marker) == 1, "expected one data slot")
     raw = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))

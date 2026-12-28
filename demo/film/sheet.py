@@ -84,17 +84,20 @@ softbox("Glint", (15, 12, 9), (4, 2, 0), 950, 3, 15, (.92, .948, 1))
 softbox("Fill", (7, -17, 14), (6, -5, 0), 758, 12, 8, (1, .988, .96))
 camera.lens = 68
 camera.clip_end = 180
-camera.dof.aperture_fstop = .091
+camera.dof.aperture_fstop = .126
 
 
 def position(t):
-    # Ease through the mostly blank centre. Hold the title block and C1 long enough to read.
-    p = min(1, max(0, (t-.203)/.56))
+    # Arc from the title block towards the position of the C1 cell in the next shot.
+    p = min(1, max(0, (t-.193)/.59))
     p = p**3 * (10+p*(6*p-15))
-    angle = math.radians(-10.8+15.2*p+2*t)
-    elevation = math.radians(59+12*p+4*t)
+    # Settle the last few millimetres of travel before the handoff to the report.
+    u = min(1, max(0, (t-.76)/.24))
+    t += .24*u**3*(4-7*u+3*u*u)
+    angle = math.radians(-10.8+9.2*p+1.6*t)
+    elevation = math.radians(59+16*p+5*t)
     span = (941-521*p-73*t)/40
-    aim = coord(842-167*p-30*t, 784-441*p-34*t)
+    aim = coord(842-186*p-30*t, 784-471.4*p-34*t)
     away = Vector((math.sin(angle)*math.cos(elevation),
                    -math.cos(angle)*math.cos(elevation), math.sin(elevation)))
     obj.location = aim + away*span*camera.lens/36

@@ -10,7 +10,9 @@
 
 下载仓库 ZIP 并解压，打开根目录 `index.html`。默认选中参赛版，可按 8 个章节跳转，或点开字幕逐句查看。桌面上点「宽屏」放大播放器，按 Esc 还原。另有 110 秒工程演示和 54 秒本机 Agent 会话，这两部保持无声。三部均为 H.264 视频，1920 × 1080，25 fps。
 
-参赛版有操作音效，没有旁白或配乐。第一次越限时有短促的提示音，打开图纸时能听见纸页展开，核对原文时有铅笔划线声。音效素材由 Sound 生成，按画面剪辑混音。也可[下载原无声版](https://github.com/xiexu-fengshuang/margin-sentinel/raw/b75dd5f71be31de8dddce1b2058599b6d581cd63/demo/margin-sentinel-contest.mp4)。
+点播放器下方的「动手复验」打开当前片段对应的报告。视频会暂停，选「继续播放」从原处接着看，选「返回视频」保留暂停。末尾的复验入口会跳到本页对应说明。第 62 秒可直接核对手册第 10 行，第 73 秒与第 78 秒可以对照两次独立补录。
+
+参赛版有操作音效，没有旁白或配乐。第一次越限时有短促的提示音，打开图纸时能听见纸页展开，核对原文时有铅笔划线声。音效素材由 Sound 生成，按画面剪辑混音。若只想看画面，可在播放器静音。另保留[上版无声存档](https://github.com/xiexu-fengshuang/margin-sentinel/raw/b75dd5f71be31de8dddce1b2058599b6d581cd63/demo/margin-sentinel-contest.mp4)。
 
 | 时间 | 画面和操作 | 可以复核的证据 |
 | --- | --- | --- |
@@ -25,7 +27,7 @@
 
 片头、片尾的 1206 电阻是按示例数值建模的三维示意。00:26 的纸张与铅笔也由三维渲染生成，纸面印的是自建工程导出的原始 SVG。屏幕中的电压、公差与候选值是试算条件。实际选型仍需工程师复核。
 
-操作画面取自本机浏览器中的项目页面。制片时裁取控件和报告，另加鼠标、刻度、对照图与字幕，停留时间按阅读需要调整。手册内容取自保存的文本摘录，模型回答来自本机会话。两部早期演示单独保留，参赛片没有拼接它们的画面。
+操作画面取自本机浏览器中的项目页面。第 32 秒附近，纸面 C1 的位置与报告的工况单元格对齐。第 46.64 秒从局部展开整页，使用报告自身的 SVG 缩放逻辑，按每秒 25 帧取样，时长 560 毫秒。系统开启减少动态效果时，交互报告直接切到目标视图。制片时裁取控件和报告，另加鼠标、刻度、对照图与字幕，停留时间按阅读需要调整。手册内容取自保存的文本摘录，模型回答来自本机会话。两部早期演示单独保留，参赛片没有拼接它们的画面。
 
 ## 110 秒工程演示
 
@@ -108,7 +110,7 @@ $blenderPython = (Resolve-Path demo/out/blender/Scripts/python.exe).Path
 & $blenderPython -m pip install bpy==4.5.12 "numpy<2"
 & $blenderPython demo/film/resistor.py --shot cover --samples 72
 & $blenderPython demo/film/resistor.py --shot open --samples 36
-& $blenderPython demo/film/sheet.py --shot sheet --samples 18
+& $blenderPython demo/film/sheet.py --shot sheet --samples 24
 & $blenderPython demo/film/resistor.py --shot end --samples 36
 node demo/record_contest.cjs --reuse --preview
 node demo/record_contest.cjs --reuse
@@ -121,7 +123,7 @@ python demo/film/add_sound.py
 
 [音轨合成脚本](film/add_sound.py)默认从仓库成片复制已混好的 AAC 音轨，不会重压画面和声音。若要换音效，可用 `--wav 你的混音.wav` 提供整段 120 秒的混音。脚本核对视频流摘要和解码后的音频长度，将成片和核对记录写入 `demo/out/contest-film/sound/`。无声母版和原核对记录留在上一级目录。分镜、字幕或操作时点调整后，应重新对齐音效。
 
-保留合成时的无损 PNG，可运行 `node demo/record_contest.cjs --verify-render`。FFmpeg 完整解码，在相同色彩空间下把上方 902 行、下方 178 行分别与无损合成帧对照。核对记录按镜头和 23 句字幕列出相似度。这个检查用于发现编码失真和帧错位，不验证电气结论。网页字幕与 SRT 的对应关系由 `scripts/test_study_ui.cjs` 检查。替换发布文件后，运行 `node demo/film/check_player.cjs` 可在支持 H.264 和 AAC 的 Chrome 中实测十种窗口宽度、音频解码、静音状态保持、三部视频的首播、宽屏切换与逐句跳转。也可把解压后的离线包根目录作为参数。
+保留合成时的无损 PNG，可运行 `node demo/record_contest.cjs --verify-render`。FFmpeg 完整解码，在相同色彩空间下把上方 902 行、下方 178 行分别与无损合成帧对照。核对记录按镜头和 23 句字幕列出相似度。这个检查用于发现编码失真和帧错位，不验证电气结论。网页字幕与 SRT 的对应关系由 `scripts/test_study_ui.cjs` 检查。替换发布文件后，运行 `node demo/film/check_player.cjs` 可在支持 H.264 和 AAC 的 Chrome 中实测十种窗口宽度、音频解码、静音状态保持、三部视频的首播、宽屏切换与逐句跳转。它还会打开 17 个不同的复验入口，在图纸里切换 C1 和 R1，并核对窄屏的选中列和返回视频时的进度。也可把解压后的离线包根目录作为参数。
 
 ## 参赛版发布文案
 

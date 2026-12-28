@@ -12,6 +12,7 @@ import time
 import webbrowser
 
 from .config import _unique_fields
+from .ui import page_template
 from .workbench import MAX_FILE, Session, encode
 
 
@@ -20,7 +21,7 @@ class WorkbenchServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self):
-        self.page = Path(__file__).with_name("workbench.html").read_bytes()
+        self.page = page_template(Path(__file__).with_name("workbench.html")).encode("utf-8")
         self.token = token_urlsafe(32)
         self.session = Session()
         self.lock = threading.Lock()

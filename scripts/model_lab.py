@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from margin_sentinel.review import digest
+from margin_sentinel.ui import page_template
 from margin_sentinel.supply import FIELD, candidates, request_text
 from scripts.benchmark_supply import CASE, prepare, read, verify, verify_paired
 
@@ -69,7 +70,7 @@ def data_for_lab(work: Path):
 
 
 def render(data):
-    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    template = page_template(Path(__file__).with_suffix(".html"))
     if template.count(MARKER) != 1:
         raise ValueError("expected exactly one data slot")
     safe = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))

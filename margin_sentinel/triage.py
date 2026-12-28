@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from . import __version__
+from .ui import page_template
 from .bounds import network_bounds
 from .normalize import Component
 from .recheck import restore_components, verified_review
@@ -260,7 +261,7 @@ def render_sheet(data: dict) -> str:
     """Render one sheet, or a collection of local example runs in the same viewer."""
     encoded = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2)
     safe = encoded.replace("&", r"\u0026").replace("<", r"\u003c").replace(">", r"\u003e")
-    template = Path(__file__).with_name("triage.html").read_text(encoding="utf-8")
+    template = page_template(Path(__file__).with_name("triage.html"))
     return template.replace("<!--PAYLOAD-->", safe)
 
 
