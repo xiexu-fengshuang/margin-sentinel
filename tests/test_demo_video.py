@@ -95,3 +95,26 @@ def test_contest_cut_matches_sources_caption_file_and_full_frame_counts():
     assert seen == proof["captions"]["frames"] == 3000
     assert .98 < proof["captions"]["min_ssim"] <= proof["captions"]["mean_ssim"] <= 1
     assert [cut["source"] for cut in proof["picture"]] == ["main", "trial", "main", "agent", "closing"]
+    # Both the live reports and the production sources are bound to this edit.
+    sources = proof["sources_lf"]
+    assert {"demo/film/plates.cjs", "demo/film/resistor.py", "demo/film/sheet.py",
+            "demo/marginal.study.html", "docs/agent-session.json"} <= sources.keys()
+    for filename, digest in sources.items():
+        data = (ROOT / filename).read_bytes().replace(b"\r\n", b"\n")
+        assert hashlib.sha256(data).hexdigest() == digest, filename
+
+    assert [p["at_s"] for p in proof["shots"]] == [0, 5, 17, 26, 32, 52, 97, 107, 113]
+    cues = (DEMO / "contest.srt").read_text(encoding="utf-8").strip().split("\n\n")
+    spans = proof["subtitle_spans"]
+    assert len(spans) == len(cues)
+    for item, block in zip(spans, cues):
+        a, b = map(stamp, block.splitlines()[1].split(" --> "))
+        assert (item["at_s"], item["length_s"]) == (a, b - a)
+    for parts in (spans, proof["shots"]):
+        seen = 0
+        for part in parts:
+            assert part["at_s"] * 25 == seen
+            assert part["frames"] == part["length_s"] * 25
+            assert .98 < part["min_ssim"] <= part["mean_ssim"] <= 1
+            seen += part["frames"]
+        assert seen == 3000

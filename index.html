@@ -6,114 +6,167 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>裕量哨兵 · 原理图裕量审查</title>
 <style>
-:root{--ink:#102d3d;--body:#476372;--line:#d4e2e4;--teal:#046e63;--sea:#60e6c8}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f4f8f8;font:16px/1.7 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-a{color:var(--teal);text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #e3a52b;outline-offset:3px}h1,h2,h3,p{margin:0}
-header,nav,.brand,.row,footer{display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-header,main,footer{width:min(1280px,92%);margin:auto}header{padding:20px 0}nav{gap:26px;font-size:14px}nav a{color:#365565}
-.brand{gap:10px;font-size:21px;font-weight:bold}.brand span,.num{font:600 13px/1.5 Consolas,monospace;letter-spacing:.07em}.brand span{background:#e1f2ef;color:var(--teal);border-radius:5px;padding:2px 7px}
-.hero{display:grid;grid-template-columns:40% 60%;align-items:center;background:#112e3d;border-radius:19px;padding:36px;overflow:hidden;color:#f7ffff}
-.text{padding:8px 25px 8px 4px}.eyebrow{color:var(--sea);font-size:14px;letter-spacing:.08em;display:flex;align-items:center;gap:9px}
-.eyebrow:before{content:"";width:8px;height:8px;background:currentColor;border-radius:50%}
-h1{font-size:clamp(29px,3.25vw,48px);line-height:1.3;margin:18px 0;font-weight:700;letter-spacing:-.03em}h1 em{font-style:normal;color:var(--sea)}
-.text p{font-size:16px;color:#cce0e6;max-width:26em}.action{display:inline-flex;gap:22px;align-items:center;font-weight:bold;background:var(--sea);color:#0d3441;border-radius:8px;padding:11px 21px;margin-top:26px}
-video{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#0b202d;box-shadow:0 0 0 1px #3b5662}
-.media .row{gap:10px;margin-top:13px;color:#b9d2dc;font-size:13px}.media a{color:#e5fbff;border-bottom:1px solid #739791}
-section{margin:35px 0}h2{font-size:24px;letter-spacing:-.02em}.note,small,footer{font-size:14px;color:var(--body)}
-.grid{display:grid;gap:15px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
-.card{background:white;border:1px solid var(--line);border-radius:12px;padding:19px 21px;display:flex;flex-direction:column;gap:6px;color:var(--ink);transition:border-color .15s}
-.card:hover{border-color:#22a492}.card:hover b:last-child{color:var(--teal)}
-.card p{font-size:14px;color:var(--body);max-width:32em}.card h3{font-size:19px}.num{color:var(--teal)}
-.card .row{gap:10px}.card .row b{font-size:19px;color:#448d86}
-.extra{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#e6f4f0;color:var(--ink);padding:19px 22px;margin-top:15px;border-radius:12px;border:1px solid #c9e5dd}
-.extra:hover{border-color:#22a492}.extra p{font-size:14px;color:var(--body);margin-top:3px}.extra b{color:var(--teal);font-size:15px}.extra strong{color:#a61e34}
-.panel{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;background:#fff}
-.panel>div{min-width:0;padding:24px}.panel>div+div{border-left:1px solid var(--line)}
-h3{font-size:18px}.panel p{font-size:14px;color:var(--body);margin:9px 0}
-.command{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:9px;padding:12px 15px;margin:14px 0;background:var(--ink);color:var(--sea);overflow-wrap:anywhere}
-code{font-family:Consolas,monospace;font-size:15px}button{cursor:pointer;font:inherit;font-size:14px;flex-shrink:0;background:#264654;color:white;border:1px solid #7299a8;border-radius:5px;padding:5px 9px}
+:root{--ink:#1d1d1a;--body:#56554e;--line:#d8d5cb;--accent:#b13921;--page:#f8f7f2;--heading:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--page);font:16px/1.7 "Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+a{color:var(--accent);text-decoration:none;text-underline-offset:4px}
+button{cursor:pointer;font:inherit;color:inherit;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header,nav,.brand,.row,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px}
+header,main,footer{width:min(1380px,91%);margin:auto}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+nav{gap:30px;font-size:15px}nav a{color:var(--ink)}
+nav a:hover,.media a:hover,.mine:hover,.bench a:hover,.panel a:hover{text-decoration:underline;color:var(--accent)}
+.brand{gap:13px;font-size:23px;font-weight:660;letter-spacing:2px}
+.brand span,.num{font:500 14px/1.55 Consolas,monospace;letter-spacing:.045em;color:var(--body)}
+.hero{display:grid;grid-template-columns:minmax(0,31fr) minmax(0,64fr);gap:5%;align-items:center;padding:32px 0 43px}
+.eyebrow{font-size:15px;letter-spacing:.08em;color:var(--accent);font-weight:550}
+h1{font:660 clamp(40px,4.45vw,69px)/1.26 var(--heading);margin:20px 0 24px;letter-spacing:-.04em}
+.text p{color:var(--body);max-width:24em;line-height:1.95}
+.text .actions{display:flex;align-items:center;gap:18px 24px;flex-wrap:wrap;margin-top:32px}
+.action{display:inline-flex;align-items:center;gap:23px;background:var(--ink);color:white;padding:11px 19px;font-weight:550}
+.action:hover{background:var(--accent)}
+.mine{color:var(--ink);font-size:15px;border-bottom:1px solid #96958f}
 .media{min-width:0}
-.films{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.films button{font-size:clamp(12px,2.8vw,14px);background:transparent;color:#c5dbe0;border-color:#577789;padding:6px 9px}
-.films button[aria-pressed=true]{background:var(--sea);color:#112e3d;border-color:var(--sea);font-weight:700}
-.read{background:#0b2431;border-radius:7px;margin-top:12px;border:1px solid #30505e;font-size:15px}
-.read summary{cursor:pointer;padding:10px 12px;color:#e5f4f6;min-height:4.65em}
-.read summary b,.read time{color:var(--sea);margin-right:6px}
-.read summary:focus-visible{outline:3px solid #e3a52b}
-.transcript{max-height:15em;overflow-y:auto;border-top:1px solid #30505e}
-.transcript button{display:flex;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:8px 12px;gap:7px}
-.transcript button:hover,.transcript button[aria-current=true]{background:#2a625f}
-.transcript button:focus-visible{outline-offset:-3px}
-.transcript time{font-family:Consolas,monospace}
-@media(max-width:540px){.read summary{min-height:6.3em}
-.films{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.films button{padding:5px 3px;line-height:1.55;white-space:nowrap}
-.films button span{display:block;font-family:Consolas,monospace}.films button i{display:none}}
+.films{display:flex;align-items:stretch;gap:clamp(14px,2.3vw,38px);margin-bottom:14px}
+.films button{font-size:15px;white-space:nowrap;color:var(--body);border-bottom:2px solid transparent;padding:4px 0 9px}
+.films button[aria-pressed=true]{color:var(--ink);font-weight:660;border-color:var(--accent)}
+.films button:hover,.segments button:hover{color:var(--accent)}
+.films span,.transcript time{font:400 14px/1.3 Consolas,monospace}
 .films button i{font-style:normal}
-.segments{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.segments button{font-size:13px;border-color:#456575;background:#1c3e4e;color:#d6edf1;padding:5px 10px}
-.segments button:hover,.segments button[aria-current=true]{background:#2a625f;color:#e0fff7;border-color:var(--sea)}
-footer{padding:18px 0 28px;border-top:1px solid var(--line);gap:8px}.below{margin-bottom:25px}
-@media(max-width:900px){.hero{grid-template-columns:1fr;padding:24px;gap:24px}.text{padding:0}.text p{max-width:42em}.grid{grid-template-columns:1fr 1fr}.panel{grid-template-columns:1fr}.panel>div+div{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:620px){.grid{grid-template-columns:1fr}.row{gap:4px}header{gap:8px;padding:15px 0}nav{gap:17px}.hero{padding:18px;border-radius:12px}.text p{font-size:15px}.card{padding:16px}.panel>div{padding:17px}h2{font-size:21px}.media .row{font-size:12px}.command{font-size:13px}code{font-size:13px}}
-@media(max-width:365px){nav{gap:5px;font-size:12px}nav a{font-size:12px}}
-.mine{display:inline-block;color:white;font-size:15px;margin:18px 0 0 15px;border-bottom:1px solid #749aab}
-.bench{background:white;display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:24px;border:1px solid var(--line);padding:21px 24px;border-radius:14px;margin:16px 0}
-.bench>div{min-width:0}.bench p{margin-top:6px;font-size:14px;color:var(--body)}
-.bench h2{font-size:21px}.bench .command{margin:6px 0}.bench code{overflow-wrap:anywhere}
-.bench .num{display:block;margin-bottom:5px}.bench a{font-weight:600}
-@media(max-width:1040px){.mine{margin-left:0;display:table}.bench{grid-template-columns:1fr;gap:10px}}
-@media(max-width:620px){.bench{padding:16px}.bench code{font-size:13px}.bench .command{gap:7px;padding:10px}}
+#theater{margin-left:auto;display:inline-flex;gap:9px;align-items:center;font-size:14px}
+#theater svg{stroke:currentColor;stroke-width:1.6;fill:none}
+.screen{position:relative;background:#121310}
+#begin{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4% 3.6% 0}
+#begin svg{width:clamp(38px,5vw,68px);height:auto;border-radius:100%;background:#fffdf7;fill:var(--ink);box-shadow:0 1px 8px #0002}
+#begin:hover svg,#begin:focus-visible svg{background:var(--accent);fill:white}
+video{display:block;width:100%;aspect-ratio:16/9;background:#111}
+.segments{display:flex;gap:0;margin-top:15px}
+.segments button{flex:1;font-size:14px;border-top:3px solid var(--line);padding:10px 1px 8px;color:var(--body)}
+.segments button[aria-current=true]{border-color:var(--accent);color:var(--accent);font-weight:650}
+.read{border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:15px}
+.read summary{cursor:pointer;padding:12px 1px;min-height:3.5em;line-height:1.8}
+.read summary b,.read time{color:var(--accent);margin-right:10px}
+.read summary::marker{color:var(--accent)}
+.transcript{max-height:17em;overflow-y:auto;border-top:1px solid var(--line)}
+.transcript button{display:flex;width:100%;align-items:baseline;text-align:left;padding:10px;gap:8px}
+.transcript button:hover,.transcript button[aria-current=true]{background:#ede9df}
+.media .row{gap:10px;margin-top:12px;color:var(--body);font-size:13px}
+.media a{color:var(--ink)}
+@media(min-width:960px){
+  .hero.wide{grid-template-columns:minmax(0,1fr);width:min(100%,max(820px,137vh));margin:auto;padding-top:16px}
+  .hero.wide .text{display:none}
+}
+section{margin:44px 0}
+h2{font-size:26px;font-weight:630}
+h3{font-size:19px}
+.note,small,footer{font-size:14px;color:var(--body)}
+.bench{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:6%;padding:30px 0;border-block:1px solid var(--ink);margin:0}
+.bench p,.extra p,.card p,.panel p{color:var(--body);font-size:15px;margin-top:7px}
+.bench .num,.extra .num,.card .num{display:block;color:var(--accent);margin-bottom:9px}
+.bench a{font-weight:600}
+.command{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;background:var(--ink);color:white;overflow-wrap:anywhere;margin:12px 0}
+code{font-family:Consolas,monospace;font-size:15px}
+.command button{border:1px solid #aaa99e;padding:4px 10px;font-size:13px;flex-shrink:0}
+.command button:hover,.command button:focus-visible{background:white;color:var(--ink)}
+.extra{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line);color:var(--ink);padding:24px 0}
+.extra b{color:var(--accent);font-size:15px}.extra strong{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3%;margin:25px 0 5px}
+.card{display:block;border-top:1px solid var(--line);padding:18px 0 26px;color:var(--ink)}
+.card .row{gap:10px;margin-bottom:7px}.card .row b{font-size:20px}
+.card:hover h3,.extra:hover h3{color:var(--accent)}
+.panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink);gap:6%;padding-top:32px}
+.panel p{margin:9px 0}
+footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
+@media(max-width:1080px){
+  .hero{gap:4%;grid-template-columns:minmax(0,31fr) minmax(0,65fr)}
+  .text .actions{gap:14px;margin-top:20px}.text p{font-size:15px}
+  .bench{grid-template-columns:minmax(0,1fr);gap:10px}
+}
+@media(max-width:959px){
+  #theater{display:none}
+  .hero{grid-template-columns:minmax(0,1fr);gap:34px;padding:19px 0 31px}
+  .media{grid-row:1}.text p{max-width:42em}.text br{display:none}
+  h1{font-size:clamp(30px,5.35vw,44px);margin:10px 0}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{grid-template-columns:minmax(0,1fr);gap:28px}
+  .brand{font-size:20px}nav{gap:15px;font-size:14px}
+}
+@media(max-width:640px){
+  header{gap:13px;padding:12px 0}nav{gap:6px;width:100%;font-size:13px}
+  .hero{padding-top:14px;gap:24px}
+  .films{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px}
+  .films button{font-size:14px;line-height:1.55;padding:3px 0 6px}
+  .films button span{display:block;font-size:13px}.films button i{display:none}
+  .segments{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px}
+  .segments button{font-size:13px;padding:8px 3px;border-top-width:2px}
+  .read,.transcript time{font-size:14px}.read summary{min-height:5.45em;padding:10px 0}
+  .grid{grid-template-columns:1fr;margin-top:14px}.row{gap:5px}
+  h2{font-size:21px}h3{font-size:18px}.media .row{font-size:12px}
+  .command{gap:8px;padding:12px 10px}code{font-size:13px}.command button{padding:4px 6px}
+  .action,.mine,.eyebrow{font-size:14px}.action{padding:9px 12px;gap:11px}
+  .card,.extra,.bench{padding:19px 0}
+  section{margin:29px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+  button,a{transition:color .15s,background-color .15s,border-color .15s}
+}
 </style>
 </head>
 <body>
 <header>
-<div class="brand"><svg width="34" height="25" aria-hidden="true"><path d="M0 14H7L13 2L20 23L26 9L29 14H34" stroke="#007c72" stroke-width="3" fill="none"/></svg>裕量哨兵 <span>v0.9.0</span></div>
+<div class="brand"><svg width="41" height="24" viewBox="0 0 92 44" aria-hidden="true"><path d="M0 22H18M18 9H73V35H18ZM73 22H92" fill="none" stroke="#ba3d21" stroke-width="6"/></svg>裕量哨兵 <span>v0.9.0</span></div>
 <nav aria-label="演示导航"><a href="#watch">演示视频</a><a href="#agent">Agent 实测</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
 </header>
 <main>
 <div class="hero" id="watch">
  <div class="text">
-  <div class="eyebrow">嘉立创 EDA 专业版　/　离线演示</div>
-  <h1>投板前，找出<br><em>最先越限的器件</em></h1>
-  <p>核对手册里的限值，改变电压和器件公差，再从风险项回到原理图。缺少依据的检查单列为待确认。</p>
-  <a class="action" href="demo/corners.study.html">打开公差复验 <span>→</span></a>
-  <a class="mine" href="#workbench">审查自己的网表 ↓</a>
+  <div class="eyebrow">嘉立创 EDA 专业版</div>
+  <h1>原理图<br>裕量审查</h1>
+  <p>从一颗 10 kΩ 电阻开始，看公差如何改变功耗。再回到图纸定位越限器件，核对模型引用的手册原文。</p>
+  <div class="actions">
+   <a class="action" href="demo/corners.study.html">试算 49 V <span>→</span></a>
+   <a class="mine" href="#workbench">审查自己的网表 ↓</a>
+  </div>
  </div>
  <div class="media">
   <div class="films" role="group" aria-label="选择无声演示">
    <button type="button" data-film="contest" id="contest-film" aria-pressed="true">参赛版<span><i> · </i>2:00</span></button>
    <button type="button" data-film="main" id="main-film" aria-pressed="false">工程演示<span><i> · </i>1:50</span></button>
    <button type="button" data-film="agent" id="agent-film" aria-pressed="false">Agent 实测<span><i> · </i>0:54</span></button>
+   <button type="button" id="theater" aria-controls="stage" aria-pressed="false"><svg width="18" height="15" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 6V1h6m6 0h6v5M1 10v5h6m6 0h6v-5"/></svg><span>宽屏</span></button>
   </div>
-  <video controls muted playsinline preload="metadata" poster="demo/contest-cover.png" aria-label="参赛版 · 2:00 · 无声中文字幕" src="demo/margin-sentinel-contest.mp4">浏览器无法播放，请使用下方视频文件。</video>
+  <div class="screen">
+  <video id="stage" controls muted playsinline preload="metadata" poster="demo/contest-cover.png" aria-label="参赛版 · 2:00 · 无声中文字幕" src="demo/margin-sentinel-contest.mp4">浏览器无法播放，请使用下方视频文件。</video>
+  <button type="button" id="begin" aria-label="播放参赛版" aria-controls="stage" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M24 18L43 30 24 42Z"/></svg></button>
+  </div>
   <details class="read">
    <summary><b>字幕</b> <span id="caption"></span></summary>
    <div class="transcript" data-lines="contest">
-    <button type="button" data-cue="0"><time>00:00</time><span>投板前复核原理图，能找出只在公差边界越限的电阻吗？</span></button>
-    <button type="button" data-cue="5"><time>00:05</time><span>把输入升到 49 V，10 kΩ 的 R1 消耗 240.1 mW，还没到上限。</span></button>
-    <button type="button" data-cue="11"><time>00:11</time><span>点选阻值下偏 5% 的组合。功耗升至约 253 mW，超过 250 mW。</span></button>
-    <button type="button" data-cue="17"><time>00:17</time><span>保留 9.5 kΩ，试把 BUS 降到 48 V。功率回到临界区。</span></button>
-    <button type="button" data-cue="21"><time>00:21</time><span>点“违规线”，压差约 48.734 V，R1 恰好达到功率上限。</span></button>
-    <button type="button" data-cue="26"><time>00:26</time><span>再看自建的嘉立创 EDA 工程，工具从工程副本导出网表和原理图。</span></button>
-    <button type="button" data-cue="32"><time>00:32</time><span>先看 C1 在 36 V 下的结果，再切到 52 V 上限工况。</span></button>
-    <button type="button" data-cue="36"><time>00:36</time><span>选中 C1 的上限工况，图纸同步定位。52 V 超过了 50 V 额定值。</span></button>
-    <button type="button" data-cue="42"><time>00:42</time><span>改用 80 V 候选，耐压占用变成 65%。原图保持不变。</span></button>
-    <button type="button" data-cue="47"><time>00:47</time><span>点击原理图中的 R1，报告跟着切换，仍是同一工况。</span></button>
-    <button type="button" data-cue="52"><time>00:52</time><span>回到合成网表，三路电位留空。后续电压来自样例假设，未经实测。</span></button>
-    <button type="button" data-cue="57"><time>00:57</time><span>本机 Qwen 回答 5.5 V。它是推荐工作上限，不能当作绝对极限。</span></button>
-    <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具从第 10 行读出 6 V，并核对引脚与章节。</span></button>
-    <button type="button" data-cue="67"><time>01:07</time><span>两条网络同分。模型选了 VLOGIC，宿主按预设同分规则改选 BUS。</span></button>
-    <button type="button" data-cue="73"><time>01:13</time><span>从同一份快照只补 VLOGIC 的 5 V，四项通过，另有五项待确认。</span></button>
-    <button type="button" data-cue="78"><time>01:18</time><span>回到起点，只补 BUS 的 52 V。这一次发现两项违规。</span></button>
-    <button type="button" data-cue="83"><time>01:23</time><span>补齐其他电位，C1 的耐压和 R1 的功率都超过了额定值。</span></button>
-    <button type="button" data-cue="88"><time>01:28</time><span>保留工况，比较 500 mW 电阻与 80 V 器件的候选方案。</span></button>
-    <button type="button" data-cue="93"><time>01:33</time><span>候选九项通过。原方案的两项违规仍被拦截。</span></button>
-    <button type="button" data-cue="97"><time>01:37</time><span>相同任务换四个本机模型。第一轮 LFM 弃答，三套完成流程。</span></button>
-    <button type="button" data-cue="102"><time>01:42</time><span>第二轮只在弃答后交换选项复核。核对原文后，四套都完成了。</span></button>
-    <button type="button" data-cue="107"><time>01:47</time><span>四个公开工程共 71 页。实机抽查八处定位，缺资料的检查仍待确认。</span></button>
-    <button type="button" data-cue="113"><time>01:53</time><span>解压项目后运行这条命令。可复算示例、回放模型回答并重跑工具。</span></button>
+    <button type="button" data-cue="0"><time>00:00</time><span>这颗 10 kΩ 电阻，额定功率为 250 mW。</span></button>
+    <button type="button" data-cue="5"><time>00:05</time><span>按标称阻值计算，功耗是 240.1 mW，还在额定值以内。</span></button>
+    <button type="button" data-cue="11"><time>00:11</time><span>阻值下偏 5%，功耗就升到约 253 mW，越过了额定线。</span></button>
+    <button type="button" data-cue="17"><time>00:17</time><span>保留 9.5 kΩ，降到 48 V，功率回到临界区。</span></button>
+    <button type="button" data-cue="21"><time>00:21</time><span>点「违规线」反算，电压升到约 48.734 V 时触线。</span></button>
+    <button type="button" data-cue="26"><time>00:26</time><span>这张原理图来自嘉立创 EDA 工程副本，先看电容 C1。</span></button>
+    <button type="button" data-cue="32"><time>00:32</time><span>选中电容 C1，把工况从 36 V 切换到 52 V。</span></button>
+    <button type="button" data-cue="36"><time>00:36</time><span>报告定位到了图上的 C1。它的额定耐压只有 50 V。</span></button>
+    <button type="button" data-cue="42"><time>00:42</time><span>试换成 80 V 的电容，耐压占用降至 65%，原图不变。</span></button>
+    <button type="button" data-cue="47"><time>00:47</time><span>点图上的 R1，报告随之切换，工况仍是 52 V。</span></button>
+    <button type="button" data-cue="52"><time>00:52</time><span>回到合成网表，三路电压留空。接下来用假设值试算。</span></button>
+    <button type="button" data-cue="57"><time>00:57</time><span>本机 Qwen 给出 5.5 V，工具发现这是推荐上限，拒绝采用。</span></button>
+    <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具核对引脚和章节，从第 10 行读出 6 V。</span></button>
+    <button type="button" data-cue="67"><time>01:07</time><span>模型选 VLOGIC。同分时，宿主按约定先查假设电压较高的 BUS。</span></button>
+    <button type="button" data-cue="73"><time>01:13</time><span>先试模型选的 VLOGIC。只补这一路，四项通过。</span></button>
+    <button type="button" data-cue="78"><time>01:18</time><span>从同一份初审出发，只补 BUS，查出两项违规。</span></button>
+    <button type="button" data-cue="83"><time>01:23</time><span>补齐其余电压，C1 的耐压和 R1 的功率都越限。</span></button>
+    <button type="button" data-cue="88"><time>01:28</time><span>试把 R1 换成 500 mW 的电阻，C1 和 D1 的耐压改为 80 V。</span></button>
+    <button type="button" data-cue="93"><time>01:33</time><span>候选方案九项通过，原方案的两项违规仍然保留。</span></button>
+    <button type="button" data-cue="97"><time>01:37</time><span>首轮 LFM 没有选行，其余三个模型完成了流程。</span></button>
+    <button type="button" data-cue="102"><time>01:42</time><span>第二轮在弃答后交换选项复核，四个模型都完成了流程。</span></button>
+    <button type="button" data-cue="107"><time>01:47</time><span>四个公开工程共 71 页，实机抽查了八处器件定位。</span></button>
+    <button type="button" data-cue="113"><time>01:53</time><span>解压后运行这条命令，回放模型回答，在本机重跑工具。</span></button>
    </div>
    <div class="transcript" data-lines="main" hidden>
     <button type="button" data-cue="0"><time>00:00</time><span>硬件工程师在投板前，如何找出只在边界条件下越限的器件？</span></button>
@@ -257,6 +310,37 @@ const video=document.querySelector("video"),films=document.querySelectorAll("[da
 const groups=document.querySelectorAll("[data-chapters]"),links=document.querySelectorAll("[data-links]");
 const transcripts=document.querySelectorAll("[data-lines]"),caption=document.querySelector("#caption");
 let active="contest",pending=null,lastCue=null;
+const begin=document.querySelector("#begin");
+function showPoster(){
+ video.controls=false;
+ begin.hidden=false;
+ begin.setAttribute("aria-label","播放"+video.getAttribute("aria-label"));
+}
+function showControls(){
+ begin.hidden=true;
+ video.controls=true;
+}
+function startPlayback(){
+ showControls();
+ video.play().catch(e=>{if(e.name!=="AbortError")video.focus()});
+}
+begin.addEventListener("click",()=>{
+ startPlayback();
+ video.focus({preventScroll:true});
+});
+video.addEventListener("play",()=>{if(!video.paused)showControls()});
+showPoster();
+const theater=document.querySelector("#theater"),hero=document.querySelector("#watch");
+function sizePlayer(wide){
+ hero.classList.toggle("wide",wide);
+ theater.setAttribute("aria-pressed",String(wide));
+ theater.querySelector("span").textContent=wide?"还原":"宽屏";
+ if(wide && hero.scrollIntoView)hero.scrollIntoView({block:"start"});
+}
+theater.addEventListener("click",()=>sizePlayer(!hero.classList.contains("wide")));
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape" && !document.fullscreenElement && hero.classList.contains("wide"))sizePlayer(false);
+});
 function label(){
  const chapters=Array.from(document.querySelectorAll(".segments:not([hidden]) [data-at]"));
  const t=pending ?? video.currentTime;
@@ -286,6 +370,7 @@ function selectFilm(button){
  video.poster=files.dataset.poster;
  video.src=files.querySelector("a").href;
  video.load();
+ showPoster();
  label();
 }
 function seek(){
@@ -302,7 +387,7 @@ document.querySelectorAll("[data-at],[data-cue]").forEach(b=>b.onclick=()=>{
  if(b.parentElement.hidden)return;
  pending=Number(b.dataset.at ?? b.dataset.cue);
  seek();
- video.play().catch(e=>{if(e.name!=="AbortError")video.focus()});
+ startPlayback();
 });
 function routeFilm(){
  if(location.hash==="#agent-film")selectFilm(document.querySelector("#agent-film"));

@@ -96,7 +96,9 @@ async function supplement(){
   const pick=s=>w.document.querySelector(s);
   w.HTMLElement.prototype.scrollIntoView=function(){this.dataset.scrolled='true'};
   let blob, filename;
+  const revoked=[];
   w.URL.createObjectURL=b=>{blob=b;return "blob:local"};
+  w.URL.revokeObjectURL=url=>revoked.push(url);
   w.HTMLAnchorElement.prototype.click=function(){filename=this.download};
   const input=(selector,value)=>{
     const field=pick(selector);field.value=value;field.dispatchEvent(new w.Event("input"));
@@ -122,13 +124,18 @@ async function supplement(){
   assert.equal(pick(bus).value,"-12");
   input(bus,"");assert.ok(save.disabled);
   input(bus,"52");input('[aria-label="VLOGIC 电压 V"]',"5");input('[aria-label="AUX 电压 V"]',"4.7");
-  save.click();
+  // Run the download cleanup on the next tick, regardless of how long the other tests take.
+  const later=w.setTimeout;
+  w.setTimeout=(fn,delay,...args)=>later.call(w,fn,0,...args);
+  try {save.click();} finally {w.setTimeout=later;}
   assert.equal(filename,"rails.json");assert.equal(blob.type,"application/json");
   const exported=await new Promise((resolve,reject)=>{
     const reader=new w.FileReader();reader.onload=()=>resolve(reader.result);
     reader.onerror=reject;reader.readAsText(blob);
   });
   assert.deepEqual(JSON.parse(exported),JSON.parse(fs.readFileSync("demo/rails.json","utf8")));
+  await new Promise(done=>w.setTimeout(done,0));
+  assert.deepEqual(revoked,["blob:local"]);
   assert.equal(pick(".metric strong").textContent,"数据不全");
   w.close();
   const rerun=new JSDOM(fs.readFileSync("demo/rechecked.study.html","utf8"),{runScripts:"dangerously"});
@@ -367,11 +374,22 @@ function checkVideoPlayer(){
   const find=s=>player.window.document.querySelector(s);
   const clip=find("video");
   assert.match(clip.src,/agent\.mp4$/);
+  const begin=find("#begin"),theater=find("#theater");
+  assert(!clip.controls && !begin.hidden);
+  begin.click();
+  assert(clip.started && clip.controls && begin.hidden);
+  theater.click();
+  assert.equal(theater.getAttribute("aria-pressed"),"true");
+  assert(find("#watch").classList.contains("wide") && clip.started);
+  player.window.document.dispatchEvent(new player.window.KeyboardEvent("keydown",{key:"Escape"}));
+  assert.equal(theater.getAttribute("aria-pressed"),"false");
+  assert(!find("#watch").classList.contains("wide") && clip.started);
   for(const [key,base,chapters] of [["contest","contest",[0,17,26,52,67,97,107,113]],
                                    ["main","walkthrough",[0,27,33,59,73,89,103]],
                                    ["agent","agent",[0,9,19,25,30,35,40,49]]]){
     find("[data-film="+key+"]").click();
-    assert(!clip.started);
+    assert(!clip.started && !clip.controls && !begin.hidden);
+    assert(begin.getAttribute("aria-label").startsWith("播放"+find("[data-film="+key+"]").textContent));
     assert.equal(find('[data-film][aria-pressed="true"]').dataset.film,key);
     assert.equal(find("[data-links]:not([hidden]) a").href,clip.src);
     assert(clip.poster.endsWith("/"+base+"-cover.png"));
@@ -383,7 +401,7 @@ function checkVideoPlayer(){
     assert.deepEqual(Array.from(markers,b=>Number(b.dataset.at)),chapters);
     markers[0].click();
     markers[1].click();
-    assert(clip.started);
+    assert(clip.started && clip.controls && begin.hidden);
     assert.equal(clip.currentTime,0);
     clip.ready=true;
     clip.dispatchEvent(new player.window.Event("loadedmetadata"));

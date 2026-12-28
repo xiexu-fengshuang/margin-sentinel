@@ -1,0 +1,77 @@
+"use strict";
+// Run this against the local release or an extracted offline kit using a browser with H.264.
+const assert=require("node:assert/strict");
+const fs=require("node:fs"), path=require("node:path");
+const {pathToFileURL}=require("node:url");
+const {chromium}=require("playwright-core");
+const root=path.resolve(process.argv[2]||".");
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
+ try{
+  const page=await browser.newPage({offline:true});
+  const issues=[];
+  page.on("pageerror",e=>issues.push(e.message));
+  page.on("request",req=>{if(/^https?:/.test(req.url()))issues.push(req.url())});
+  const url=pathToFileURL(path.join(root,"index.html")).href;
+  await page.goto(url);
+  const v=page.locator("video");
+  for(const width of [320,375,430,640,768,959,960,1080,1280,1440]){
+    await page.setViewportSize({width,height:900});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"overflow "+width);
+    assert.equal(await page.locator("#theater").isVisible(),width>=960);
+    assert(await page.locator("#begin").isVisible());
+    const a=await v.boundingBox(),b=await page.locator("#begin").boundingBox();
+    assert(Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1);
+  }
+  let total=0,chapters=0;
+  for(const [key,file,duration] of [["contest","contest",120],["main","walkthrough",110],["agent","agent",54]]){
+    await page.click('[data-film="'+key+'"]');
+    await page.waitForFunction(d=>document.querySelector("video").duration===d,duration);
+    assert(await page.locator("#begin").isVisible());
+    assert.equal(await v.evaluate(v=>v.controls),false);
+    await page.click("#begin");
+    await page.waitForFunction(()=>{const v=document.querySelector("video");return v.controls&&!v.paused&&v.currentTime>0;});
+    assert.equal(await v.evaluate(v=>v.videoWidth),1920);
+    if(key==="contest"){
+      const normal=await v.boundingBox();
+      await page.click("#theater");
+      assert((await v.boundingBox()).width>normal.width);
+      await page.keyboard.press("Escape");
+      assert.equal((await v.boundingBox()).width,normal.width);
+      assert.equal(await v.evaluate(v=>v.paused),false);
+    }
+    const cues=fs.readFileSync(path.join(root,"demo",file+".srt"),"utf8").trim().split(/\r?\n\r?\n/);
+    const positions=cues.map(s=>{
+      const [,at,line]=s.split(/\r?\n/);
+      const [h,m,sec]=at.slice(0,8).split(":").map(Number);
+      return [h*3600+m*60+sec,line];
+    });
+    const checked=await page.evaluate(async times=>{
+      const q=s=>document.querySelector(s), v=q("video"), details=q(".read");
+      details.open=true;
+      const markers=Array.from(document.querySelectorAll(".segments:not([hidden]) button"));
+      async function seek(button,at,text){
+        button.click(); v.pause();
+        if(v.seeking)await new Promise((resolve,reject)=>{
+          const id=setTimeout(()=>reject(Error("Seek timeout "+at)),7000);
+          v.addEventListener("seeked",()=>{clearTimeout(id);resolve()},{once:true});
+        });
+        if(v.error||Math.abs(v.currentTime-at)>.15||q("#caption").textContent!==text||
+           button.getAttribute("aria-current")!=="true")throw Error("Seek mismatch "+at);
+      }
+      for(const b of markers){
+        const at=Number(b.dataset.at);
+        await seek(b,at,times.find(([s])=>s===at)[1]);
+      }
+      const buttons=document.querySelectorAll("[data-lines]:not([hidden]) button");
+      for(const [i,[s,line]] of times.entries())await seek(buttons[i],s,line);
+      if(buttons.length!==times.length)throw Error("Transcript length");
+      details.open=false;
+      return markers.length;
+    },positions);
+    chapters+=checked;total+=cues.length;
+  }
+  assert.deepEqual([total,chapters,issues],[53,23,[]]);
+  console.log("OK: offline H.264 playback, ten widths, first play, wide mode, Escape, 23 chapters and 53 cues.");
+ } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
