@@ -373,6 +373,7 @@ function checkVideoPlayer(){
   });
   const find=s=>player.window.document.querySelector(s);
   const clip=find("video");
+  assert(!clip.defaultMuted && !clip.muted && !clip.autoplay);
   assert.match(clip.src,/agent\.mp4$/);
   const begin=find("#begin"),theater=find("#theater");
   assert(!clip.controls && !begin.hidden);
@@ -392,6 +393,8 @@ function checkVideoPlayer(){
     assert(begin.getAttribute("aria-label").startsWith("播放"+find("[data-film="+key+"]").textContent));
     assert.equal(find('[data-film][aria-pressed="true"]').dataset.film,key);
     assert.equal(find("[data-links]:not([hidden]) a").href,clip.src);
+    assert(clip.getAttribute("aria-label").includes(key==="contest"?"有音效，无旁白":"无声中文字幕"));
+    assert(find("[data-links]:not([hidden])").textContent.includes(key==="contest"?"音效版":"无音轨"));
     assert(clip.poster.endsWith("/"+base+"-cover.png"));
     const path=find("[data-links]:not([hidden]) a[href$='.srt']").getAttribute("href");
     assert.equal(path,"demo/"+base+".srt");
@@ -426,7 +429,7 @@ function checkVideoPlayer(){
   player.window.close();
 }
 checkVideoPlayer();
-console.log("OK: three silent films, 23 chapters, 53 caption seeks and pending metadata");
+console.log("OK: contest with sound effects, two silent films, 23 chapters, 53 caption seeks and pending metadata");
 
 {
   const paired=new JSDOM(fs.readFileSync("demo/paired.html","utf8"),{runScripts:"dangerously"});

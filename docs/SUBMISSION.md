@@ -4,7 +4,7 @@
 
 赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。[活动说明](https://activity.jlc-bbs.com/activity-detail/26120400562)列出的截止日期为 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频发布话题/简介都必须原样保留）。
 
-**建议提交[两分钟参赛版](../demo/margin-sentinel-contest.mp4)**，配套[封面](../demo/contest-cover.png)、[字幕](../demo/contest.srt)和[逐段复核说明](../demo/README.md)。23 句中文字幕已嵌入画面，无需额外叠加。2026-12-28 已完整解码并逐帧核对 3,000 帧，无音轨。
+**建议提交[两分钟参赛版](../demo/margin-sentinel-contest.mp4)**，配套[封面](../demo/contest-cover.png)、[字幕](../demo/contest.srt)和[逐段复核说明](../demo/README.md)。23 句中文字幕已嵌入画面，无需额外叠加。已完整解码并逐帧核对 3,000 帧。参赛版含操作音效，无旁白和配乐，静音也能完整观看。
 
 [v0.9.0 无声视频](../demo/margin-sentinel-v0.9.mp4)共 110 秒，2026-12-15 用 FFmpeg 完整解码。下载仓库 ZIP 并解压，打开根目录 `index.html` 可按章节播放。工程导出、宿主回放和故意构造的错误输入分别标注。
 
@@ -41,7 +41,7 @@
 | 单元 + 端到端 + 离线测试 | 完成 | Windows 1,012 项通过，含 6 项真实 EDA 端到端。独立运行非 e2e 为 1006 passed, 6 deselected |
 | GitHub Actions | 按提交复跑 | [工作流记录](https://github.com/xiexu-fengshuang/margin-sentinel/actions/workflows/ci.yml)覆盖 Windows、Ubuntu 及 Python 3.10 / 3.12。结果以提交 SHA 对应的四个任务为准 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.9.0` |
-| 演示视频 | 完成 | [参赛版](../demo/margin-sentinel-contest.mp4)，120 秒、23 段字幕。保留[原工程演示](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕。另有 [54 秒实测](../demo/margin-sentinel-agent.mp4)和 [11 段字幕](../demo/agent.srt)。均为 1080p、25 fps |
+| 演示视频 | 完成 | [参赛版](../demo/margin-sentinel-contest.mp4)，120 秒、23 段字幕，AAC 立体声音效。保留[原工程演示](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕。另有 [54 秒实测](../demo/margin-sentinel-agent.mp4)和 [11 段字幕](../demo/agent.srt)。均为 1080p、25 fps |
 | 分镜 / 字幕 / 复现说明 | 完成 | [按章节核对](../demo/README.md) · [中文字幕](../demo/walkthrough.srt) · [六组运行证据](../demo/walkthrough-evidence.json) |
 | 报告脱敏 | 完成 | 三份真实报告使用 `--redact`；不包含上游 64 器件 / 50 网络明细 |
 | 明确“不替代签核” | 完成 | README 首段与限制 14；报告 Markdown 也有提示 |
@@ -115,7 +115,7 @@ python3 -m margin_sentinel.cli scan \
 margin-sentinel --version         # 0.9.0
 python3 -m margin_sentinel.mcp_server --list-tools   # 7 个工具
 python3 scripts/verify_matrix.py --summarize-only    # 刷新 docs/vendor-runs/SUMMARY.md
-ffprobe -v error -show_entries format=duration,size \
+ffprobe -v error -show_entries format=duration,size:stream=codec_name,sample_rate,channels \
   -of default=noprint_wrappers=1 demo/margin-sentinel-contest.mp4
 ```
 

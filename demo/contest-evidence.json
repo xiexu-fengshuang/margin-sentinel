@@ -18,7 +18,8 @@
     "demo/film/sheet.py": "7c81ca41a9a4ac27fa4b3f4461cc14086f0c2702d273879b77d9b6c08ee06ecc",
     "demo/film/capture.cjs": "a035abcd04d9a5016a8d53bb1d1a02595bc91523f7d911d09afcec156af8b192",
     "demo/film/plates.cjs": "354472e2f2f011f24e6a512fe5b7bc75e1c836677bad629a6d55d548a18c3c8d",
-    "demo/record_contest.cjs": "8e3a44161b76dba744a180fb526eb7f8b781183231406c579a583cd5cfe95314"
+    "demo/record_contest.cjs": "8e3a44161b76dba744a180fb526eb7f8b781183231406c579a583cd5cfe95314",
+    "demo/film/add_sound.py": "45ed97e7f2d20f268606d59a77476b828e6e308dcb4eb34d890b49d9d03cf5e1"
   },
   "archive_only": [
     "demo/margin-sentinel-v0.9.mp4",
@@ -27,9 +28,12 @@
   "sha256": {
     "main": "124427028afad1de0560a44b61da380ecded3e3ee59f61f88c4713ebf49727ee",
     "agent": "3a4d89e2d111b58ce8144e7388d78bed1b0ab0abe5c91f00716f1276147e0646",
-    "contest": "7077470b882ccdad2da07707d4c858ec6d050e75d44ed1f134d070c66318dc71",
+    "contest": "9fa2e8c99208e07a600a467d0df687a8ae9be66b292ac985657b8a2d6697143a",
     "cover": "0b5a1cb0b16b6eea37b909d3584babbac548f3e7519073a063e37a3b63e46222",
-    "srt_lf": "36dc587703aaa740fc3fd47fac9e5ae5ede1c11c15ed330ca1b1086f314f78fd"
+    "srt_lf": "36dc587703aaa740fc3fd47fac9e5ae5ede1c11c15ed330ca1b1086f314f78fd",
+    "silent_master": "7077470b882ccdad2da07707d4c858ec6d050e75d44ed1f134d070c66318dc71",
+    "video_packets": "083bd8223ab106c0443a51b5731e71a1794c6944aa379e98ba5a52424ce07244",
+    "audio_packets": "69882182013d8a3bc53723cbbca65dc3e75094b4d0b7a47955634d049602c418"
   },
   "reference": "Lossless composed PNG frames, converted to limited-range BT.709 YUV420p before SSIM",
   "picture": [
@@ -341,5 +345,11 @@
       "min_ssim": 0.995124,
       "mean_ssim": 0.995681
     }
-  ]
+  ],
+  "sound": {
+    "codec": "AAC-LC",
+    "channels": 2,
+    "sample_rate": 48000,
+    "samples_per_channel": 5760000
+  }
 }

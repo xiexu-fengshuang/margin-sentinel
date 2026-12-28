@@ -24,7 +24,7 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
-| 2.1 | 演示视频须在评审期间可正常查看 | 需确认平台可见性 | [两分钟参赛片](../demo/margin-sentinel-contest.mp4)无音轨，已解码 3,000 帧并检查[画面与字幕](../demo/contest-evidence.json)。另保留 [v0.9.0 视频](../demo/margin-sentinel-v0.9.mp4)，1080p、25 fps、110 秒、无声中文字幕。已完整解码 2,750 帧。另有 [54 秒无声短片](../demo/margin-sentinel-agent.mp4)，已完整解码 1,350 帧 |
+| 2.1 | 演示视频须在评审期间可正常查看 | 需确认平台可见性 | [两分钟参赛片](../demo/margin-sentinel-contest.mp4)含操作音效，无旁白，已解码 3,000 帧并检查[画面与字幕](../demo/contest-evidence.json)。另保留 [v0.9.0 视频](../demo/margin-sentinel-v0.9.mp4)，1080p、25 fps、110 秒、无声中文字幕。已完整解码 2,750 帧。另有 [54 秒无声短片](../demo/margin-sentinel-agent.mp4)，已完整解码 1,350 帧 |
 | 2.2 | 说明目标用户、使用场景及需要解决的问题 | 已满足（仓库材料），视频上传文案需用户粘贴 | [视频说明](../demo/README.md)；`README.md` 首段；`docs/SUBMISSION.md` 第 4 节简介模板 |
 | 2.3 | 展示真实输入、操作、结果及条件变化 | 已满足 | 电压及公差同时变化、C1 原理图定位、错标的 5.5 V 被拒绝、网页导出后 CLI 复算以及四板实机统计。详见[分镜与证据](../demo/README.md) |
 | 2.4 | 对照立项目标说明已实现功能、现有限制及复现方法 | 已满足 | `README.md` 功能说明与 21 条限制；`docs/ACCEPTANCE.md`；[片中证据与复现命令](../demo/README.md)；`docs/REAL_CASE.md` |

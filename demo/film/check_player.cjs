@@ -33,6 +33,8 @@ const root=path.resolve(process.argv[2]||".");
     await page.waitForFunction(()=>{const v=document.querySelector("video");return v.controls&&!v.paused&&v.currentTime>0;});
     assert.equal(await v.evaluate(v=>v.videoWidth),1920);
     if(key==="contest"){
+      assert(await v.evaluate(v=>!v.muted&&!v.defaultMuted&&v.volume>0&&!v.autoplay));
+      await page.waitForFunction(()=>document.querySelector("video").webkitAudioDecodedByteCount>0,null,{timeout:6000});
       const normal=await v.boundingBox();
       await page.click("#theater");
       assert((await v.boundingBox()).width>normal.width);
@@ -70,8 +72,12 @@ const root=path.resolve(process.argv[2]||".");
       return markers.length;
     },positions);
     chapters+=checked;total+=cues.length;
+    if(key==="contest")await v.evaluate(v=>{v.muted=true;});
   }
+  await page.click('[data-film="contest"]');
+  await page.waitForFunction(()=>document.querySelector("video").duration===120);
+  assert(await v.evaluate(v=>v.muted&&v.paused),"Switching films should respect the viewer's mute setting");
   assert.deepEqual([total,chapters,issues],[53,23,[]]);
-  console.log("OK: offline H.264 playback, ten widths, first play, wide mode, Escape, 23 chapters and 53 cues.");
+  console.log("OK: offline H.264 / AAC, mute retained, ten widths, first play, wide mode, Escape, 23 chapters and 53 cues.");
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

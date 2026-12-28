@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from struct import unpack_from
+from struct import iter_unpack, unpack_from
 
 import pytest
 
@@ -32,14 +32,35 @@ def child(parent, name):
     return payload
 
 
+def packet_hash(data, table):
+    """Reassemble the published MP4's interleaved chunks in track order."""
+    sizes = child(table, b"stsz")
+    fixed, count = unpack_from(">II", sizes, 4)
+    assert fixed == 0 and len(sizes) == 12 + count * 4
+    samples = iter_unpack(">I", sizes[12:])
+    changes = {first: n for first, n, _ in iter_unpack(">III", child(table, b"stsc")[8:])}
+    digest = hashlib.sha256()
+    per_chunk = 0
+    for i, (offset,) in enumerate(iter_unpack(">I", child(table, b"stco")[8:]), 1):
+        per_chunk = changes.get(i, per_chunk)
+        assert per_chunk > 0
+        length = sum(next(samples)[0] for _ in range(per_chunk))
+        assert offset + length <= len(data)
+        digest.update(data[offset:offset + length])
+    assert next(samples, None) is None
+    return digest.hexdigest()
+
+
 @pytest.mark.parametrize("suffix,base,seconds,count", FILMS)
-def test_published_film_has_one_silent_full_hd_video_track(suffix, base, seconds, count):
+def test_published_film_has_full_hd_picture_and_expected_audio(suffix, base, seconds, count):
     data = memoryview((DEMO / f"margin-sentinel-{suffix}.mp4").read_bytes())
     kinds = [key for key, _ in boxes(data)]
     assert kinds[0] == b"ftyp" and kinds.index(b"moov") < kinds.index(b"mdat")
-    # Unpacking exactly one trak catches added audio, even on a muted player.
-    media = child(child(child(data, b"moov"), b"trak"), b"mdia")
-    assert child(media, b"hdlr")[8:12] == b"vide"
+    movie = child(data, b"moov")
+    tracks = [track for kind, track in boxes(movie) if kind == b"trak"]
+    media = child(tracks[0], b"mdia")
+    kinds = [child(child(track, b"mdia"), b"hdlr")[8:12] for track in tracks]
+    assert kinds == ([b"vide", b"soun"] if suffix == "contest" else [b"vide"])
     header = child(media, b"mdhd")
     assert header[0] == 0
     scale, duration = unpack_from(">II", header, 12)
@@ -50,6 +71,22 @@ def test_published_film_has_one_silent_full_hd_video_track(suffix, base, seconds
     assert unpack_from(">I", child(table, b"stsz"), 8)[0] == 25 * seconds
     entries, frames, delta = unpack_from(">III", child(table, b"stts"), 4)
     assert (entries, frames, delta * 25) == (1, 25 * seconds, scale)
+    if suffix == "contest":
+        proof = json.loads((DEMO / "contest-evidence.json").read_text(encoding="utf-8"))
+        audio = child(tracks[1], b"mdia")
+        samples = child(child(audio, b"minf"), b"stbl")
+        entry = child(child(samples, b"stsd")[8:], b"mp4a")
+        assert unpack_from(">H", entry, 16)[0] == 2
+        assert unpack_from(">I", entry, 24)[0] == 48000 << 16
+        # The AAC edit list trims one priming frame before presentation.
+        timebase = unpack_from(">I", child(movie, b"mvhd"), 12)[0]
+        edit = child(child(tracks[1], b"edts"), b"elst")
+        assert unpack_from(">III", edit, 4) == (1, seconds * timebase, 1024)
+        assert unpack_from(">II", child(audio, b"mdhd"), 12) == (48000, seconds * 48000 + 1024)
+        assert proof["sound"] == {"codec": "AAC-LC", "channels": 2, "sample_rate": 48000,
+                                  "samples_per_channel": seconds * 48000}
+        assert packet_hash(data, table) == proof["sha256"]["video_packets"]
+        assert packet_hash(data, samples) == proof["sha256"]["audio_packets"]
     assert (DEMO / f"{base}-cover.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
@@ -97,7 +134,7 @@ def test_contest_cut_matches_sources_caption_file_and_full_frame_counts():
     assert [cut["source"] for cut in proof["picture"]] == ["main", "trial", "main", "agent", "closing"]
     # Both the live reports and the production sources are bound to this edit.
     sources = proof["sources_lf"]
-    assert {"demo/film/plates.cjs", "demo/film/resistor.py", "demo/film/sheet.py",
+    assert {"demo/film/add_sound.py", "demo/film/plates.cjs", "demo/film/resistor.py", "demo/film/sheet.py",
             "demo/marginal.study.html", "docs/agent-session.json"} <= sources.keys()
     for filename, digest in sources.items():
         data = (ROOT / filename).read_bytes().replace(b"\r\n", b"\n")

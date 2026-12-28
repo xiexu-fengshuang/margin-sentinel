@@ -6,9 +6,9 @@
 
 裕量哨兵是面向嘉立创 EDA 专业版的原理图审查 Agent。它读取 `.eprj3` 工程或网表与 BOM，核对手册里的限值，按电压、功率和电流规则计算裕量。可以从越限项回到图纸，核对器件公差、比较候选额定值，也可以列出还缺哪些资料。结果仅适用于已配置的直流条件，投板前仍需工程师签核。
 
-**[下载完整项目 ZIP](https://github.com/xiexu-fengshuang/margin-sentinel/archive/refs/heads/main.zip)**　解压后打开根目录的 `index.html`，默认选中两分钟参赛版，可切换三部无声视频，按章节或逐句字幕跳转。另有本机 Agent 会话、四模型对照、六份报告、串联电容推导、工作范围与引脚实验和手册复核台。查看无需安装 Python、EDA 或配置密钥。
+**[下载完整项目 ZIP](https://github.com/xiexu-fengshuang/margin-sentinel/archive/refs/heads/main.zip)**　解压后打开根目录的 `index.html`，默认选中两分钟参赛版，含操作音效和中文字幕，无旁白。另有两部无声演示，三部都能按章节或逐句字幕跳转。另有本机 Agent 会话、四模型对照、六份报告、串联电容推导、工作范围与引脚实验和手册复核台。查看无需安装 Python、EDA 或配置密钥。
 
-[观看两分钟无声参赛片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)　·　[字幕与逐段证据](demo/README.md)　·　[下载交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[目标验收表](docs/ACCEPTANCE.md)　·　[Agent / MCP](docs/MCP.md)
+[观看两分钟参赛片（音效版）](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)　·　[字幕与逐段证据](demo/README.md)　·　[下载交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[目标验收表](docs/ACCEPTANCE.md)　·　[Agent / MCP](docs/MCP.md)
 
 ## 直接审查你的图纸
 

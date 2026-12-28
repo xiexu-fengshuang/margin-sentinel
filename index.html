@@ -131,14 +131,14 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
   </div>
  </div>
  <div class="media">
-  <div class="films" role="group" aria-label="选择无声演示">
+  <div class="films" role="group" aria-label="选择演示视频">
    <button type="button" data-film="contest" id="contest-film" aria-pressed="true">参赛版<span><i> · </i>2:00</span></button>
    <button type="button" data-film="main" id="main-film" aria-pressed="false">工程演示<span><i> · </i>1:50</span></button>
    <button type="button" data-film="agent" id="agent-film" aria-pressed="false">Agent 实测<span><i> · </i>0:54</span></button>
    <button type="button" id="theater" aria-controls="stage" aria-pressed="false"><svg width="18" height="15" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 6V1h6m6 0h6v5M1 10v5h6m6 0h6v-5"/></svg><span>宽屏</span></button>
   </div>
   <div class="screen">
-  <video id="stage" controls muted playsinline preload="metadata" poster="demo/contest-cover.png" aria-label="参赛版 · 2:00 · 无声中文字幕" src="demo/margin-sentinel-contest.mp4">浏览器无法播放，请使用下方视频文件。</video>
+  <video id="stage" controls playsinline preload="metadata" poster="demo/contest-cover.png" aria-label="参赛版 · 2:00 · 中文字幕 · 有音效，无旁白" src="demo/margin-sentinel-contest.mp4">浏览器无法播放，请使用下方视频文件。</video>
   <button type="button" id="begin" aria-label="播放参赛版" aria-controls="stage" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M24 18L43 30 24 42Z"/></svg></button>
   </div>
   <details class="read">
@@ -221,7 +221,7 @@ footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
    <button data-at="30" type="button">BUS</button><button data-at="35" type="button">定位</button>
    <button data-at="40" type="button">候选</button><button data-at="49" type="button">复验</button>
   </div>
-  <div class="row" data-links="contest" data-poster="demo/contest-cover.png"><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-contest.mp4">视频文件</a>　<a href="demo/contest.srt">字幕</a>　<a href="demo/contest-evidence.json">逐帧核对</a></span></div>
+  <div class="row" data-links="contest" data-poster="demo/contest-cover.png"><span>1080p · 音效版 · 无旁白</span><span><a href="demo/margin-sentinel-contest.mp4">视频文件</a>　<a href="demo/contest.srt">字幕</a>　<a href="demo/contest-evidence.json">逐帧核对</a></span></div>
   <div class="row" data-links="main" data-poster="demo/walkthrough-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
   <div class="row" data-links="agent" data-poster="demo/agent-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-agent.mp4">视频文件</a>　<a href="demo/agent.srt">字幕</a>　<a href="docs/agent-session.json">会话记录</a></span></div>
  </div>
@@ -366,7 +366,7 @@ function selectFilm(button){
  links.forEach(g=>{g.hidden=g.dataset.links!==active});
  transcripts.forEach(g=>{g.hidden=g.dataset.lines!==active;g.scrollTop=0});
  const files=document.querySelector("[data-links]:not([hidden])");
- video.setAttribute("aria-label",button.textContent+" · 无声中文字幕");
+ video.setAttribute("aria-label",button.textContent+(active==="contest"?" · 中文字幕 · 有音效，无旁白":" · 无声中文字幕"));
  video.poster=files.dataset.poster;
  video.src=files.querySelector("a").href;
  video.load();
