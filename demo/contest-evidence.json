@@ -17,8 +17,8 @@
     "demo/film/resistor.py": "1de549f8c6f6a403d142d036bd262f4dce3b524c5d4d395e25e47fc534f4e8d2",
     "demo/film/sheet.py": "68eed283b3d1b8beb07d51600782d323e954b68548b9e4d4188571597f037067",
     "demo/film/capture.cjs": "4626dc4239e69c3d5f6c80257717b0dfa897e35342b7b25737a76598a986d352",
-    "demo/film/plates.cjs": "47a51b0a20fa969fb50d3149ca394d91c4e096dfe5534377af0b7535afe127cb",
-    "demo/record_contest.cjs": "a4a5d4db527be289f99f52877b260f45c0b5d8f99ff2ae503fcaf3ae4bdaf1c0",
+    "demo/film/plates.cjs": "cf3bc392eb870ee9ef35e38362ed9bcc57e9c6dd0d9c943880cc18b28fa04c2a",
+    "demo/record_contest.cjs": "9ccd1286b8339b788666fa27bcb037557a27d90d9c5689a8f0c3142701c45375",
     "demo/film/add_sound.py": "45ed97e7f2d20f268606d59a77476b828e6e308dcb4eb34d890b49d9d03cf5e1"
   },
   "archive_only": [
@@ -28,11 +28,11 @@
   "sha256": {
     "main": "124427028afad1de0560a44b61da380ecded3e3ee59f61f88c4713ebf49727ee",
     "agent": "3a4d89e2d111b58ce8144e7388d78bed1b0ab0abe5c91f00716f1276147e0646",
-    "contest": "fe83f57a711cfb7a280a02f709a107d94c6cb798a758e924114ad4c9a005fddc",
+    "contest": "9f8dbf303c2f8229a5366698e8ba2b4b70fc46493f017af3dffac972814bde87",
     "cover": "b8212754f987a158c345bd7f9128dec5b293d3c9bb981fdfaac084dee2d7e1bc",
-    "srt_lf": "023642c9a8dd34def5d3373f0639cdf613ffd4e70c10dfe93aec7e2bb72a1240",
-    "silent_master": "3a3a8309a69f6cd2dee096dc00179f4d2bb5fa515b05b69b092d5ab63f86d1d0",
-    "video_packets": "8b848865f52548c093b3dd3041f82a45818be2d96ce16d60fcdba7fe3d2c7340",
+    "srt_lf": "d3574adee9da7ff3a140864ffd322f0198c57c7e8fc9dd794ce9535aeb36d3cc",
+    "silent_master": "61f8c94f0612a3dfc5e2c3ea5c04f36f4455b05d2b592303cd6af9d7b87d96c5",
+    "video_packets": "b0d6dce0a36421ab13de564f10758d19171f0f96d5c5809b4bcbfdb2ca0ef52b",
     "audio_packets": "34d33a76fad08379d84e0dda21f02ed6cc336b50c6499cb6e2ee08b18f2d1dd7"
   },
   "reference": "Lossless composed PNG frames, converted to limited-range BT.709 YUV420p before SSIM",
@@ -42,8 +42,8 @@
       "at_s": 0,
       "length_s": 17,
       "frames": 425,
-      "min_ssim": 0.993156,
-      "mean_ssim": 0.998361
+      "min_ssim": 0.993207,
+      "mean_ssim": 0.998362
     },
     {
       "source": "trial",
@@ -74,8 +74,8 @@
       "at_s": 97,
       "length_s": 23,
       "frames": 575,
-      "min_ssim": 0.992559,
-      "mean_ssim": 0.997762
+      "min_ssim": 0.99284,
+      "mean_ssim": 0.997854
     }
   ],
   "shots": [
@@ -84,7 +84,7 @@
       "at_s": 0,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.993156,
+      "min_ssim": 0.993207,
       "mean_ssim": 0.994825
     },
     {
@@ -140,16 +140,16 @@
       "at_s": 107,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.992891,
-      "mean_ssim": 0.999318
+      "min_ssim": 0.993285,
+      "mean_ssim": 0.999316
     },
     {
       "source": "end",
       "at_s": 113,
       "length_s": 7,
       "frames": 175,
-      "min_ssim": 0.992559,
-      "mean_ssim": 0.993483
+      "min_ssim": 0.99284,
+      "mean_ssim": 0.993788
     }
   ],
   "captions": {
@@ -157,8 +157,8 @@
     "at_s": 0,
     "length_s": 120,
     "frames": 3000,
-    "min_ssim": 0.992572,
-    "mean_ssim": 0.99922
+    "min_ssim": 0.993483,
+    "mean_ssim": 0.999247
   },
   "subtitle_spans": [
     {
@@ -166,8 +166,8 @@
       "at_s": 0,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.993757,
-      "mean_ssim": 0.996753
+      "min_ssim": 0.993739,
+      "mean_ssim": 0.996749
     },
     {
       "source": "cue02",
@@ -246,16 +246,16 @@
       "at_s": 52,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.998413,
-      "mean_ssim": 0.999675
+      "min_ssim": 0.998323,
+      "mean_ssim": 0.999672
     },
     {
       "source": "cue12",
       "at_s": 57,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999712,
-      "mean_ssim": 0.999712
+      "min_ssim": 0.999727,
+      "mean_ssim": 0.999727
     },
     {
       "source": "cue13",
@@ -326,24 +326,24 @@
       "at_s": 102,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999539,
-      "mean_ssim": 0.999709
+      "min_ssim": 0.99954,
+      "mean_ssim": 0.99971
     },
     {
       "source": "cue22",
       "at_s": 107,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.992572,
-      "mean_ssim": 0.999265
+      "min_ssim": 0.993483,
+      "mean_ssim": 0.999251
     },
     {
       "source": "cue23",
       "at_s": 113,
       "length_s": 7,
       "frames": 175,
-      "min_ssim": 0.995097,
-      "mean_ssim": 0.99574
+      "min_ssim": 0.99553,
+      "mean_ssim": 0.996216
     }
   ],
   "sound": {

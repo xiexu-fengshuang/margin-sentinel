@@ -120,13 +120,14 @@ module.exports = async function install({data, boards, matrix, cues}) {
     }
   }
   function closing() {
-    shade(0,0,1140,0,[[0,"#080906a0"],[.65,"#090a07a0"],[1,"#11120c00"]]);
+    shade(0,0,1160,0,[[0,"#071c1ced"],[.65,"#081b1bb6"],[1,"#07171600"]]);
     shade(0,777,0,1080,[[0,"#0000"],[.79,"#070706df"],[1,"#070706ee"]]);
     logo(112,141);
-    title("亲手试算",107,377,99,{color:snow,weight:630});
-    type("打开 index.html，拖动 BUS 电压",115,487,42,{color:snow,weight:450});
+    type("已实现    /    公差复算、图纸定位、手册核验",115,246,36,{color:"#a8e6cf",weight:490});
+    title("本机复验",109,404,83,{color:snow,weight:630});
+    type("下载源码 ZIP，解压后打开 index.html",115,503,42,{color:snow,weight:450});
     fade(step(t,113.18,113.8),()=>{
-      type("本机复验     /     Python 3.10+",115,630,34,{color:"#dddcd5",weight:420});
+      type("在项目根目录运行     /     Python 3.10+",115,634,34,{color:"#dddcd5",weight:420});
       type("python scripts/quickcheck.py",112,705,45,{color:snow,weight:500,font:mono,max:848});
     });
     type("github.com/xiexu-fengshuang/margin-sentinel",115,855,36,{color:snow,font:number,weight:400});

@@ -21,11 +21,11 @@
 | 00:00 | 同样的 49 V，R1 标称阻值和下偏 5% 有什么差别 | [公差组合](corners.study.html)，功率占用 96.0% → 101.1% |
 | 00:17 | 将 BUS 改为 48 V，再点“只试压差”和“违规线” | [试算页面](thresholds.html)，97.0% → 100.0% |
 | 00:26 | 从图签转到 C1，再在报告里点上限工况与图中 R1 | [图纸与检查项](marginal.study.html)，[原始导出记录](walkthrough-evidence.json) |
-| 00:52 | 在合成网表上，回放 Qwen 的 5.5 V 误答，查第 10 行 | [实测会话](agent.html)，[核对推荐上限与绝对极限](../docs/AGENT_SESSION.md) |
+| 00:52 | 缺三路电压，九项待确认。00:57 拒绝 Qwen 的 5.5 V，01:02 查原文第 10 行确认 6 V | [实测会话](agent.html)，[核对推荐上限与绝对极限](../docs/AGENT_SESSION.md) |
 | 01:07 | 对照单独补 VLOGIC 和 BUS，比较原方案与候选 | [MCP 记录](../docs/agent-session.json)。电压为假设，顺序由宿主决定 |
 | 01:37 | LFM 首轮弃答，第二轮经换序与原文核验后继续 | [四模型对照页](agents.html)，[八次实际会话](../docs/agent-runs/README.md) |
 | 01:47 | 四个公开工程，图纸定位抽查和电气判断分开列 | [逐板汇总](../docs/BOARD_BENCHMARK.md)，3,158 项初始待确认 |
-| 01:53 | 本地复验命令及适用范围 | `python scripts/quickcheck.py` 用保存的模型回答重新运行工具 |
+| 01:53 | 已实现公差复算、图纸定位和手册核验。只审查设定的直流工况，示例电压未实测，投板前仍需人工复核 | 解压源码打开 `index.html`，或用 `python scripts/quickcheck.py` 离线复验。[四个独立案例](../docs/JUDGE_CASES.md) |
 
 片头、片尾的 1206 电阻是按示例数值建模的三维示意。00:26 的纸张与铅笔也由三维渲染生成，纸面印的是自建工程导出的原始 SVG。屏幕中的电压、公差与候选值是试算条件。实际选型仍需工程师复核。
 
@@ -43,7 +43,7 @@
 
 [下载无声短片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-agent.mp4) · [11 句字幕](agent.srt) · [短片封面](agent-cover.png) · [可交互的会话记录](agent.html) · [复验步骤](../docs/AGENT_SESSION.md)
 
-在根目录 `index.html` 选择“Agent 实测”。片下方有同步文字，展开“字幕”可点任一句跳转。主片的 5.5 V 是故意错标的反向测试。**短片里的 5.5 V 来自本机 Qwen2.5 1.5B 的真实回答。** 两次记录相互独立。这里按[实测数据](../docs/agent-session.json)回放，三次模型推理与九次 MCP 调用由 Python 宿主组织。电压来自合成样例，未做实物测量。
+在根目录 `index.html` 选择“Agent 实测”。片下方有同步文字，展开“字幕”可点任一句跳转。110 秒工程演示中的 5.5 V 是故意错标的反向测试。**两分钟参赛版与 54 秒短片中的 5.5 V 来自本机 Qwen2.5 1.5B 的真实回答。** 两次记录相互独立。这里按[实测数据](../docs/agent-session.json)回放，三次模型推理与九次 MCP 调用由 Python 宿主组织。电压来自合成样例，未做实物测量。
 
 | 时间 | 可以核对的结果 |
 | --- | --- |
@@ -129,15 +129,13 @@ python demo/film/add_sound.py
 
 ## 参赛版发布文案
 
-```text
+**标题**
+
 同样是 49 V，为什么会越限？裕量哨兵审查嘉立创 EDA 原理图 #嘉立创EDA AI生态热身赛
 
-投板前，10 kΩ 电阻的功率占用是 96.0%。如果阻值下偏 5%，它还合格吗？
-两分钟看完一次复核。点选公差边界，反查嘉立创 EDA 原理图，再看工具如何拦下本机模型误读的 5.5 V。片中保留了模型弃答和错误选择，也保留了候选方案通过后原设计的违规记录。
-自建工程和四个公开工程均用编辑器副本验证。演示电压为假设，没有实物测量。实际选型仍需工程师复核。
-源码与复验 https://github.com/xiexu-fengshuang/margin-sentinel
-#嘉立创EDA AI生态热身赛
-```
+**简介**
+
+[复制完整简介（纯文本）](contest-description.txt)。第一行是 `#嘉立创EDA AI生态热身赛`。请粘贴到视频简介栏，发布后在未登录窗口展开简介，检查完整话题并试播开头、00:57 与 01:53。
 
 ## 110 秒工程演示发布文案
 

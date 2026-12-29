@@ -35,7 +35,7 @@ ASSETS = [
     *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/", "retry/") for key in ("lfm", "ibm", "qwen", "smol")),
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
     "docs/board-benchmark.json", "docs/pin-benchmark.json", "docs/workbench-benchmark.json",
-    "demo/workbench-c1.png",
+    "demo/workbench-c1.png", "docs/JUDGE_CASES.md",
     "scripts/paired_example.py", "examples/paired/bench.enet", "examples/paired/config.json", "demo/paired.html",
     *("examples/bridge/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/operating/" + file for file in ("bench.enet", "config.json", "plan.json")),
@@ -105,6 +105,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "播放器下方的「动手复验」随进度切换。打开报告后可以返回视频继续播放。首页也能直接拖动 BUS 滑块试算。\n"
         "审查自己的网表需 Python 3.10+。Windows 双击 workbench.cmd，或运行 python -m margin_sentinel.cli workbench 。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
+        "四个案例的独立命令、预期值和异常处理请用文本编辑器打开 docs/JUDGE_CASES.md 查看。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
         "打开 demo/agents.html 查看四个本机模型的八次 MCP 实测，切换轮次检查弃答前后的差异。\n"

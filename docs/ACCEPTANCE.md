@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-28 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,012 项通过，无跳过。非 e2e 为 1006 passed, 6 deselected。[视频运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-29 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,014 项通过，无跳过。非 e2e 为 1008 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -106,6 +106,7 @@
 | A89 | 电压建议的适用范围 | [候选测试](../tests/test_infer_rails.py)与[工作台测试](../tests/test_workbench.py)覆盖带符号电位、分域候选、控制信号、冲突保留、精确边界和多器件约束路径。 | 通过 |
 | A90 | 从工程副本定位 | [实机测试](../scripts/test_workbench_project.cjs)通过启动脚本打开自建工程，C1 在 40 V 时临界、52 V 时违规，两次均定位到 P1 同一坐标，原文件内容未变。[实测图](../demo/workbench-c1.png) | 通过 |
 | A91 | 四板真实浏览器与下载复验 | [独立对照](workbench-benchmark.json)。初审和单条假设后共 6,420 行与从导出文件重扫一致。四份 ZIP 解压复算后的完整数据一致。另计候选假设下可判定的检查，基础 20 项、扩展 110 项，未实测板上电压。 | 通过 |
+| A92 | 参赛材料与复现命令 | [自动检查](../tests/test_submission.py)核对 README 和视频简介原稿中的完整话题，检查简介时间与字幕对应。按[案例说明](JUDGE_CASES.md)核验四个 CLI 案例、各自的退出码，以及位号不存在时的错误和恢复。视频发布页的最终可见性及话题显示需另行核实。 | 仓库通过 |
 
 `python scripts/quickcheck.py` 执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 

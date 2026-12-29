@@ -4,7 +4,7 @@
 - 赛道：AI Agent（独立 Agent / Agent Skill / Workflow，须接入模型）
 - [活动页面](https://activity.jlc-bbs.com/activity-detail/26120400562)列出的截止日期为 **2027-02-12**
 - 评审结果公示：2027-03-01 至 03-08
-- 对照日期：2026-12-28。另见[主办方活动说明](https://activity.jlc-bbs.com/activity-detail/26120400562)与[赛事答疑](https://oshwhub.com/article/article_lmhssouw)。
+- 对照日期为 2026-12-29。另见[主办方活动说明](https://activity.jlc-bbs.com/activity-detail/26120400562)与[赛事答疑](https://oshwhub.com/article/article_lmhssouw)。
 
 v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对照](OPERATING.md)、[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反查](STUDY.md)、[双网络补录和阈值清单](TRIAGE.md)、[离线补录](RECHECK.md)。[实机运行记录](../demo/walkthrough-evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。手册环节回放宿主回答，另有故意构造的反向测试。另有[四套权重本机实测](local-runs/README.md)与 304 次请求记录，含 3 次截断。独立的 [Qwen 与 MCP 会话](AGENT_SESSION.md)包含三次本地推理、九次实际工具调用。[四模型对照](agent-runs/README.md)保留两轮共 8 次会话、25 次本机推理和 67 次 MCP 工具调用。另有 86 次手册抽取请求。未新增在线厂商实测。
 
@@ -15,20 +15,22 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
 | 1.1 | GitHub 公开仓库，公开源码与开发记录，方便评委复现 | 已满足 | <https://github.com/xiexu-fengshuang/margin-sentinel>（public）；未压缩源码；`git log`、`README.md` 快速开始与 `docs/REAL_CASE.md` 提供复现路径 |
-| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A91，含验证证据），README 顶部与「测试与验收」均有直达链接 |
-| 1.3 | 从项目启动起保留真实、连续的 Commit/PR 记录，不得临近截止日期一次性上传成品 | 部分满足，需持续提交 | `git log` 为增量提交（功能/修复/文档分开），2026-12-05、12-07、12-08、12-10 均有提交；提交方应在赛期内按开发节奏继续提交，不要在截止前集中导入 |
-| 1.4 | 至少 3 个可运行测试案例；README 写明安装步骤、运行命令和各案例预期结果 | 已满足 | `cases/normal`、`cases/marginal`、`cases/violation`（另有 `examples/offline`）；`README.md`「安装」「快速开始」「三个真实验证工程」「离线审查」给出命令与预期；实测 `normal` pass 5、`marginal` warn 4+1 临界、`violation` fail 1 违规+1 临界+1 通过+2 待确认，离线 `fail total=8` |
-| 1.5 | README.md 完整保留统一参赛话题 | 已满足 | `README.md` 第 3 行与「赛事提交与复现」均含精确原文 `#嘉立创EDA AI生态热身赛`；全仓已清除长短变体 |
+| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A92，含验证证据），README 顶部与「测试与验收」均有直达链接 |
+| 1.3 | 保留持续开发的公开提交历史 | 可查 | 从 [12 月 5 日初版](https://github.com/xiexu-fengshuang/margin-sentinel/commit/10c5124c979c76c5eb8fb61ada34094d90542150) 到 [12 月 13 日图纸联动](https://github.com/xiexu-fengshuang/margin-sentinel/commit/c7f29be35d3cd9203e50ffb410b68c07861a4519)、[12 月 20 日中点约束](https://github.com/xiexu-fengshuang/margin-sentinel/commit/10ce3a5f9bf4bee135ea80cfd2fcfce6c2ea5603)、[12 月 29 日交互复验](https://github.com/xiexu-fengshuang/margin-sentinel/commit/b2355db59ae960e280033d1a6995648e58f7613c)。截至 `b2355db` 已有 78 次提交，涉及 13 个提交日期。[完整历史](https://github.com/xiexu-fengshuang/margin-sentinel/commits/main/) |
+| 1.4 | 至少三个可运行案例，附安装、命令和预期结果 | 已验证 | [四个独立离线案例及异常恢复](JUDGE_CASES.md)与 [README 快速复验](../README.md#用一条命令复现-v090)。另有 `cases/normal`、`cases/marginal`、`cases/violation` 三个自建 EDA 工程。 |
+| 1.5 | README 完整保留统一话题 | 已核对 | [中文 README](../README.md) 顶部与「赛事提交与复现」含 `#嘉立创EDA AI生态热身赛`。 |
 
 ### 02 功能演示
 
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
-| 2.1 | 演示视频须在评审期间可正常查看 | 需确认平台可见性 | [两分钟参赛片](../demo/margin-sentinel-contest.mp4)含操作音效，无旁白，已解码 3,000 帧并检查[画面与字幕](../demo/contest-evidence.json)。另保留 [v0.9.0 视频](../demo/margin-sentinel-v0.9.mp4)，1080p、25 fps、110 秒、无声中文字幕。已完整解码 2,750 帧。另有 [54 秒无声短片](../demo/margin-sentinel-agent.mp4)，已完整解码 1,350 帧 |
-| 2.2 | 说明目标用户、使用场景及需要解决的问题 | 已满足（仓库材料），视频上传文案需用户粘贴 | [视频说明](../demo/README.md)；`README.md` 首段；`docs/SUBMISSION.md` 第 4 节简介模板 |
-| 2.3 | 展示真实输入、操作、结果及条件变化 | 已满足 | 电压及公差同时变化、C1 原理图定位、错标的 5.5 V 被拒绝、网页导出后 CLI 复算以及四板实机统计。详见[分镜与证据](../demo/README.md) |
-| 2.4 | 对照立项目标说明已实现功能、现有限制及复现方法 | 已满足 | `README.md` 功能说明与 21 条限制；`docs/ACCEPTANCE.md`；[片中证据与复现命令](../demo/README.md)；`docs/REAL_CASE.md` |
-| 2.5 | 视频标题/简介完整保留统一话题 | 需用户本人完成 | 上传时复制 `docs/SUBMISSION.md` 第 4 节或 `demo/README.md` 模板，在视频简介中保留精确原文 `#嘉立创EDA AI生态热身赛` |
+| 2.1 | 评审期间正常播放 | 仓库成片通过，平台待核 | [两分钟参赛片](../demo/margin-sentinel-contest.mp4)为 1080p、25 fps、H.264 视频与 AAC 音效，无旁白。[逐帧核验](../demo/contest-evidence.json)覆盖 3,000 帧。发布后按[清单](SUBMISSION.md#4-演示视频发布文案)复查公开可见性。 |
+| 2.2 | 使用场景与问题 | 已展示 | 00:00 投板前审查。49 V 时同一颗电阻按标称阻值计算没有越限，下偏 5% 后功率占用达 101.1%。 |
+| 2.3 | 真实操作、结果与异常处理 | 已展示 | 00:17 调压反算，00:32 切换 C1 工况并定位，00:57 拒绝 5.5 V 误答，01:02 核对原文确认 6 V，01:37 处理模型弃答。[操作来源与时间表](../demo/README.md)区分了浏览器操作、三维示意和本机模型会话回放。 |
+| 2.4 | 完成情况、限制和复现 | 已展示 | 01:47 列出四板扫描结果及待确认数。01:53 说明已实现公差复算、图纸定位和手册核验，仅核对设定的直流工况，示例电压未实测，投板前仍需人工复核。片尾给出 `index.html` 与 `python scripts/quickcheck.py` 两个入口。 |
+| 2.5 | 视频发布话题或简介完整保留统一话题 | 文案已核，发布页待核 | [简介第一行](../demo/contest-description.txt)已写入完整话题。发布后请核对平台显示的简介。 |
+
+以上时点均对应[参赛片字幕](../demo/contest.srt)。网页导出后用 CLI 复算的片段位于另附的 [110 秒工程演示](../demo/margin-sentinel-v0.9.mp4)，从 01:13 开始。
 
 ## 2. 评审关注点与仓库证据
 
@@ -40,7 +42,7 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 | 评委如何换自己的输入 | [本机审查台](WORKBENCH.md)支持打开网表和工程副本、按位号反查、改变电压并下载前后对照。四个公开工程补录前后共 6,420 行与 CLI 一致，4 份下载包复算一致 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 19 个厂商适配器（4 种线路协议）、MCP stdio 服务器、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 1006 passed, 6 deselected |
+| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 1008 passed, 6 deselected |
 | 模型接入与兼容性 | 厂商注册表 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）、4 种线路协议；`margin-sentinel vendors` 可查；四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`，自动汇总见 `docs/vendor-runs/SUMMARY.md`；`verify_vendor.py` / `verify_matrix.py` 一键记录与批量补跑 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；LLM 抽取电流只作元数据、不参与判定，来源章节不符即拒绝；串联拓扑估算只在路径唯一、端点电压已知时给出，标 `estimated` 与 `assumptions`，配置优先；料号缓存带来源/抓取时间，非法或过期即跳过；README 21 条限制；公开工程报告脱敏；不宣称替代签核 |
 
@@ -66,20 +68,18 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 
 统一参赛话题（一字不差）：`#嘉立创EDA AI生态热身赛`
 
-- `README.md` 顶部、「赛事提交与复现」、`demo/README.md` 标题模板、`demo/SCRIPT.md`、`docs/SUBMISSION.md` 第 4 节均使用该原文。
-- 全仓不再保留任何长短变体；提交前可用 `grep -rn "#嘉立创EDA" .` 核对，所有命中都应只包含上述精确字符串。
-- 视频标题或简介由用户上传时填写，至少一处包含该原文，不能依赖平台自动截断或改写。
+[仓库首页](../README.md)与[发布简介](../demo/contest-description.txt)应同时保留完整话题。`python -m pytest tests/test_submission.py` 会检查话题、视频章节时间和四个案例的命令与结果。发布页仍需在未登录窗口展开简介核对。
 
 ## 5. 提交前检查清单
 
-- [x] Windows 实机 1,012 项全部通过，含 6 项 EDA e2e。独立执行非 e2e 为 1006 passed, 6 deselected。
+- [x] Windows 实机 1,014 项全部通过，含 6 项 EDA e2e。独立执行非 e2e 为 1008 passed, 6 deselected。
 - [x] 三个自建案例的预期结论已由 Windows 实机 `tests/test_e2e.py` 验证。Linux 另提供 `bash scripts/run_cases.sh`。
 - [x] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [x] `margin-sentinel --version` 为 `0.9.0`
 - [x] `python3 -m margin_sentinel.mcp_server --list-tools` 输出 7 个工具；`tests/test_mcp_server.py` 通过
 - [x] 6 条真实 API 记录位于 `docs/vendor-runs/`，且均 `ok=true`：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）（2026-12-05）
-- [ ] 进一步验证模型兼容性时，提供密钥后运行 `python3 scripts/verify_matrix.py` 补跑其余厂商，并提交新记录与刷新后的 `docs/vendor-runs/SUMMARY.md`
-- [ ] 视频标题或简介包含完整统一话题
+- [x] 四个独立离线案例均有预期结果，错误位号与恢复操作有单独说明。
+- [ ] 正式视频页面的简介完整显示统一话题
 - [ ] 视频在评审期间可公开查看
 - [ ] 提交表单中的仓库 URL、视频 URL、项目简介与实际材料一致
 - [ ] 报名信息由参赛者本人确认

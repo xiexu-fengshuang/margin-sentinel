@@ -268,7 +268,7 @@ body:has(#inspect[open]){overflow:hidden}
   <details class="read">
    <summary><b>字幕</b> <span id="caption"></span></summary>
    <div class="transcript" data-lines="contest">
-    <button type="button" data-cue="0"><time>00:00</time><span>49 V 下，这颗 10 kΩ、250 mW 的电阻够用吗？</span></button>
+    <button type="button" data-cue="0"><time>00:00</time><span>投板前，49 V 下这颗 10 kΩ、250 mW 电阻够用吗？</span></button>
     <button type="button" data-cue="5"><time>00:05</time><span>按标称阻值算，功耗是 240.1 mW，低于额定值。</span></button>
     <button type="button" data-cue="11"><time>00:11</time><span>阻值下偏 5%，功耗就升到约 253 mW，越过额定线。</span></button>
     <button type="button" data-cue="17"><time>00:17</time><span>保留 9.5 kΩ，降到 48 V，功率回到临界区。</span></button>
@@ -279,7 +279,7 @@ body:has(#inspect[open]){overflow:hidden}
     <button type="button" data-cue="42"><time>00:42</time><span>假设换成 80 V 的电容，耐压占用降到 65%，原图不变。</span></button>
     <button type="button" data-cue="47"><time>00:47</time><span>展开整页，点 R1。同样在 52 V 下，它的耐压占用是 69.3%。</span></button>
     <button type="button" data-cue="52"><time>00:52</time><span>如果电压没填呢？这份合成网表缺三路电压，九项待确认。</span></button>
-    <button type="button" data-cue="57"><time>00:57</time><span>先核对器件限值。Qwen 给出 5.5 V，工具发现那是推荐上限。</span></button>
+    <button type="button" data-cue="57"><time>00:57</time><span>Qwen 误把推荐上限当成绝对极限。工具拒绝采用 5.5 V。</span></button>
     <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具核对章节和引脚，从第 10 行读出极限 6 V。</span></button>
     <button type="button" data-cue="67"><time>01:07</time><span>两路同分。模型选 VLOGIC，宿主优先查假设电压较高的 BUS。</span></button>
     <button type="button" data-cue="73"><time>01:13</time><span>先试模型选的 VLOGIC。只补这一路，四项通过。</span></button>
@@ -289,8 +289,8 @@ body:has(#inspect[open]){overflow:hidden}
     <button type="button" data-cue="93"><time>01:33</time><span>候选方案九项通过，原方案的两项违规仍然保留。</span></button>
     <button type="button" data-cue="97"><time>01:37</time><span>换个模型也能完成吗？首轮 LFM 弃答，其余三个完成。</span></button>
     <button type="button" data-cue="102"><time>01:42</time><span>只在弃答后交换选项再问一次，第二轮四个模型都完成了。</span></button>
-    <button type="button" data-cue="107"><time>01:47</time><span>再看四个公开工程。共 71 页，实机抽查了八处器件定位。</span></button>
-    <button type="button" data-cue="113"><time>01:53</time><span>解压后打开 index.html 拖动电压，或运行这条命令在本机复验。</span></button>
+    <button type="button" data-cue="107"><time>01:47</time><span>已扫描四个公开工程，共 71 页。实机抽查了八处器件定位。</span></button>
+    <button type="button" data-cue="113"><time>01:53</time><span>仅核对设定的直流工况。示例电压未实测，投板前仍需人工复核。</span></button>
    </div>
    <div class="transcript" data-lines="main" hidden>
     <button type="button" data-cue="0"><time>00:00</time><span>硬件工程师在投板前，如何找出只在边界条件下越限的器件？</span></button>
