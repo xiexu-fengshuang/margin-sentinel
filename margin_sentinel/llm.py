@@ -6,10 +6,12 @@ none       No model call. Only rule-template suggestions are produced.
 fixture    Offline fixtures (clearly labelled as fixtures, not model output).
 host       The CLI never calls a model; the host agent (Qoder / Claude Code /
            Codex ...) writes responses to a JSON file which is then applied.
+codex      Codex CLI login; structured, source-bound voltage and power extraction.
+openai-responses  OpenAI Responses API, with an explicitly selected model.
 <vendor>   Any entry of :data:`VENDOR_REGISTRY`, e.g. ``openai``, ``deepseek``,
            ``anthropic``, ``google``, ``qwen``, ``cohere``, ``ollama``.
 
-Four wire protocols are implemented: OpenAI-compatible chat completions,
+Five HTTP protocols are implemented: OpenAI-compatible chat completions, Responses,
 Anthropic Messages, Google ``generateContent`` and Cohere v2 chat. Adding a
 vendor that speaks an existing protocol is a registry entry, not new code.
 
@@ -285,7 +287,7 @@ def vendor_names() -> list[str]:
 
 def llm_modes() -> list[str]:
     """Every value accepted by ``--llm``."""
-    return [*LOCAL_MODES, *vendor_names()]
+    return [*LOCAL_MODES, "codex", "openai-responses", *vendor_names()]
 
 
 def list_vendors() -> list[dict[str, Any]]:
@@ -938,6 +940,16 @@ def build_adapter(
         return HostAdapter(merged, root, responses_path, requests_out)
     if mode == "none":
         return NoneAdapter(merged, root)
+    if mode == "codex":
+        from .codex_cli import CodexAdapter
+
+        if any(v is not None for v in (responses_path, requests_out, base_url, api_key_env, max_tokens)):
+            raise ValueError("codex uses Codex CLI login, not HTTP or host response options")
+        return CodexAdapter(merged, root, model=model, timeout_s=timeout_s)
+    if mode == "openai-responses":
+        from .openai_responses import OpenAIResponsesAdapter
+
+        return OpenAIResponsesAdapter(merged, root, **overrides)
     spec = VENDOR_REGISTRY.get(mode)
     if spec is None:
         raise ValueError(f"unknown LLM mode: {mode}")

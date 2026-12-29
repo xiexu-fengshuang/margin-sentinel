@@ -126,6 +126,8 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 
 - `unknown`（待人工确认）不是通过；`incomplete` 表示数据不全，不代表设计安全。
 - 报告是规则计算结果，不替代器件手册、热设计、EMC、安规与工程签核。
+- Codex 作为 MCP 宿主时，使用 `llm=host` 配合 `llm_requests_out` 和 `llm_responses`。MCP 不接受 `llm=codex`，避免重复启动宿主。需要直接运行 Codex 时，使用 [CLI 实例](VENDOR_RUN.md#codex-cli)。
+- 若使用 OpenAI API，可将 `llm` 设为 `openai-responses`，在 `llm_model` 指定模型。若已在服务器进程环境中设置 `OPENAI_API_KEY`，请将 `llm_api_key_env` 设为字符串 `OPENAI_API_KEY`，只填变量名。该路径仅做过模拟 HTTP 测试。
 - 厂商模式会把手册内容发到配置的模型端点。MCP 扫描不启用建议改写。`redact` 只影响输出，不能阻止模型请求。含保密资料时请选择 `none` 或受控的 `host`。
 - 服务器与宿主同权限运行，只读写你传入的路径；不联网（除非显式选择厂商 LLM 模式）。
 

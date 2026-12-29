@@ -105,6 +105,65 @@ def test_export_download_can_be_reproduced_offline(tmp_path):
         assert "inputs.json" not in z.namelist() and "updated.study.json" not in z.namelist()
 
 
+def test_pending_snapshot_tracks_only_current_unknown_checks():
+    review = Review.load(None)
+    updated = review.apply({"BUS": edit(52, "不应写入任务清单的备注")})
+    done = review.apply({"BUS": edit(48), "MID": edit(24), "+3V3": edit(3.3)})
+    for r, n in [(review, 7), (updated, 3), (done, 0), (done.apply({}), 7)]:
+        with ZipFile(io.BytesIO(r.bundle())) as z:
+            raw = z.read("pending.json").decode()
+            assert "不应写入任务清单的备注" not in raw and str(ROOT) not in raw
+            pending = json.loads(raw)
+            assert pending["review_sha256"] == json.loads(z.read("evidence.json"))["review_sha256"]
+        assert pending["total"] == 7
+        assert pending["unknown"] == len(pending["checks"]) == sum(g["checks"] for g in pending["reasons"]) == n
+        assert {c["id"] for c in pending["checks"]} == {
+            c["id"] for c in r.current.view["checks"] if c["severity"] == "unknown"
+        }
+        assert not pending["ratings"]
+        assert pending["best"]["covered"] == min(6, n)
+    assert {c["designator"] for c in updated.current.pending()["checks"]} == {"C2", "C3", "C4"}
+
+
+def test_pending_voltages_match_pin_pairs_and_joint_plan():
+    path = ROOT / "examples/pins"
+    cfg = json.loads((path / "config.json").read_bytes())
+    cfg["rails"] = {}
+    r = Review.load(files(path / "bench.enet", config=blob(cfg)))
+    pending = r.current.pending()
+    by_id = {row["id"]: set(row["missing_rails"]) for row in pending["checks"]}
+    assert len(by_id) == pending["voltage_checks"] == 9
+    assert by_id["pin.VGS:switch"] == {"DRIVE", "RETURN"}
+    assert by_id["pin.VDS:switch"] == {"LOAD", "RETURN"}
+    assert by_id["voltage:switch"] == {"DRIVE", "RETURN", "LOAD"}
+    plan = pending["best"]
+    assert sum(nets <= set(plan["nets"]) for nets in by_id.values()) == plan["covered"] == 3
+    assert plan["joint"] == 1
+
+
+def test_pending_ratings_use_exact_identity_and_exclude_other_checks():
+    data = json.loads(SAMPLE.read_bytes())
+    for key, part in [("upper", "TEST-1"), ("filter", "TEST-1"), ("lower", "TEST-10"), ("logic", "")]:
+        props = data["components"][key]["props"]
+        del props["Voltage Rating"]
+        props["Supplier Part"] = part
+        props["Value"] = "100nF"
+    review = Review.load({"netlist": blob(data)})
+    pending = review.current.pending()
+    assert {r["reason"]: r["checks"] for r in pending["reasons"]} == {
+        "missing_voltage_rating": 4, "rail_unmapped": 3,
+    }
+    assert {g["supplier_part"]: set(g["ids"]) for g in pending["ratings"]} == {
+        "TEST-1": {"voltage:filter", "voltage:upper"},
+        "TEST-10": {"voltage:lower"}, "": {"voltage:logic"},
+    }
+    assert pending["voltage_checks"] == 3
+    assert not any("missing_rails" in c for c in pending["checks"] if c["unknown_reason"] == "missing_voltage_rating")
+    post = review.apply({"BUS": edit(48)}).current.pending()
+    assert post["unknown"] == 4 and post["ratings"] == pending["ratings"]
+    assert not post["best"]["covered"] and not post["voltage_checks"]
+
+
 def test_real_file_input_with_optional_bom_and_draft_check():
     data = files(ROOT/"examples/offline/demo.enet", bom=blob((ROOT/"examples/offline/demo_bom.csv").read_bytes()))
     base = Review.load(data)

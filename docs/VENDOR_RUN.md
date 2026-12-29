@@ -2,11 +2,39 @@
 
 赛事「模型接入与兼容性」要求：使用模型的作品至少验证一家厂商，并注明模型名称及版本，附测试样例、预期结果和运行命令；同一作品版本、同一组测试样例验证不同厂商，实测通过的厂商越多，兼容性加分越多。
 
-本仓库提供**厂商无关适配层**（注册表 + 4 种线路协议）与**一键验证脚本**。汇总表 [`docs/vendor-runs/SUMMARY.md`](vendor-runs/SUMMARY.md) 由脚本自动生成，区分直连、中转与本地，并列出尚未实测的厂商。
+本仓库提供**厂商无关适配层**（19 个注册项，含原有 4 种 HTTP 协议，另支持 OpenAI Responses API 和 Codex CLI）与**一键验证脚本**。汇总表 [`docs/vendor-runs/SUMMARY.md`](vendor-runs/SUMMARY.md) 由脚本自动生成，区分直连、中转与本地，并列出尚未实测的厂商。
 
-**当前状态（2026-12-10）**：已实现 19 个厂商适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时），全部通过本地 mock HTTP 测试；真实 API 运行仍是 2026-12-05 的 6 条 `ok=true` 记录（DeepSeek 直连 1 条，经 `eazydata.org` 中转 5 条），其余厂商需要提供密钥后补跑。适配器已实现**不等于**厂商已实测，提交材料只按 `docs/vendor-runs/` 里的记录计数。
+**截至 2026-12-30**，项目已实现 19 个厂商适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时），全部通过本地 mock HTTP 测试；真实 API 运行仍是 2026-12-05 的 6 条 `ok=true` 记录（DeepSeek 直连 1 条，经 `eazydata.org` 中转 5 条），其余厂商需要提供密钥后补跑。适配器已实现**不等于**厂商已实测，HTTP 实测只按 `docs/vendor-runs/` 里的记录计数。下文单列 Codex CLI 的实测和 OpenAI Responses API 的模拟测试。
 
 `docs/HOST_RUN.md` 是宿主 Agent 模式的手册抽取闭环，`fixtures/` 是离线合成样本，二者都不能冒充真实厂商调用。
+
+## Codex CLI
+
+**适合已登录 Codex 的用户。** `--llm codex` 启动本机 [Codex CLI 的非交互模式](https://developers.openai.com/codex/noninteractive/)，用 [Codex 登录](https://developers.openai.com/codex/auth/)完成鉴权。程序不会读取登录文件。执行时会向服务发送匹配到的料号和手册摘录，最多取前 12,000 字符。只在允许外发的资料上启用。每个匹配到的不同料号可能消耗一次模型调用，复验样例只有 C181692 一项。
+
+1. 在终端中确认 `codex --version`、`codex login status`。本次实测为 Windows、原生 `codex.exe`、版本 `0.180.0-alpha.5.1`，使用 ChatGPT 登录。Windows 仅支持 PATH 上的原生可执行文件。旧版命令如果缺少结构化输出或隔离参数，请先更新。
+2. 在源码根目录执行 `python scripts/verify_codex.py` 可离线复查[已保存的提取结果](codex-run.json)。脚本检查原文、提示词和结构摘要，先跑未给 U1 耐压的基线，再经 host 模式回放、复算三组工况。不会连接模型。
+3. 运行 `python scripts/verify_codex.py --live --model gpt-6.2-sol` 重新验证公开样例。可指定账户可用的[模型标识](https://developers.openai.com/codex/models/)。新记录写入 `demo/out/codex-check.json`。失败时检查命令退出状态，旧记录不会被视作新结果。
+
+2026 年 12 月 30 日（北京时间）两次独立调用均取得 IP5306 摘录第 10 行 VIN 的 6 V，并仅补入 U1 电压。未给限值时，候选方案中有 1 项待确认。补入后候选 9 项通过，原方案仍为 2 项违规、1 项临界和 6 项通过。工作电压是合成假设。记录中的 `requested_model` 是命令请求的模型标识，未独立验证服务端权重。保存的结果便于复算，真实性可通过重新运行进一步核对。
+
+```shell
+python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm codex --llm-model gpt-6.2-sol --out demo/out/codex
+```
+
+- `codex exec` 使用临时工作目录、只读沙箱、临时会话和 JSON Schema。关闭网页搜索、子代理和部分工具。手册经标准输入传递，报告中不保存 CLI 的会话标识、原始事件流或标准错误。只读沙箱不能保证资料留在本机。
+- 仅提取电压与额定功率，必须给出原文行号和数值。程序按原文重新核对单位和额定条件，再由规则检查供电引脚与既有限值。空答、行不符、工具事件或未完成回合不会填入额定值。常规扫描仍可生成报告，检查 `llm.errors`、`applied` 和待确认项。严格验收请使用上面的验证脚本。
+- 可在 `llm.codex_model` 和 `llm.timeout_s` 配置模型与每次超时。未指定模型的常规扫描显示 `codex-default`。不支持 HTTP 密钥、端点覆盖或建议改写。若 Codex 本身是 MCP 宿主，使用 `llm=host` 传入回复，MCP 不再启动嵌套的 Codex 会话。
+
+## OpenAI Responses API
+
+使用 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses) 时，扫描用 `--llm openai-responses`，验证脚本用 `--vendor openai-responses`。两者共享 OpenAI 注册项。显式指定所用账户可用的模型，先通过环境变量配置 API 密钥。下例的 `YOUR_MODEL_ID` 需要替换，实际调用可能计费。
+
+```shell
+python scripts/verify_vendor.py --vendor openai-responses --model YOUR_MODEL_ID --api-key-env OPENAI_API_KEY --no-suggestion --out demo/out/responses
+```
+
+该入口使用 `POST /responses` 和 `store:false`。如遇输出不完整，检查模型可用性及 `llm.max_tokens`，推理用量也计入输出上限。已用模拟 HTTP 服务验证完整响应、拒答、截断和网表联动。尚未通过付费 API 验证，旧的 `--vendor openai` 经中转的记录无法证明新入口已直连。
 
 ## 1. 支持的厂商与模式
 

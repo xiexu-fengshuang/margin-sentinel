@@ -1,0 +1,39 @@
+{
+  "transport": "codex_cli",
+  "requested_model": "gpt-6.2-sol",
+  "recorded_utc": "2026-12-29T17:14:36+00:00",
+  "part": "C181692",
+  "text_sha256": "ce715ea15d79e86a5125f51272ee740326783fc9ce05817aaf818e2e0359bb10",
+  "prompt_sha256": "491085c1f1a91acf406a243be38dd09a5ae250ae59eb97e1771a8c0422baa39b",
+  "schema_sha256": "d8f4ea96930acba59adbc1678989167dbe444f3ce2d0d1d02ad6325ca00c70b2",
+  "accepted": {
+    "values": {
+      "voltage_max_v": 6,
+      "power_w": null,
+      "current_rating_a": null
+    },
+    "source_lines": {
+      "voltage_max_v": 10
+    },
+    "source_section": {
+      "voltage_max_v": "6 极限参数"
+    },
+    "limit_class": {
+      "voltage_max_v": "rated"
+    }
+  },
+  "result": {
+    "original": {
+      "violation": 2,
+      "critical": 1,
+      "pass": 6,
+      "unknown": 0
+    },
+    "candidate": {
+      "violation": 0,
+      "critical": 0,
+      "pass": 9,
+      "unknown": 0
+    }
+  }
+}

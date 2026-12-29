@@ -40,7 +40,8 @@ METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
 
-_LLM_ENUM = llm_modes()
+# A connected host should supply its own answers, never spawn another Codex session.
+_LLM_ENUM = [name for name in llm_modes() if name != "codex"]
 _RAIL_SCHEMA = {
     "type": "object",
     "description": "网络名到电压上限的映射，例如 {\"$1N17\": 3.9, \"VBAT\": 4.2}",
@@ -250,6 +251,9 @@ def _rails(args: dict[str, Any]) -> dict[str, float] | None:
 
 
 def _scan_common(args: dict[str, Any]) -> dict[str, Any]:
+    mode = _optional_str(args, "llm") or "none"
+    if mode.lower() == "codex":
+        raise ValueError("codex exec is CLI-only. Use llm=host for Codex over MCP.")
     return {
         "config_path": Path(_optional_str(args, "config")) if args.get("config") else None,
         "out_dir": Path(args.get("out_dir") or "reports"),
@@ -257,7 +261,7 @@ def _scan_common(args: dict[str, Any]) -> dict[str, Any]:
         "llm_requests_out": (Path(_optional_str(args, "llm_requests_out"))
                              if args.get("llm_requests_out") is not None else None),
         "llm_responses": Path(_optional_str(args, "llm_responses")) if args.get("llm_responses") is not None else None,
-        "llm_mode": args.get("llm") or "none",
+        "llm_mode": mode,
         "report_name": _optional_str(args, "report_name"),
         "rewrite_suggestions": False,
         "review": _optional_bool(args, "review"),
@@ -363,7 +367,7 @@ def _tool_list_vendors(args: dict[str, Any]) -> dict[str, Any]:
     protocol = _optional_str(args, "protocol")
     if protocol:
         vendors = [vendor for vendor in vendors if vendor["protocol"] == protocol]
-    return {"ok": True, "modes": llm_modes(), "count": len(vendors), "vendors": vendors}
+    return {"ok": True, "modes": _LLM_ENUM, "count": len(vendors), "vendors": vendors}
 
 
 TOOL_IMPLEMENTATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {

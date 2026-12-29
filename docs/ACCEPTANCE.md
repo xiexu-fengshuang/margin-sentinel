@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-29 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,014 项通过，无跳过。非 e2e 为 1008 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-30 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,027 项通过，无跳过。非 e2e 为 1021 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -91,7 +91,7 @@
 | A74 | 独立校核引脚电压 | [正负偏压与掉电实验](PIN_LIMITS.md)和[EDA-Pager 实机对照](pin-benchmark.json)。原 95 项逐项一致，新增 7 项，实机选中 Q1 与 U2。 | 通过 |
 | A75 | 拒绝错误的数量与单位 | [手册说明](DATASHEETS.md)。`tests/test_evidence_units.py` 覆盖压摆率、增益、分数、相对电压及开启阈值。 | 通过 |
 | A76 | 本地模型接入与原文核验 | [四套 GGUF 的两轮实测](local-runs/README.md)包含 304 次请求与 3 次截断。`tests/test_supply.py` 检查摘要、章节、换序、缺失回答与真实宿主复算。 | 通过 |
-| A77 | 离线对照模型回答 | [单文件复核台](../demo/model-lab.html)由 `scripts/model_lab.py` 逐字复验，`scripts/test_model_lab.cjs` 测试 160 种浏览组合和 4 个快捷案例。 | 通过 |
+| A77 | 离线对照模型回答 | [单文件复核台](../demo/model-lab.html)由 `scripts/model_lab.py` 逐字复验，`scripts/test_model_lab.cjs` 测试 200 种浏览组合、4 个快捷案例及按需复问的 7 组变化。 | 通过 |
 | A78 | 防止误用 IC 手册上限 | [供电证据与接线复核](DATASHEETS.md)。`tests/test_supply_scope.py` 验证输出脚、使能脚、短时电压、供电冲突、偏置地及离线复算。 | 通过 |
 | A79 | 独立判断输入工作区间与极限 | [IP5306 六工况](OPERATING.md)。`tests/test_operating.py` 覆盖过低、过高、边界、带偏置参考、复算和脱敏。浏览器测试六行定位与缺少可比条件时隐藏极限线。 | 通过 |
 | A80 | 多网络直流约束与冲突证据 | [中点未知实验](BOUNDS.md)逐点回放 176 个正向结果。`tests/test_bounds.py` 另以 250 组固定种子小网络枚举简单路径，核实边界与冲突。四板涉及 1,234 条未知网络，其中 900 条得到双侧界限。 | 通过 |
@@ -107,6 +107,9 @@
 | A90 | 从工程副本定位 | [实机测试](../scripts/test_workbench_project.cjs)通过启动脚本打开自建工程，C1 在 40 V 时临界、52 V 时违规，两次均定位到 P1 同一坐标，原文件内容未变。[实测图](../demo/workbench-c1.png) | 通过 |
 | A91 | 四板真实浏览器与下载复验 | [独立对照](workbench-benchmark.json)。初审和单条假设后共 6,420 行与从导出文件重扫一致。四份 ZIP 解压复算后的完整数据一致。另计候选假设下可判定的检查，基础 20 项、扩展 110 项，未实测板上电压。 | 通过 |
 | A92 | 参赛材料与复现命令 | [自动检查](../tests/test_submission.py)核对 README 和视频简介原稿中的完整话题，检查简介时间与字幕对应。按[案例说明](JUDGE_CASES.md)核验四个 CLI 案例、各自的退出码，以及位号不存在时的错误和恢复。视频发布页的最终可见性及话题显示需另行核实。 | 仓库通过 |
+| A93 | OpenAI Codex 提取手册限值 | [实测记录](codex-run.json)与[复跑步骤](VENDOR_RUN.md#codex-cli)。`python scripts/verify_codex.py` 离线核对 IP5306 第 10 行的 VIN 6 V，候选从 1 项待确认变为 9 项通过，原设计仍有 2 项违规。 | CLI 实测与离线复算通过 |
+| A94 | OpenAI Responses API | [模拟 HTTP 测试](../tests/test_openai_responses.py)检查请求、网表联动、截断、拒答和异常。与历史 Chat Completions 记录分开统计。 | 模拟通过，未直连实测 |
+| A95 | 工作台待确认清单 | [操作步骤](WORKBENCH.md#待确认项先查什么)。`tests/test_workbench.py` 与 `scripts/test_workbench_ui.cjs` 检查筛选、缺失电压覆盖、复算更新及下载包中的 `pending.json`。 | 通过 |
 
 `python scripts/quickcheck.py` 执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 

@@ -1,6 +1,6 @@
 # 提交清单（SUBMISSION）
 
-> 截至 2026-12-29。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
+> 截至 2026-12-30。仓库：<https://github.com/xiexu-fengshuang/margin-sentinel>（public）。
 
 赛事：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)，AI Agent 赛道。[活动说明](https://activity.jlc-bbs.com/activity-detail/26120400562)列出的截止日期为 **2027-02-12**；评审公示：2027-03-01 至 03-08。统一参赛话题：`#嘉立创EDA AI生态热身赛`（README 与视频简介均原样保留）。
 
@@ -19,7 +19,7 @@
 | 公开 GitHub 仓库 | 完成 | GitHub 返回 `visibility=public`，[查看源码](../margin_sentinel/) · [完整提交记录](https://github.com/xiexu-fengshuang/margin-sentinel/commits/main/) |
 | README（安装、使用、规则、限制） | 完成 | `README.md`，含实测环境、CLI 用法、离线模式、厂商验证、赛事映射、21 条限制 |
 | 统一参赛话题 | 已写入仓库，发布页待核 | [README](../README.md) 顶部、[视频简介](../demo/contest-description.txt)第一行 |
-| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A92 |
+| 验收表 | 完成 | `docs/ACCEPTANCE.md`，A0–A95 |
 | 三个可复现案例 | 完成 | `cases/normal`、`cases/marginal`、`cases/violation`；`bash scripts/run_cases.sh` |
 | 离线评审 | 完成 | [四条独立案例命令、预期值、异常恢复](JUDGE_CASES.md)，另可用 `python scripts/quickcheck.py` 一次复验 |
 | 离线 BOM 案例 | 完成 | `examples/offline/`，无 EDA 环境可运行，预期 `fail 8/2/1/2/3` |
@@ -32,16 +32,17 @@
 | 离线料号额定值缓存 | 完成 | `data/part_ratings/<料号>.json`，带来源与抓取时间；优先级 属性 > `part_ratings` > 缓存 > LLM；`limit_source=cache:<料号>`；非法/过期跳过并告警；`tests/test_part_cache.py` |
 | 电源轨电压草稿推断 | 完成 | `scripts/infer_rails.py` 从 `.enet` 网络名/输出属性/电源符号生成带证据和置信度的草稿；冲突不取值、引脚不明确不猜；只读，需人工确认后写入配置；`tests/test_infer_rails.py` |
 | 串联拓扑电流估算 | 完成 | `margin_sentinel/topology.py`：唯一 LED + 限流电阻串联、两端电压已知的电阻分压才估算；来源记 `topology:led_series` / `topology:divider`，带 `estimated` 与 `assumptions`；配置 `current_estimates` 优先；多路径/开路/电压缺失不猜；`tests/test_topology.py` |
+| OpenAI Codex 与 GPT | CLI 实测通过，Responses 仅模拟 | [实测与命令](VENDOR_RUN.md#codex-cli)。请求 `gpt-6.2-sol` 核对 IP5306 手册，`python scripts/verify_codex.py` 无需账户即可回放。该记录独立于下列 6 条 HTTP 实测 |
 | 四家厂商适配器 + mock 测试 | 完成 | `tests/test_vendors.py`；`openai` / `deepseek` / `anthropic` / `google` |
 | 真实厂商运行记录 | 完成 | 6 条 `ok=true`（2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连；Anthropic `claude-sonnet-4.5`、Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；另有 3 条经 `eazydata.org/v1` OpenAI 兼容入口的记录（`vendor=openai`，模型 `grok-4.7`、`gpt-5.6-terra`、`glm-5`）；见 `docs/vendor-runs/` 与自动生成的 `docs/vendor-runs/SUMMARY.md` |
 | 厂商注册表与批量验证 | 完成（适配器）/ 待补跑（真实运行） | `margin_sentinel/llm.py` 注册表（19 个适配器、4 种协议）、`margin-sentinel vendors`、`scripts/verify_matrix.py`、`scripts/vendor_matrix.json`、`docs/vendor-runs/annotations.json`；15 家模型厂商中仅 DeepSeek / Anthropic / Google 有真实运行记录，其余需密钥后补跑 |
-| 本机审查台 | 完成 | [启动与操作](WORKBENCH.md)，Windows 双击 `workbench.cmd`。支持导入网表、从工程副本反查图纸、按网名和输出属性核对电压、下载可复算的审查记录。四板浏览器复验共对比 6,420 行 |
+| 本机审查台 | 完成 | [启动与操作](WORKBENCH.md)，Windows 双击 `workbench.cmd`。支持导入网表、从工程副本反查图纸、按网名和输出属性核对电压、按缺项筛选和导出待确认清单、下载可复算的审查记录。四板浏览器复验共对比 6,420 行 |
 | 双网络补录与对照 | 完成 | [七电容实验](TRIAGE.md#只能核对两条电压时)核对 8 次独立复算。四板共 1,497 项恰缺两条电压，穷举 386,389 种组合核对最大覆盖数 |
 | 输入工作范围与极限 | 完成 | [六工况对照](OPERATING.md)。合成示例中 4.45 V 耐压通过，充电工作下限仍差 200 mV。工作条件由人工按手册配置 |
 | 原理图联动 | 完成 | [v0.9.0 报告](../demo/marginal.study.html) 支持风险与图纸双向查询。[定位说明](STUDY.md#原理图定位)包含 CLI、已有 EDA 会话和保密限制 |
 | MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，7 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`、`tests/test_triage.py` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | Windows 1,014 项通过，含 6 项真实 EDA 端到端。独立运行非 e2e 为 1008 passed, 6 deselected |
+| 单元 + 端到端 + 离线测试 | 完成 | Windows 1,027 项通过，含 6 项真实 EDA 端到端。独立运行非 e2e 为 1021 passed, 6 deselected |
 | GitHub Actions | 按提交复跑 | [工作流记录](https://github.com/xiexu-fengshuang/margin-sentinel/actions/workflows/ci.yml)覆盖 Windows、Ubuntu 及 Python 3.10 / 3.12。结果以提交 SHA 对应的四个任务为准 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.9.0` |
 | 演示视频 | 完成 | [参赛版](../demo/margin-sentinel-contest.mp4)，120 秒、23 段字幕，AAC 立体声音效。保留[原工程演示](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕。另有 [54 秒实测](../demo/margin-sentinel-agent.mp4)和 [11 段字幕](../demo/agent.srt)。均为 1080p、25 fps |
@@ -103,7 +104,7 @@ git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
 python3 scripts/quickcheck.py
-python3 -m pytest -m "not e2e"    # 期望 1008 passed, 6 deselected
+python3 -m pytest -m "not e2e"    # 期望 1021 passed, 6 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

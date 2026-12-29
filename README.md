@@ -32,9 +32,13 @@ python -m margin_sentinel.cli workbench
 
 ![本机审查台操作演示。合成电路中，假设电压从 48 V 升至 49 V，R1 功率占用从 97.0% 升至 101.1%。52 V 时两只串联电容的中点电压约束冲突。](demo/workbench.gif)
 
+点工作台的「待确认」可按原因或料号筛选，查看先补哪两条网络电压能让更多检查得到判定。下载包中的 `pending.json` 保留本次待查清单。能补齐输入的项数不等于通过数。
+
 [使用说明与复跑步骤](docs/WORKBENCH.md)　·　[四板工作台实测](docs/workbench-benchmark.json)。浏览器初审、补录后共 6,420 行与重新扫描一致。单独试算分域电压建议时，可判定项数由 20 增至 110。电压均为假设，工作台不会自动采用建议。
 
 ## 从模型回答追到工程证据
+
+**[OpenAI Codex 实测与离线复验](#厂商-api-模式与验证)**　从 IP5306 手册第 10 行核验 6 V，比较补入前后的实际判定。
 
 **模型选了 VLOGIC，为什么先查 BUS？** [看 54 秒 Agent 无声短片](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-agent.mp4)，或[下载单文件实测页](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/agent.html)，点两条网络比较。两者都能让 4 项从待确认转为可判定。先补 VLOGIC 时 4 项通过，先补 BUS 时发现 **2 项违规**。本机 Qwen2.5 1.5B 实际回答三次，Python 宿主按预设次序调用 MCP 工具九次。模型未遵守同分约定的原回答也保留在[记录与复验步骤](docs/AGENT_SESSION.md)中。这是合成电路的假设工况。
 
@@ -56,7 +60,7 @@ python -m margin_sentinel.cli workbench
 
 **整器件检查通过，栅源电压也合格吗？**　[下载引脚实验](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/pins.study.html)后点 Q1 的“源极下移”。栅极 8 V、源极 −5 V，压差 13 V，超过 ±12 V 的栅源限值。点右侧的“整器件”对比同一工况的 26.7% 和 108.3%。这是合成的静态工况。另在 EDA-Pager 实机导出中核对 7 条引脚约束，原有 95 项结果一致。[手册出处与复验步骤](docs/PIN_LIMITS.md)
 
-**同样报出 6 V，模型究竟选了哪一行？**　[下载手册复核台](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/model-lab.html)后点“同值不同脚”。Qwen 的 6 V 来自 TLV70033 使能脚一行，被原文核验拦截。切换“换序核验”可看到另一次实验选中第 3 行 VIN。四套本地模型共发起 304 次推理请求，包含 3 次截断。程序拦截了两次都被模型误认的 36 个干扰项。独立输入只有 10 份，规则本身也能找到其中全部 6 个有效值。[逐条回答、局限与复跑方法](docs/local-runs/README.md)
+**同样报出 6 V，模型究竟选了哪一行？**　[下载手册复核台](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/model-lab.html)后点“同值不同脚”。Qwen 的 6 V 来自 TLV70033 使能脚一行，被原文核验拦截。切换“换序核验”可看到另一次实验选中第 3 行 VIN。四套本地模型前两轮共发起 304 次推理请求，包含 3 次截断。另有一次按需复问实验，86 次请求比全量换序少 98 次，新增采用 3 项、漏掉 4 项。打开「按需复问」可逐条看这 7 个变化。程序拦截了两次都被模型误认的 36 个干扰项。独立输入只有 10 份，规则本身也能找到其中全部 6 个有效值。[逐条回答、局限与复跑方法](docs/local-runs/README.md)
 
 **只查一条网络。** `python -m margin_sentinel.cli triage --report demo/bridge.study.html --condition 降压 --net MID` 会给出上下界及对应的 C1、C2，`focus.view` 可直达本地证据页。MCP 支持同名 `net` 参数。大工程可用 `include_findings=false` 省略整板明细，再按网名查证。[精确查询](docs/BOUNDS.md)
 
@@ -128,8 +132,8 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | --- | --- |
 | 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
 | 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
-| 模型接入 | 19 个厂商适配器（4 种线路协议）；真实 API 运行记录 6 条，见 [`docs/vendor-runs/SUMMARY.md`](docs/vendor-runs/SUMMARY.md) |
-| 验证 | 本地 1,014 项测试通过（含 6 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
+| 模型接入 | [Codex CLI 实测](docs/VENDOR_RUN.md#codex-cli) · 19 个注册适配器 · 5 种 HTTP 协议（含 Responses） · [6 条历史 API 记录](docs/vendor-runs/SUMMARY.md) |
+| 验证 | 本地 1,027 项测试通过（含 6 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
 | 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
 
 ## 已实测环境
@@ -258,7 +262,7 @@ py -3.12 scripts/run_tests.py
 | `--project` | 要审查的 `.eprj3` 工程目录；与 `--netlist` 二选一 |
 | `--netlist` / `--bom` | 离线模式：已导出的 JLCEDA JSON 网表（`.enet`）和可选 BOM；不需要 lceda-pro |
 | `--config` | 规则配置；省略时使用 `configs/default.json` |
-| `--llm` | `none`（默认）/ `fixture` / `host`，或 `margin-sentinel vendors` 列出的任一厂商（19 个适配器） |
+| `--llm` | `none`（默认）/ `fixture` / `host` / [`codex` 和 `openai-responses`](#厂商-api-模式与验证)，或 `margin-sentinel vendors` 列出的任一厂商（19 个适配器） |
 | `--llm-model` | 覆盖厂商默认模型；提交厂商验证记录时必须传精确名称/版本 |
 | `--llm-base-url` | 覆盖厂商 API 根地址（OpenAI 兼容网关、自建代理） |
 | `--llm-api-key-env` | 覆盖读取 API Key 的环境变量名 |
@@ -699,6 +703,8 @@ B 把 `$1Nx`、`USB5V`、`VBAT`、`3.3V`、`+3.9V` 等节点按原理图映射�
 | `none` | 只输出规则模板建议 | 否 |
 | `fixture` | 读取 `fixtures/` 下的离线样本，来源标记 `llm-fixture` | 否 |
 | `host` | 不调用模型；CLI 写请求 JSON，宿主 Agent 填响应 JSON | 否 |
+| `codex` | 已登录的 Codex CLI 提取电压、功率及对应原文行 | 是 |
+| `openai-responses` | OpenAI Responses API，显式指定模型 | 是 |
 | 厂商模式（19 个） | 调用对应厂商 API；协议为 OpenAI 兼容 / Anthropic Messages / Gemini `generateContent` / Cohere v2 chat | 是（`ollama` 本地模式除外） |
 
 厂商适配器由 `margin_sentinel/llm.py` 的注册表驱动：15 家模型厂商（OpenAI、DeepSeek、Anthropic、Google、xAI、阿里云百炼、Moonshot、智谱、MiniMax、百川、阶跃星辰、腾讯混元、讯飞星火、Mistral、Cohere）、3 家推理服务商（Groq、Together AI、硅基流动，托管开源权重模型，不计为模型厂商）和 1 个本地运行时（Ollama，免密钥）。完整清单、默认模型与密钥环境变量用 `margin-sentinel vendors` 查看，表格见 [`docs/VENDOR_RUN.md`](docs/VENDOR_RUN.md)。新增一个使用既有协议的厂商只需加一条注册表记录，不需要新代码。
@@ -745,6 +751,32 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 `fixture` 模式用于离线测试：样本文件明确标注 `SYNTHETIC FIXTURE — NOT A MANUFACTURER DATASHEET`，报告中的 `llm.mode` 为 `fixture`，不会伪装成真实模型输出。详细调用约定见 [`SKILL.md`](SKILL.md)。
 
 ### 厂商 API 模式与验证
+
+#### OpenAI Codex 与 GPT
+
+**已实测 Codex CLI。** 在 Windows 的 ChatGPT 登录环境下，用 `codex-cli 0.180.0-alpha.5.1` 请求 `gpt-6.2-sol`。输入为 [IP5306 公开摘录](fixtures/datasheets/C181692.txt)。模型返回第 10 行的 6 V，程序核对章节、VIN 引脚和单位后才填入 U1。推荐上限 5.5 V 与典型负载 2.4 A 都没有当作极限值。[脱敏实测记录](docs/codex-run.json) · [详细验证说明](docs/VENDOR_RUN.md#codex-cli)
+
+| 同一合成网表、同一候选方案 | 结果 |
+| --- | --- |
+| 不调用模型，也不提供 U1 限值 | 候选仍有 1 项待确认 |
+| Codex 提供可核对的手册行 | 候选 9 项通过，原方案仍有 2 项违规、1 项临界、6 项通过 |
+
+**无需登录即可复验。** 在项目根目录运行 `python scripts/verify_codex.py`，用保存的结果和同一份原文重算。预期出现 `OK offline replay`。该样例证明了接入和证据核对流程，无法据此推算通用准确率。
+
+**重新调用 Codex。** 先安装 [Codex CLI](https://developers.openai.com/codex/cli/)，运行 `codex login status` 确认登录。实时命令会把匹配到的手册摘录交给 Codex，消耗所选账户额度。以下两个命令分别用于验证公开样例和生成完整报告，任选其一。
+
+```shell
+python scripts/verify_codex.py --live --model gpt-6.2-sol
+python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --study examples/study/plan.json --llm codex --llm-model gpt-6.2-sol --out demo/out/codex
+```
+
+**OpenAI API 密钥调用。** 有 API 访问权限时可选 `--llm openai-responses`，显式指定账户可用的模型。下例要求提前设置 `OPENAI_API_KEY`。该入口只完成模拟 HTTP 测试，尚未做付费 API 实测。原有 `--llm openai` 继续走 Chat Completions。Codex CLI、Responses API 和历史中转记录分开列出，均不重复计入厂商数。
+
+```shell
+python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config examples/study/config.json --llm openai-responses --llm-model YOUR_MODEL_ID --llm-api-key-env OPENAI_API_KEY --out demo/out/responses
+```
+
+#### 其他厂商与批量验证
 
 ```bash
 export ANTHROPIC_API_KEY='...'
@@ -859,7 +891,7 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-2026-12-29 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1014 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1008 passed, 6 deselected。
+2026-12-30 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1027 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1021 passed, 6 deselected。
 
 GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.10 / 3.12 上测试无 EDA 路径。Windows 实机测试需显式设置 `MARGIN_EDA_BINARY`，Linux 需要命令行和显示服务。
 
@@ -886,7 +918,7 @@ margin-sentinel/
 │   ├── part_cache.py            # 离线料号额定值缓存加载与校验
 │   ├── rules.py                 # 耐压 / 功率 / 电流规则
 │   ├── topology.py              # 唯一串联回路的电流估算（LED / 分压）
-│   ├── llm.py                   # 厂商注册表与适配器（4 种协议、19 个厂商）
+│   ├── llm.py                   # 注册表、Codex CLI 和 HTTP 适配器入口
 │   ├── mcp_server.py            # MCP stdio 服务器（7 个工具，零依赖）
 │   ├── pipeline.py              # 端到端与离线流水线
 │   └── report.py                # JSON + Markdown 报告
@@ -946,9 +978,9 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 1,008 项不依赖编辑器，另 6 项需要可用的 EDA CLI。
+17. **测试数量取决于环境。** 1,021 项不依赖编辑器，另 6 项需要可用的 EDA CLI。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
-19. **真实厂商记录只有 6 条，适配器有 19 个。** 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
+19. **HTTP 实测记录共 6 条，注册适配器有 19 个。** [Codex CLI 实测](docs/codex-run.json)单独列出。 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
 20. **版本与复现范围。** v0.9.0 演示含真实工程导出、合成网表、故意构造的错误回答和保存的宿主回复。Wheel 包含默认配置、选定的缓存和摘录。完整案例、视频和复验脚本请从仓库下载。
 21. **模型数值核对。** IC 和模块的模型耐压候选还要匹配明确的供电行，以及单一正电源与零电位参考。数字引脚名仅支持对地近似，特殊命名可能无法识别。[供电适用条件](docs/DATASHEETS.md)。 扫描时，模型补入的耐压和功率必须在手册文本中匹配到同量纲数值，显式声明为工作条件或其他类型的值不采用。匹配行号只能帮助定位，仍需确认引脚和适用条件。多行、单位分列等情况可能匹配失败，详见[复验说明](docs/STUDY.md)。
 

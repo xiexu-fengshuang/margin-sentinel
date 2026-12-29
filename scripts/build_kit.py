@@ -35,7 +35,7 @@ ASSETS = [
     *(f"docs/local-runs/{sub}{key}.json" for sub in ("", "paired/", "retry/") for key in ("lfm", "ibm", "qwen", "smol")),
     "fixtures/datasheets/C181692.txt", "docs/host-run/ip5306-bound.json",
     "docs/board-benchmark.json", "docs/pin-benchmark.json", "docs/workbench-benchmark.json",
-    "demo/workbench-c1.png", "docs/JUDGE_CASES.md",
+    "demo/workbench-c1.png", "docs/JUDGE_CASES.md", "scripts/verify_codex.py", "docs/codex-run.json",
     "scripts/paired_example.py", "examples/paired/bench.enet", "examples/paired/config.json", "demo/paired.html",
     *("examples/bridge/" + file for file in ("bench.enet", "config.json", "plan.json")),
     *("examples/operating/" + file for file in ("bench.enet", "config.json", "plan.json")),
@@ -106,6 +106,7 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "审查自己的网表需 Python 3.10+。Windows 双击 workbench.cmd，或运行 python -m margin_sentinel.cli workbench 。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "四个案例的独立命令、预期值和异常处理请用文本编辑器打开 docs/JUDGE_CASES.md 查看。\n"
+        "Codex 实测回放可运行 python scripts/verify_codex.py ，默认离线。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
         "打开 demo/agents.html 查看四个本机模型的八次 MCP 实测，切换轮次检查弃答前后的差异。\n"
@@ -150,7 +151,8 @@ def build(wheel: Path, out: Path):
         python = sandbox / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "MARGIN_"))}
         env.update(PYTHONUTF8="1", PYTHONNOUSERSITE="1")
-        subprocess.run([str(python), "scripts/quickcheck.py"], cwd=unpacked, env=env, check=True)
+        for check in ("scripts/verify_codex.py", "scripts/quickcheck.py"):
+            subprocess.run([str(python), check], cwd=unpacked, env=env, check=True)
         evidence = json.loads((unpacked/"demo/out/check/evidence.json").read_text(encoding="utf-8"))
         live = json.loads(files["demo/walkthrough-evidence.json"])
         for field in ("version", "host", "corner", "threshold", "recheck", "negative_control"):

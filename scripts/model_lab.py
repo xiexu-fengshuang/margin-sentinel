@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from margin_sentinel.review import digest
 from margin_sentinel.ui import page_template
 from margin_sentinel.supply import FIELD, candidates, request_text
-from scripts.benchmark_supply import CASE, prepare, read, verify, verify_paired
+from scripts.benchmark_supply import CASE, prepare, read, verify, verify_paired, verify_retry
 
 OUTPUT = ROOT / "demo/model-lab.html"
 SOURCES = ROOT / "docs/local-runs"
@@ -53,19 +53,37 @@ def data_for_lab(work: Path):
     for key, name in NAMES.items():
         trace = read(SOURCES / (key + ".json"))
         dual = read(SOURCES / "paired" / (key + ".json"))
+        repeat = read(SOURCES / "retry" / (key + ".json"))
         metrics = verify(work / key, requests, key, trace)
         paired = verify_paired(work / (key + "-paired"), requests, key, dual)
-        original, checked = result_rows(metrics), result_rows(paired)
+        retry = verify_retry(work / (key + "-retry"), requests, key, repeat)
+        original, checked, retried = map(result_rows, (metrics, paired, retry))
+        # Only display the independent retry trace's votes. An earlier full-pair
+        # run for the same part may have had completely different answers.
+        request_parts = {req["id"]: req["part"] for req in requests}
+        for row in repeat["records"]:
+            details = retried[request_parts[row["id"]]]
+            details["votes"] = [
+                {"line": pair["line"], "pair": "".join(
+                    pair[order]["answer"]["choice"] if pair[order]["answer"] is not None else "?"
+                    for order in ("first", "second"))}
+                for pair in row.get("pairs", [])
+            ]
+            details["calls"] = 1 + len(details["votes"]) * 2
+        if sum(item["calls"] for item in retried.values()) != retry["calls"]:
+            raise ValueError("retry call count differs from verified trace")
         calls = len(original) * 3 + 2 * paired["lines"]
         models[key] = {
             "short": name, "label": LABELS[key], "file": specs[key]["filename"],
             "sha": specs[key]["sha256"], "engine": dual["engine"], "calls": calls,
             "baseline": {k: v for k, v in metrics.items() if k != "rows"},
             "paired": {k: v for k, v in paired.items() if k != "rows"},
+            "retry": {k: v for k, v in retry.items() if k != "rows"},
+            "retryTrace": digest(repeat),
             "trace": digest(trace), "pairs": digest(dual),
         }
         for part, sample in samples.items():
-            sample["models"][key] = {"original": original[part], "paired": checked[part]}
+            sample["models"][key] = {"original": original[part], "paired": checked[part], "retry": retried[part]}
     return {"models": models, "samples": list(samples.values())}
 
 

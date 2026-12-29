@@ -33,6 +33,9 @@ function replay(zip){
     "r = recheck(root/'base.study.json',root/'复验',inputs=root/'inputs.json')",
     "assert read_review(Path(r['study']['json'])) == read_review(root/'updated.study.html')",
     "assert r['summary']['by_severity']['violation'] == 2",
+    "todo = json.loads((root/'pending.json').read_bytes())",
+    "assert todo['review_sha256'] == r['study']['review_sha256']",
+    "assert todo['unknown'] == 3 and {c['designator'] for c in todo['checks']} == {'C2','C3','C4'}",
   ].join("\n");
   execFileSync(python,["-c",code,zip],opts);
 }
@@ -78,7 +81,20 @@ async function run(){
     await click("[data-plate=photo]");
     assert(await photo.isVisible()&&await circuit.isHidden());
     await act("#sample");await counts([0,0,7,0]);
+    await click(".tile.unknown");await visible("#todo-body");
+    assert((await find("#todo-count").textContent()).includes("7 / 7 项检查"));
+    await click('[data-task="coverage"]');
+    assert.equal(await find(".finding").count(),6);
+    assert(!(await find(".finding .part").allTextContents()).includes("C2"));
+    await click("#voltage-plan .jump-rail:has-text('MID')");
+    assert(await find('[data-net="MID"] .unit input').evaluate(e=>document.activeElement===e));
+    await click("#best .jump-rail:has-text('BUS')");
+    assert.equal(await find("#net-search").inputValue(),"BUS");
     await act('[data-v="49"]');await counts([1,2,3,1]);await fit();
+    assert(await find("#active-filter").isHidden());
+    assert((await find("#todo-count").textContent()).includes("3 / 7 项检查"));
+    assert.equal(await find("[data-task][aria-pressed=true]").count(),0);
+    assert.deepEqual(await find("#voltage-plan .jump-rail").allTextContents(),["MID","+3V3"]);
     assert.match(await find(".finding").first().textContent(),/101\.1%/);
     await page.keyboard.press("/");
     assert(await find("#search").evaluate(el=>el===document.activeElement));
@@ -102,6 +118,7 @@ async function run(){
     await mid.fill("1e-999");assert(await find("#apply").isDisabled());
     await mid.fill("24");assert(await find('[data-download="bundle"]').isDisabled());
     await click('[data-net="+3V3"] .proposal button');await act("#apply");await counts([0,5,0,2]);
+    assert(await find("#followup").isHidden());
     await page.reload();await visible("#work");await counts([0,5,0,2]);
     await act("#undo");await counts([0,0,7,0]);
     await act("#clear");await visible("#start");
@@ -122,6 +139,35 @@ async function run(){
     await act("#apply");await counts([2,0,3,3]);
     await click('[data-net="VIN_40V"] .proposal button');
     await act("#apply");await counts([2,1,2,3]);await act("#clear");
+    // Similar catalogue codes and references must not accidentally match by substring.
+    const gaps=JSON.parse(readFileSync(path.join(root,"margin_sentinel/workbench.enet")));
+    const components=gaps.components;
+    for(const [key,part] of [["filter","TEST-1"],["upper","TEST-1"],["lower","TEST-10"]]){
+      delete components[key].props["Voltage Rating"];
+      components[key].props["Supplier Part"]=part;
+    }
+    components.lower.props.Designator="C10";
+    for(let i=1;i<=4;i++){
+      const other=JSON.parse(JSON.stringify(components.lower));
+      other.props.Designator="C"+(10+i);other.props["Supplier Part"]="Z-"+i;
+      components["extra-"+i]=other;
+    }
+    await page.setInputFiles("#netlist",{name:"缺限值.enet",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(gaps))});
+    await act("#scan");await click("#followup summary");await fit();
+    await click('[data-task="reason-missing_voltage_rating"]');
+    assert.equal(await find(".finding").count(),7);
+    await click('[data-task="rating-0"]');
+    assert.deepEqual((await find(".finding .part").allTextContents()).sort(),["C1","C3"]);
+    await click("#rating-pages button:last-child");
+    assert.equal(await find("#rating-groups .group").count(),2);
+    await click("#rating-pages button:first-child");
+    assert.equal(await find('[data-task="rating-0"]').getAttribute("aria-pressed"),"true");
+    await click("#reset-results");assert.equal(await find(".finding").count(),11);
+    await click('[data-task="reason-rail_unmapped"]');assert.equal(await find(".finding").count(),4);
+    await find('[data-net="BUS"] .unit input').fill("48");await act("#apply");
+    assert.equal(await find(".finding").count(),11);assert(await find("#active-filter").isHidden());
+    await click('[data-task="reason-rail_unmapped"]');assert.equal(await find(".finding").count(),1);
+    await act("#clear");
     // Unusual net names are data. They must survive editing and rendering.
     const input=JSON.parse(readFileSync(path.join(root,"margin_sentinel/workbench.enet")));
     const marker='</summary><img src=x onerror=alert(1)>';
@@ -135,7 +181,7 @@ async function run(){
     await fit();await act("#stop");await visible("#ended");
     if(child.exitCode===null)await once(child,"exit");
     assert.equal(child.exitCode,0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-    console.log("OK: Chrome "+browser.version()+", local import, edits, conflicts, download replay, six widths, no external page requests");
+    console.log("OK: Chrome "+browser.version()+", local import, edits, conflicts, pending checks, rating filters, download replay, six widths, no external page requests");
   }finally{
     if(browser)await browser.close();
     if(child.exitCode===null)child.kill();

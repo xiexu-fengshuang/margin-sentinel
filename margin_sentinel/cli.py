@@ -49,6 +49,8 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     if args.bom and not args.netlist:
         raise ValueError("--bom is only valid together with --netlist")
 
+    if args.llm == "codex" and args.rewrite_suggestions:
+        raise ValueError("codex only extracts ratings; omit --rewrite-suggestions")
     common = dict(
         config_path=Path(args.config) if args.config else None,
         out_dir=Path(args.out),
@@ -181,6 +183,10 @@ def _cmd_vendors(args: argparse.Namespace) -> int:
     payload = {
         "ok": True,
         "modes": llm_modes(),
+        "additional_modes": {
+            "codex": "Codex CLI login · datasheet extraction only · CLI only",
+            "openai-responses": "OpenAI Responses API · set --llm-model",
+        },
         "count": len(vendors),
         "vendors": vendors,
     }
@@ -230,12 +236,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--llm",
         default="none",
         choices=llm_modes(),
-        help="LLM adapter mode (default: none); run `margin-sentinel vendors` for the full list",
+        help="LLM adapter (default: none); codex calls Codex CLI, openai-responses uses /responses",
     )
     scan.add_argument("--datasheets", help="use only this local directory of <supplier_part or MPN>.txt/.md/.pdf with --llm")
     scan.add_argument("--llm-responses", help="host mode: response bundle written by the host agent")
     scan.add_argument("--llm-requests-out", help="host mode: write extraction requests to this JSON file")
-    scan.add_argument("--llm-model", help="override the model name for the selected vendor mode")
+    scan.add_argument("--llm-model", help="select a model for the vendor API or Codex CLI")
     scan.add_argument("--llm-base-url", help="override the API base URL (e.g. a local gateway)")
     scan.add_argument("--llm-api-key-env", help="environment variable that holds the API key")
     scan.add_argument(

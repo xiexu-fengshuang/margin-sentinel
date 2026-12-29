@@ -122,7 +122,8 @@ def test_list_vendors_is_json_safe_and_matches_registry():
 def test_llm_modes_lists_local_modes_then_every_vendor():
     modes = llm_modes()
     assert modes[:3] == ["none", "fixture", "host"]
-    assert set(modes[3:]) == set(vendor_names())
+    assert modes[3:5] == ["codex", "openai-responses"]
+    assert set(modes[5:]) == set(vendor_names())
 
 
 @pytest.mark.parametrize("vendor", sorted(VENDOR_REGISTRY))

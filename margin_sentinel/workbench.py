@@ -18,6 +18,7 @@ from .netlist import read_bom, read_netlist
 from .pipeline import scan_netlist
 from .rail_drafts import draft_warnings, infer_rails
 from .recheck import recheck
+from .rules import UNKNOWN_REASON_LABEL
 from .triage import triage
 
 SAMPLE = Path(__file__).with_name("workbench.enet")
@@ -103,12 +104,13 @@ class Snapshot:
         details = json.loads(Path(result["json"]).read_bytes())
         # One item per check in this single-condition review. Use display
         # fields from the engine, never recompute thresholds in JavaScript.
-        fields = ("id", "designator", "rule_label", "severity", "basis", "unknown_reason_label",
+        fields = ("id", "designator", "rule_label", "severity", "basis", "unknown_reason", "unknown_reason_label",
                   "measured", "limit", "ratio", "ratio_text", "limit_source", "measured_source",
                   "suggestion", "estimated", "assumptions", "value")
         rows = []
         components = {c["component_id"]: c["pins"] for c in data["snapshot"]["components"]}
         limits = {c["id"]: c for p in details["pairs"] for c in p["constraints"]}
+        missing = {r["net"] for r in details["rails"]}
         for f in data["original"]["envelope"]:
             pins = components[f["id"].partition(":")[2]]
             keys = f["inputs"]["pin_pair"] if f["rule"] == "pin_voltage" else pins
@@ -122,6 +124,10 @@ class Snapshot:
             row["basis"] = row["basis"].replace("；应力模式 differential", "，按两端压差计算").replace(
                 "；应力模式 to_ground", "，按对地电压计算")
             row["nets"] = sorted({pins[key] for key in keys if pins[key] and pins[key] != "<unconnected>"})
+            # Use the exact eligible check IDs from triage. A missing voltage
+            # on a different pin of the same part is not an input to this check.
+            if f["id"] in details["input_labels"]:
+                row["missing_rails"] = [net for net in row["nets"] if net in missing]
             mapped = data.get("schematic", {}).get("targets", {}).get(f["id"].partition(":")[2])
             if mapped and mapped["ref"] == f["designator"]:
                 row["mapped"] = True
@@ -129,9 +135,13 @@ class Snapshot:
                 row["delta_limit"] = {k: limit[k] for k in ("violation_operator", "violation_v")}
             rows.append(row)
         changes = data.get("recheck", {})
+        reasons = [{"reason": key, "label": UNKNOWN_REASON_LABEL.get(key, key), "checks": count}
+                   for key, count in details["unresolved_by_reason"].items()]
         view = {
             "review_sha256": data["review_sha256"], "summary": result["summary"],
             "checks": rows, "priorities": data["priorities"], "best": result["rail_plan"]["best"],
+            "followup": {"reasons": sorted(reasons, key=lambda r: -r["checks"]),
+                         "ratings": details["ratings"], "voltage_checks": len(details["input_labels"])},
             "conflicts": result["top_conflicts"], "bound_summary": result["bound_summary"],
             "intervals": details["bounds"]["intervals"],
             "draft_warnings": draft_warnings(drafts, details["bounds"]),
@@ -139,6 +149,17 @@ class Snapshot:
             "new_violations": changes.get("new_violations", 0),
         }
         return cls(raw, path.with_suffix(".html").read_bytes(), Path(result["html"]).read_bytes(), view)
+
+    def pending(self) -> dict:
+        """Export outstanding checks only, without source files, notes or drawings."""
+        fields = ("id", "designator", "rule_label", "unknown_reason", "unknown_reason_label", "missing_rails")
+        return {
+            "version": __version__, "review_sha256": self.view["review_sha256"],
+            "total": self.view["summary"]["total"], "unknown": self.view["summary"]["by_severity"]["unknown"],
+            **self.view["followup"], "best": self.view["best"],
+            "checks": [{k: row[k] for k in fields if k in row}
+                       for row in self.view["checks"] if row["severity"] == "unknown"],
+        }
 
 
 @dataclass
@@ -243,6 +264,7 @@ class Review:
         entries = {
             "base.study.json": self.base.raw, "base.study.html": self.base.html,
             "triage.html": self.current.sheet, "settings.json": encode(self.config),
+            "pending.json": encode(self.current.pending()),
             "evidence.json": encode({
                 "version": __version__, "source": self.source, "edits": self.edits,
                 "review_sha256": self.current.view["review_sha256"],
@@ -251,6 +273,8 @@ class Review:
         }
         note = ("裕量哨兵 · 本机审查记录\n\n"
                 "base.study.html 是初次审查。triage.html 列出本次结果的缺项、压差阈值与必要条件。\n"
+                "pending.json 按本次报告列出待确认项、主要原因、料号分组与优先核对的网络。"
+                "覆盖数只统计可补齐所缺电压的检查，不代表通过数。\n"
                 "证据与输入摘要见 evidence.json。settings.json 是初次扫描设置，网名推测不会自动生效。\n"
                 "报告包含器件、网名和填写的备注，请按工程资料保管。文件摘要用于核对内容，不能证明来源。\n"
                 "所有输入按假设工况处理，复算不能替代实物验证和工程签核。\n")

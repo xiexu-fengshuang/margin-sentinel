@@ -88,7 +88,7 @@ def _transport(spec_base_url: str, actual_base_url: str, kind: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify one LLM vendor and write a run record")
-    parser.add_argument("--vendor", required=True, choices=vendor_names())
+    parser.add_argument("--vendor", required=True, choices=[*vendor_names(), "openai-responses"])
     parser.add_argument("--model", help="exact model name/version; defaults to the adapter default")
     parser.add_argument(
         "--model-vendor",
@@ -108,6 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument("--no-suggestion", action="store_true", help="skip the remediation rewrite call")
     args = parser.parse_args(argv)
+
+    if args.vendor == "openai-responses" and not args.model:
+        parser.error("--vendor openai-responses requires --model")
 
     config_path = Path(args.config)
     if not config_path.is_absolute():
@@ -240,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         out_dir = ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_path = out_dir / f"{adapter.vendor}-{_safe(adapter.model)}-{stamp}.json"
+    out_path = out_dir / f"{args.vendor}-{_safe(adapter.model)}-{stamp}.json"
     out_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(

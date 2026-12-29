@@ -13,11 +13,19 @@ const all=selector=>Array.from(doc.querySelectorAll(selector));
 const data=JSON.parse(get("#lab-data").textContent);
 assert.deepEqual(errors,[]);
 assert.match(get("#counts").textContent,/304 次推理请求/);
+assert.match(get("#counts").textContent,/独立复问实验 86 次/);
+assert.deepEqual(all("#cost tr").map(tr=>Array.from(tr.cells,cell=>cell.textContent)),[
+  ["仅用规则","0","6 / 6","0","0","4"],
+  ["按章节选行","40","12 / 24","12","0","16"],
+  ["全量换序","184","19 / 24","5","0","16"],
+  ["按需复问","86","18 / 24","6","0","16"]
+]);
+assert.match(get("#tradeoff").textContent,/少用 98 次请求.*新增采用 3 项.*漏掉原本能找到的 4 项/);
 assert.match(get("#outcome").textContent,/5 V ÷ 6 V = 83.3%临界/);
 assert.match(get("#explain").textContent,/工作条件/);
 const cells=all("#grid button");
 assert.equal(cells.length,40);
-assert.equal(all("#methods button").length,4);
+assert.equal(all("#methods button").length,5);
 let total=0;
 for(const [mode,tab] of all("#methods button").entries()){
   tab.click();
@@ -25,25 +33,48 @@ for(const [mode,tab] of all("#methods button").entries()){
     cell.click();
     const {part,key}=cell.dataset;
     const sample=data.samples.find(s=>s.part===part);
-    const {original:o,paired:p}=sample.models[key];
-    const value=[o.direct,o.selected_v,o.focus_v,p.applied_v][mode];
-    assert.equal(cell.textContent,value===null?(mode===3?"待确认":"未选"):value+" V");
+    const {original:o,paired:p,retry:r}=sample.models[key];
+    const value=[o.direct,o.selected_v,o.focus_v,p.applied_v,r.applied_v][mode];
+    assert.equal(cell.textContent,value===null?(mode>=3?"待确认":"未选"):value+" V");
     assert.equal(get("#grid button[aria-pressed=true]"),cell);
     assert.equal(get("#modelName").textContent,data.models[key].label);
     assert.equal(get("#name").textContent,sample.name);
     assert.equal(get("#flow .current b").textContent,cell.textContent);
-    assert.equal(get("#outcome b").textContent,(mode===2?o:p).check.severity_label);
+    assert.equal(get("#outcome b").textContent,(mode===4?r:mode===2?o:p).check.severity_label);
+    assert(get("#ruleResult").textContent.includes(sample.rules===null?"无唯一可用值":"L"+sample.rulesLine+" · "+sample.rules+" V"));
+    assert(get("#hashes").textContent.includes(data.models[key].retryTrace));
     assert.equal(all("#source code").length,sample.lines.length);
     assert.ok(get("#hashes").textContent.includes(data.models[key].sha));
     assert.ok(get("#hashes").textContent.includes(sample.hash));
     assert.doesNotMatch(get("#detail").textContent,/undefined|NaN|null/);
-    for(const vote of p.votes){
+    const votes=mode===4?r.votes:p.votes;
+    assert.equal(get("#voteKey").hidden,votes.length===0);
+    if(mode===4){
+      assert.equal(r.calls,1+2*votes.length);
+      if(r.initial==="NONE")assert.match(get("#explain").textContent,/首答 NONE，换序复问/);
+      else {
+        assert.match(get("#explain").textContent,/未触发复问/);
+        assert(all("#evidence .tag").some(n=>n.textContent==="首答 "+r.initial));
+        assert.equal(votes.length,0);
+      }
+    }
+    for(const vote of votes){
       const line=all("#evidence .line").find(e=>e.firstChild.textContent==="L"+vote.line);
       assert.equal(line.querySelector("code").textContent,sample.lines[vote.line-1].trim().replace(/\s+/g," "));
       assert.ok(line.querySelector(".tag").textContent.startsWith(vote.pair));
     }
     total++;
   }
+}
+const changes=all("#switches button");
+assert.equal(changes.length,7);
+for(const [i,b] of changes.entries()){
+  b.click();
+  assert.equal(get("#methods [aria-pressed=true]").textContent,"按需复问");
+  const active=get("#grid [aria-pressed=true]").dataset;
+  const x=data.samples.find(s=>s.part===active.part).models[active.key];
+  assert.equal(x.paired.applied_v===null,i<3);
+  assert.equal(x.retry.applied_v!==null,i<3);
 }
 const shortcuts=all("nav button");
 shortcuts[1].click();

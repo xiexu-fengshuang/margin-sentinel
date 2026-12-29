@@ -437,7 +437,7 @@ body:has(#inspect[open]){overflow:hidden}
  <b>试调中点电压 ↗</b>
 </a>
 <a class="extra" href="demo/model-lab.html">
- <div><span class="num">模型实测　/　四个本地模型 · 304 次请求</span><h3>模型报出的 6 V，真的是供电上限吗？</h3>
+ <div><span class="num">模型实测　/　四个本地模型 · 原两轮 304 次请求 · 按需复问 86 次</span><h3>模型报出的 6 V，真的是供电上限吗？</h3>
  <p>点击“同值不同脚”，看 Qwen 如何选中了使能脚。对照原文和两次换序提问，查看哪些行被拦截。</p></div>
  <b>打开手册复核台 ↗</b>
 </a>
@@ -458,6 +458,7 @@ body:has(#inspect[open]){overflow:hidden}
   <h3>本地复验　·　Python 3.10+</h3>
   <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照、串联电容推导、七电容复算、MCP 会话、四模型两轮对照和手册抽取回放通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
+  <p>另有 <a href="docs/codex-run.json">OpenAI Codex 实测记录</a>。对照 <a href="fixtures/datasheets/C181692.txt">IP5306 原文</a>第 10 行，核验 VIN 极限 6 V。运行 <code>python scripts/verify_codex.py</code> 可离线重算，无需登录。</p>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>
  <div id="boards">
