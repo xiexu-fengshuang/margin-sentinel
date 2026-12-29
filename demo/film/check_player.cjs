@@ -15,6 +15,15 @@ const root=path.resolve(process.argv[2]||".");
   const url=pathToFileURL(path.join(root,"index.html")).href;
   await page.goto(url);
   const v=page.locator("video");
+  // Use the rendered axis (the plot moves below the video on narrow screens).
+  async function position(view,volts){
+    const chart=view.locator("#power-plot");
+    await chart.scrollIntoViewIfNeeded();
+    return chart.evaluate((svg,v)=>{
+      const p=new DOMPoint(38+(v-45)*42.5,75).matrixTransform(svg.getScreenCTM());
+      return [Math.round(p.x),Math.round(p.y)];
+    },volts);
+  }
   for(const width of [320,375,430,640,768,959,960,1080,1280,1440]){
     await page.setViewportSize({width,height:900});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"overflow "+width);
@@ -22,7 +31,28 @@ const root=path.resolve(process.argv[2]||".");
     assert(await page.locator("#begin").isVisible());
     const a=await v.boundingBox(),b=await page.locator("#begin").boundingBox();
     assert(Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1);
+    const slider=page.locator("#rail-trial");
+    await page.mouse.move(...await position(page,45));
+    await page.mouse.down();
+    assert.equal(await slider.inputValue(),"45");
+    await page.mouse.move(...await position(page,48.7),{steps:4});
+    await page.mouse.up();
+    assert.equal(await slider.inputValue(),"48.7");
+    assert.equal(await page.locator("#power-level").textContent(),"临界");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await slider.inputValue(),"48.8");
+    assert.equal(await page.locator("#power-level").textContent(),"违规");
   }
+  const phone=await browser.newPage({viewport:{width:375,height:812},offline:true,hasTouch:true,isMobile:true});
+  phone.on("pageerror",e=>issues.push(e.message));
+  await phone.goto(url);
+  for(const value of [48,49,53]){
+    await phone.touchscreen.tap(...await position(phone,value));
+    assert.equal(await phone.locator("#rail-trial").inputValue(),String(value));
+    assert.equal(await phone.locator("#watts").textContent(),(value*value/9.5).toFixed(1)+" mW");
+  }
+  await phone.close();
+  console.log("OK: voltage curve drag, keyboard boundary crossing and touch selection.");
   let total=0,chapters=0;
   for(const [key,file,duration] of [["contest","contest",120],["main","walkthrough",110],["agent","agent",54]]){
     await page.click('[data-film="'+key+'"]');

@@ -3,9 +3,12 @@ from base64 import b64encode
 from pathlib import Path
 
 
-_MARK = ('<svg class="resistor" width="34" height="20" viewBox="0 0 34 20" '
-         'aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2">'
-         '<path d="M0 10h7m20 0h7M7 5h20v10H7z"/></svg>裕量哨兵')
+_MARK = (
+    '<svg class="resistor" width="34" height="32" viewBox="0 0 34 32" aria-hidden="true" fill="none">'
+    '<path d="M2 24V10l6-4 9 11 9-11 6 4v14l-6 3V15M8 15v12l-6-3" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>'
+    '<path d="m13 21 4 5 4-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>'
+    '</svg>裕量哨兵'
+)
 
 
 def page_template(path: Path) -> str:

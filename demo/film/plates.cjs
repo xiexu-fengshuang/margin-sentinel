@@ -6,9 +6,9 @@ module.exports = async function install({data, boards, matrix, cues}) {
   const W = canvas.width = 1920, H = canvas.height = 1080;
   const ctx = canvas.getContext("2d", {alpha:false, willReadFrequently:true});
   ctx.imageSmoothingQuality = "high";
-  const ink = "#191a18", paper = "#f7f5ef", dark = "#1c1d1b", snow = "#fffdf7";
-  const accent = "#c33c21", ember = "#ff7953", graphite = "#575852", soft = "#bcbdb5";
-  const sans = "Body", serif = "Headline", number = "DIN", mono = "Consolas, monospace";
+  const ink = "#132627", paper = "#f3f6f5", dark = "#102828", snow = "#f9fcfb";
+  const accent = "#af3730", ember = "#ff8d79", graphite = "#506262", soft = "#b6cac5";
+  const sans = "Body", serif = "Body", number = "DIN", mono = "Consolas, monospace";
   const images = {};
   async function load(src) {
     const img = new Image();
@@ -93,10 +93,11 @@ module.exports = async function install({data, boards, matrix, cues}) {
   }
   function logo(x,y) {
     ctx.save();ctx.translate(x,y);
-    ctx.strokeStyle=ember;ctx.lineWidth=6;
-    ctx.strokeRect(18,-32,55,26);
-    line(0,-19,18,-19,ember,6);line(73,-19,91,-19,ember,6);
-    type("裕量哨兵",114,0,48,{color:snow,weight:660,spacing:4});
+    ctx.save();ctx.translate(0,-58);ctx.scale(2.25,2.25);
+    ctx.strokeStyle="#a8e6cf";ctx.lineWidth=2.5;ctx.lineJoin="round";
+    ctx.stroke(new Path2D("M2 24V10l6-4 9 11 9-11 6 4v14l-6 3V15M8 15v12l-6-3 M13 21l4 5 4-5"));
+    ctx.restore();
+    type("裕量哨兵",102,0,49,{color:snow,weight:630,spacing:4});
     ctx.restore();
   }
   function shade(x,y,dx,dy,stops) {
@@ -105,14 +106,14 @@ module.exports = async function install({data, boards, matrix, cues}) {
     box(0,0,W,H,g);
   }
   function opening(cover=false) {
-    shade(5,0,955,0,[[0,"#060704a8"],[.57,"#080905ae"],[1,"#0d0e0d00"]]);
+    shade(5,0,1020,0,[[0,"#071c1cee"],[.48,"#081b1bd6"],[1,"#07171600"]]);
     if(!cover)shade(0,769,0,1080,[[0,"#0000"],[.8,"#030403cf"],[1,"#050604ed"]]);
     logo(112,138);
-    num("49",92,573,372,{weight:520,color:snow,spacing:-15});
-    num("V",500,573,194,{weight:370,color:snow});
-    title("为什么越限？",104,733,102,{weight:670,color:snow,spacing:-3,max:680});
+    num("49",100,573,348,{weight:475,color:snow,spacing:-14});
+    num("V",478,573,174,{weight:350,color:"#a8e6cf"});
+    title("为什么越限？",112,728,100,{weight:600,color:snow,spacing:-2,max:680});
     if(cover) {
-      type("嘉立创 EDA 原理图审查",116,956,39,{weight:500,color:snow,spacing:1});
+      num("R1     /     10 kΩ     ±5%     /     250 mW",118,951,44,{weight:400,color:"#d4e2e0",spacing:1});
     } else {
       type("嘉立创 EDA 原理图审查",116,210,36,{weight:450,color:snow,spacing:1});
       type("三维示意",116,829,28,{weight:460,color:"#dddcd5",spacing:2});
@@ -165,7 +166,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
     const y=683;
     // Calibrated one-milliwatt scale. The red engraved line never moves.
     const reveal=step(t,5.02,5.84);
-    box(140,620,1640,68,"#edeae2");
+    box(140,620,1640,68,"#e2e9e6");
     box(limit,620,1780-limit,68,"#eed9d0");
     line(140,y,1780,y,"#736f65",2);
     for(let j=0;j<=150;j++) {
@@ -218,7 +219,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
       const high=t>=34.24;
       title("电容耐压",110,319,90);
       num(high?"52 V":"36 V",1806,326,137,{weight:460,align:"right",color:high?accent:ink});
-      const mark=plate(high?"high":"low",115,426,1690);
+      const mark=plate(high?"high":"low",125,429,1690);
       fade(1-step(t,34.64,35.2),()=>mouse(glide(point(mark.low,.80,.53),point(mark.high,.80,.53),step(t,33.16,34.16)),34.24));
       return;
     }
@@ -237,7 +238,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
       const control=plate(changed?"to":"from",1281,202,423);
       type(changed?"C1 候选耐压":"C1 额定耐压",1287,405,43,{weight:540});
       num(changed?"80 V":"50 V",1276,590,180,{weight:430,spacing:-7});
-      line(1287,655,1800,655,"#b8b5aa",2);
+      line(1287,655,1800,655,"#b3c0bd",2);
       type("耐压占用",1287,748,35,{weight:420,color:graphite});
       num(changed?"65.0%":"104.0%",1805,756,78,{weight:530,align:"right",color:changed?ink:accent});
       if(!wide) {
@@ -314,7 +315,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
     for(const [i,row] of rows.entries()){
       const cy=524+i*223;
       const color=ink;
-      line(116,cy-106,1804,cy-106,"#c6c4bb",2);
+      line(116,cy-106,1804,cy-106,"#c5d2cf",2);
       num(row.net,116,cy+37,98,{weight:490,color});
       num(row.assumed_volts+" V",805,cy+33,75,{weight:450,color,align:"right"});
       for(let j=0;j<row.sole;j++)dot(970+j*74,cy,17,color,3.5);
@@ -518,11 +519,11 @@ module.exports = async function install({data, boards, matrix, cues}) {
   }
   function followCapacitor() {
     if(t>31.24&&t<32.56) {
-      const low=targetsOf("low",115,426,1690).low;
+      const low=targetsOf("low",125,429,1690).low;
       focus(low,point(low,.5,.5),step(t,31.59,32.06),step(t,31.24,31.61)*(1-step(t,32.12,32.56)));
     }
     if(t>35.22&&t<36.86) {
-      const high=targetsOf("high",115,426,1690).high;
+      const high=targetsOf("high",125,429,1690).high;
       const cap=targetsOf("capMap",109,238,1056).cap;
       focus(high,point(cap,.5,.5),1-step(t,35.5,36.09),step(t,35.22,35.44)*(1-step(t,36.35,36.86)));
     }

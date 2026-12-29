@@ -11,9 +11,20 @@ assert.equal(rows(), 9);
 assert.equal(get(".metric strong").textContent, "发现违规");
 get('[aria-label^="C1 耐压裕量 上限"]').click();
 assert.equal(get(".ratio").textContent, "104.0%");
+const compareRatings=()=>{
+  const plot=get("#evidence .comparison");
+  assert.deepEqual(Array.from(plot.querySelectorAll("b"),el=>el.textContent),["104.0%","65.0%"]);
+  const limit=parseFloat(plot.style.getPropertyValue("--limit"));
+  const bars=Array.from(plot.querySelectorAll("i"),el=>parseFloat(el.style.getPropertyValue("--size")));
+  assert.deepEqual(bars.map(n=>Math.round(n/limit*100)),[104,65]);
+  const active=get("#matrix .cell[aria-pressed=true]").closest("td");
+  assert.equal(get("#matrix .selected-column").cellIndex,active.cellIndex);
+};
+compareRatings();
 get('[data-mode="candidate"]').click();
 assert.equal(get(".metric strong").textContent, "通过");
 assert.equal(get(".ratio").textContent, "65.0%");
+compareRatings();
 get('[data-mode="original"]').click();
 for(const key of ["violation","worst-critical","unknown","pass"]){
   const number=Number(get('[data-risk="'+key+'"] strong').textContent);
@@ -416,6 +427,12 @@ function checkVideoPlayer(){
     slider.dispatchEvent(new player.window.Event("input"));
     assert.equal(find("#power-reading").value,usage);
     assert.equal(find("#practice").dataset.level,level);
+    assert.equal(find("#power-level").textContent,level==="violation"?"违规":"临界");
+    const mw=value*value/9.5;
+    assert.equal(find("#watts").textContent,mw.toFixed(1)+" mW");
+    const [px,py]=find("#cursor").getAttribute("transform").slice(10,-1).split(",").map(Number);
+    assert(Math.abs(45+(px-38)/42.5-value)<1e-6);
+    assert(Math.abs(200+(153-py)/1.3-mw)<1e-6);
     assert.equal(find("#trial-mid").textContent.includes("至少一只越限"),conflicts>0);
   }
   for(const v of [48,49,52]){

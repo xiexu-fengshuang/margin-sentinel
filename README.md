@@ -8,7 +8,11 @@
 
 **[下载完整项目 ZIP](https://github.com/xiexu-fengshuang/margin-sentinel/archive/refs/heads/main.zip)**　解压后打开根目录的 `index.html`。两分钟参赛版含操作音效和中文字幕，无旁白。查看演示与交互报告无需安装 Python、EDA 或配置密钥。
 
-**边看边试。** 播到第 26 秒，点播放器下方的「动手复验」，切换 C1 的耐压假设，再展开整页点选 R1。「继续播放」会从暂停的位置接着看。也可以直接拖动首页的 BUS 滑块，在 48 V、49 V 和 52 V 下比较电阻功耗和串联电容的中点约束。电压取自合成示例。
+[![离线演示台，左边按章节播放，右边可拖动功率曲线查看越限点。点击下载两分钟参赛片。](demo/console-preview.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)
+
+**试一下 0.1 V 的差别。** 在首页的 R1 功率曲线上拖到 48.7 V，按一次右方向键。电压升到 48.8 V，功率就会跨过 250 mW 额定线。曲线按 9.5 kΩ 计算，电压取自合成示例。
+
+**跟着视频查图。** 播到第 26 秒，点「动手复验」。选中 C1 的上限工况，在同一刻度下对照原方案的 104% 和候选的 65%，再展开整页点选 R1。点「继续播放」回到暂停处。
 
 [观看两分钟参赛片（音效版）](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)　·　[字幕与逐段证据](demo/README.md)　·　[下载交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[目标验收表](docs/ACCEPTANCE.md)　·　[Agent / MCP](docs/MCP.md)
 

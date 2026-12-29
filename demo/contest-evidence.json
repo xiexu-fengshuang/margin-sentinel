@@ -5,19 +5,19 @@
   "frames": 3000,
   "caption_count": 23,
   "sources_lf": {
-    "demo/corners.study.html": "23a098862dea78d38344fd45691dcb3d40adfbe1291267080c59143cdd8d6484",
-    "demo/thresholds.html": "bebf9d2c6898c7f2aec36e6de4616d58d4631084f5d0424111128b13c4a5f368",
-    "demo/marginal.study.html": "5ab5ca2ca158860f452286402469b40f40e85e08a375de5a0fa5f7729e9111e3",
+    "demo/corners.study.html": "e3d9a1673d634f79b98f24e7a0747f6cc0021f060dc0d8a516d53080509bcdf9",
+    "demo/thresholds.html": "83d553ce370806bf37cb5a9dc508b6cf0b82fca4efb4302cb10cdba581d12a9a",
+    "demo/marginal.study.html": "b0fcd5da6cf46a70e2157d135e4c36617d9db8fc7a018a211916ec65f4cd89df",
     "demo/walkthrough-evidence.json": "837b7c2c58343a0c54fcfa6ecf9837da245179e825760b8c358fe618541635e7",
-    "demo/agent.html": "8282f390ae0e70d5e834611c3ba80b446118693fe3c1a6313df934e8c11d8f76",
-    "demo/agents.html": "54430995c7cb38d93d3b66e6de9a26bfadac4bc3d9443f889a6d9c688f2e8cc4",
+    "demo/agent.html": "2932af226c0e22d18cd18c1d92d3a66553daa19a6b08943466bc1cb8e8cf8080",
+    "demo/agents.html": "cd2430359a4a92d881f49a81db88c5463421e6c2467fc34929db02733792b218",
     "docs/agent-session.json": "fe37deb8501c7b343c59b36e5859daaa793839c625eb82853384c3fbb22afda3",
     "docs/board-benchmark.json": "6b6b12f0a8dac57823dfc94541686df037804c4b8cac316df465bb6875312f52",
     "demo/film/studio.py": "5c5a2f32fe1e2a62519024b732bf90f814bba2acf48d17d035dc825daf2fdf00",
     "demo/film/resistor.py": "1de549f8c6f6a403d142d036bd262f4dce3b524c5d4d395e25e47fc534f4e8d2",
     "demo/film/sheet.py": "68eed283b3d1b8beb07d51600782d323e954b68548b9e4d4188571597f037067",
     "demo/film/capture.cjs": "4626dc4239e69c3d5f6c80257717b0dfa897e35342b7b25737a76598a986d352",
-    "demo/film/plates.cjs": "90ac285021c09bb758e6309053aa5b01b3d05033e315ab8f2038d12a2e5d5c56",
+    "demo/film/plates.cjs": "47a51b0a20fa969fb50d3149ca394d91c4e096dfe5534377af0b7535afe127cb",
     "demo/record_contest.cjs": "a4a5d4db527be289f99f52877b260f45c0b5d8f99ff2ae503fcaf3ae4bdaf1c0",
     "demo/film/add_sound.py": "45ed97e7f2d20f268606d59a77476b828e6e308dcb4eb34d890b49d9d03cf5e1"
   },
@@ -28,11 +28,11 @@
   "sha256": {
     "main": "124427028afad1de0560a44b61da380ecded3e3ee59f61f88c4713ebf49727ee",
     "agent": "3a4d89e2d111b58ce8144e7388d78bed1b0ab0abe5c91f00716f1276147e0646",
-    "contest": "2bdc9a30358b02e15178970094944983ccfc1712b674aff16e2ea353222e61d4",
-    "cover": "0b5a1cb0b16b6eea37b909d3584babbac548f3e7519073a063e37a3b63e46222",
+    "contest": "fe83f57a711cfb7a280a02f709a107d94c6cb798a758e924114ad4c9a005fddc",
+    "cover": "b8212754f987a158c345bd7f9128dec5b293d3c9bb981fdfaac084dee2d7e1bc",
     "srt_lf": "023642c9a8dd34def5d3373f0639cdf613ffd4e70c10dfe93aec7e2bb72a1240",
-    "silent_master": "d9023247808b4533d9e356c8c84f1f74aba33e224ca3210ecff5b8e529a18a8b",
-    "video_packets": "4f7284a40ab0769575a1df56123dbb587cee8d69f519f0a5e22a042ef036a606",
+    "silent_master": "3a3a8309a69f6cd2dee096dc00179f4d2bb5fa515b05b69b092d5ab63f86d1d0",
+    "video_packets": "8b848865f52548c093b3dd3041f82a45818be2d96ce16d60fcdba7fe3d2c7340",
     "audio_packets": "34d33a76fad08379d84e0dda21f02ed6cc336b50c6499cb6e2ee08b18f2d1dd7"
   },
   "reference": "Lossless composed PNG frames, converted to limited-range BT.709 YUV420p before SSIM",
@@ -42,40 +42,40 @@
       "at_s": 0,
       "length_s": 17,
       "frames": 425,
-      "min_ssim": 0.992904,
-      "mean_ssim": 0.998308
+      "min_ssim": 0.993156,
+      "mean_ssim": 0.998361
     },
     {
       "source": "trial",
       "at_s": 17,
       "length_s": 9,
       "frames": 225,
-      "min_ssim": 0.993723,
-      "mean_ssim": 0.999596
+      "min_ssim": 0.993709,
+      "mean_ssim": 0.999607
     },
     {
       "source": "main",
       "at_s": 26,
       "length_s": 26,
       "frames": 650,
-      "min_ssim": 0.992979,
-      "mean_ssim": 0.998458
+      "min_ssim": 0.992966,
+      "mean_ssim": 0.998457
     },
     {
       "source": "agent",
       "at_s": 52,
       "length_s": 45,
       "frames": 1125,
-      "min_ssim": 0.999333,
-      "mean_ssim": 0.999867
+      "min_ssim": 0.998949,
+      "mean_ssim": 0.999838
     },
     {
       "source": "closing",
       "at_s": 97,
       "length_s": 23,
       "frames": 575,
-      "min_ssim": 0.992551,
-      "mean_ssim": 0.997786
+      "min_ssim": 0.992559,
+      "mean_ssim": 0.997762
     }
   ],
   "shots": [
@@ -84,72 +84,72 @@
       "at_s": 0,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.992904,
-      "mean_ssim": 0.994599
+      "min_ssim": 0.993156,
+      "mean_ssim": 0.994825
     },
     {
       "source": "tolerance",
       "at_s": 5,
       "length_s": 12,
       "frames": 300,
-      "min_ssim": 0.999123,
-      "mean_ssim": 0.999853
+      "min_ssim": 0.999147,
+      "mean_ssim": 0.999835
     },
     {
       "source": "trial",
       "at_s": 17,
       "length_s": 9,
       "frames": 225,
-      "min_ssim": 0.993723,
-      "mean_ssim": 0.999596
+      "min_ssim": 0.993709,
+      "mean_ssim": 0.999607
     },
     {
       "source": "sheet",
       "at_s": 26,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.992979,
-      "mean_ssim": 0.994441
+      "min_ssim": 0.992966,
+      "mean_ssim": 0.994419
     },
     {
       "source": "selection",
       "at_s": 32,
       "length_s": 20,
       "frames": 500,
-      "min_ssim": 0.997401,
-      "mean_ssim": 0.999664
+      "min_ssim": 0.997504,
+      "mean_ssim": 0.999669
     },
     {
       "source": "agent",
       "at_s": 52,
       "length_s": 45,
       "frames": 1125,
-      "min_ssim": 0.999333,
-      "mean_ssim": 0.999867
+      "min_ssim": 0.998949,
+      "mean_ssim": 0.999838
     },
     {
       "source": "matrix",
       "at_s": 97,
       "length_s": 10,
       "frames": 250,
-      "min_ssim": 0.999493,
-      "mean_ssim": 0.999857
+      "min_ssim": 0.99943,
+      "mean_ssim": 0.999824
     },
     {
       "source": "boards",
       "at_s": 107,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.992731,
-      "mean_ssim": 0.99938
+      "min_ssim": 0.992891,
+      "mean_ssim": 0.999318
     },
     {
       "source": "end",
       "at_s": 113,
       "length_s": 7,
       "frames": 175,
-      "min_ssim": 0.992551,
-      "mean_ssim": 0.993461
+      "min_ssim": 0.992559,
+      "mean_ssim": 0.993483
     }
   ],
   "captions": {
@@ -157,8 +157,8 @@
     "at_s": 0,
     "length_s": 120,
     "frames": 3000,
-    "min_ssim": 0.993204,
-    "mean_ssim": 0.999197
+    "min_ssim": 0.992572,
+    "mean_ssim": 0.99922
   },
   "subtitle_spans": [
     {
@@ -166,167 +166,167 @@
       "at_s": 0,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.994044,
-      "mean_ssim": 0.996566
+      "min_ssim": 0.993757,
+      "mean_ssim": 0.996753
     },
     {
       "source": "cue02",
       "at_s": 5,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.999748,
-      "mean_ssim": 0.99975
+      "min_ssim": 0.999766,
+      "mean_ssim": 0.999768
     },
     {
       "source": "cue03",
       "at_s": 11,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.999442,
-      "mean_ssim": 0.999734
+      "min_ssim": 0.999567,
+      "mean_ssim": 0.99975
     },
     {
       "source": "cue04",
       "at_s": 17,
       "length_s": 4,
       "frames": 100,
-      "min_ssim": 0.999796,
-      "mean_ssim": 0.999796
+      "min_ssim": 0.999806,
+      "mean_ssim": 0.999806
     },
     {
       "source": "cue05",
       "at_s": 21,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.994411,
-      "mean_ssim": 0.999352
+      "min_ssim": 0.994061,
+      "mean_ssim": 0.999375
     },
     {
       "source": "cue06",
       "at_s": 26,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.994805,
-      "mean_ssim": 0.997269
+      "min_ssim": 0.995247,
+      "mean_ssim": 0.997295
     },
     {
       "source": "cue07",
       "at_s": 32,
       "length_s": 4,
       "frames": 100,
-      "min_ssim": 0.999317,
-      "mean_ssim": 0.999832
+      "min_ssim": 0.999397,
+      "mean_ssim": 0.999842
     },
     {
       "source": "cue08",
       "at_s": 36,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.999745,
-      "mean_ssim": 0.999746
+      "min_ssim": 0.999753,
+      "mean_ssim": 0.999753
     },
     {
       "source": "cue09",
       "at_s": 42,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999732,
-      "mean_ssim": 0.999733
+      "min_ssim": 0.999748,
+      "mean_ssim": 0.999749
     },
     {
       "source": "cue10",
       "at_s": 47,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.998455,
-      "mean_ssim": 0.999672
+      "min_ssim": 0.998614,
+      "mean_ssim": 0.999678
     },
     {
       "source": "cue11",
       "at_s": 52,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.998401,
-      "mean_ssim": 0.999652
+      "min_ssim": 0.998413,
+      "mean_ssim": 0.999675
     },
     {
       "source": "cue12",
       "at_s": 57,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999702,
-      "mean_ssim": 0.999703
+      "min_ssim": 0.999712,
+      "mean_ssim": 0.999712
     },
     {
       "source": "cue13",
       "at_s": 62,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999447,
-      "mean_ssim": 0.9997
+      "min_ssim": 0.999423,
+      "mean_ssim": 0.999716
     },
     {
       "source": "cue14",
       "at_s": 67,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.999426,
-      "mean_ssim": 0.999679
+      "min_ssim": 0.999455,
+      "mean_ssim": 0.999701
     },
     {
       "source": "cue15",
       "at_s": 73,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999759,
-      "mean_ssim": 0.999759
+      "min_ssim": 0.999778,
+      "mean_ssim": 0.999778
     },
     {
       "source": "cue16",
       "at_s": 78,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.998713,
-      "mean_ssim": 0.999711
+      "min_ssim": 0.998817,
+      "mean_ssim": 0.999727
     },
     {
       "source": "cue17",
       "at_s": 83,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999725,
-      "mean_ssim": 0.99973
+      "min_ssim": 0.999754,
+      "mean_ssim": 0.999758
     },
     {
       "source": "cue18",
       "at_s": 88,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.998742,
-      "mean_ssim": 0.999734
+      "min_ssim": 0.997974,
+      "mean_ssim": 0.999746
     },
     {
       "source": "cue19",
       "at_s": 93,
       "length_s": 4,
       "frames": 100,
-      "min_ssim": 0.998545,
-      "mean_ssim": 0.999666
+      "min_ssim": 0.998588,
+      "mean_ssim": 0.999694
     },
     {
       "source": "cue20",
       "at_s": 97,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999732,
-      "mean_ssim": 0.999733
+      "min_ssim": 0.99975,
+      "mean_ssim": 0.99975
     },
     {
       "source": "cue21",
       "at_s": 102,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999471,
+      "min_ssim": 0.999539,
       "mean_ssim": 0.999709
     },
     {
@@ -334,16 +334,16 @@
       "at_s": 107,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.993204,
-      "mean_ssim": 0.999259
+      "min_ssim": 0.992572,
+      "mean_ssim": 0.999265
     },
     {
       "source": "cue23",
       "at_s": 113,
       "length_s": 7,
       "frames": 175,
-      "min_ssim": 0.995049,
-      "mean_ssim": 0.995728
+      "min_ssim": 0.995097,
+      "mean_ssim": 0.99574
     }
   ],
   "sound": {

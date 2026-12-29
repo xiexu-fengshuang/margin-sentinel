@@ -1,34 +1,35 @@
-/* Shared by the local workbench and each self-contained HTML report. */
+/* Shared by the local workbench and standalone HTML reports. */
 :root{
- --ink:#22231f;--muted:#625f57;--line:#d8d6cd;--paper:#f5f4ef;--soft:#f9f8f4;
- --accent:#ac381d;--tint-active:#fbefe8;--navy:#252621;
- --red:#b02e1e;--rose:#fcece7;--gold:#895000;--sand:#fff2d8;--green:#12644d;--sage:#e9f4ee;
+ --ink:#132627;--muted:#546667;--line:#dce4e2;--paper:#f3f6f5;--soft:#f6f9f8;
+ --navy:#102828;--accent:#086654;--tint-active:#e2f2ec;--mint:#a8e6cf;
+ --red:#af3730;--rose:#fdf0ee;--gold:#885610;--sand:#fff5e3;--green:#126550;--sage:#eaf5ef;
  --mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;
- --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
- --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif
+ --sans:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+ --serif:var(--sans)
 }
 body{font-family:var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);text-rendering:optimizeLegibility}
-body>header{background:#fffefa;color:var(--ink);border-bottom:1px solid var(--line);padding:0}
+body>header{background:var(--navy);color:#fff;border:0;padding:0}
 body>header>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;min-height:64px;height:auto;padding:12px 0}
-body>header .wordmark{display:inline-flex;align-items:center;gap:10px;font:700 20px/1.45 var(--sans);letter-spacing:.06em;white-space:nowrap}
-.resistor{color:#bf3b1a;flex:none}
-body>header .wordmark small{font:500 14px/1.35 var(--sans);letter-spacing:.025em;border-left:1px solid var(--line);padding-left:15px;margin-left:5px;color:var(--muted)}
-body>header .edition{font:13px/1.5 var(--mono);color:var(--muted);letter-spacing:.025em}
+body>header .wordmark{display:inline-flex;align-items:center;gap:12px;font:650 19px/1.45 var(--sans);letter-spacing:.06em;color:white;white-space:nowrap}
+.resistor{color:var(--mint);flex:none}
+body>header .wordmark small{font:450 14px/1.45 var(--sans);letter-spacing:.025em;border-left:1px solid #47605e;padding-left:19px;margin-left:6px;color:#d1e0dc}
+body>header .edition{font:13px/1.5 var(--mono);color:#b6cac5;letter-spacing:.02em}
 button,input,select,summary{font-family:inherit}
 button,summary,a{touch-action:manipulation}
 button:not(:disabled),summary{cursor:pointer}
 button,input:not([type=range]),select{border-radius:5px}
-::placeholder{color:#736f66;opacity:1}
-::selection{color:#261e19;background:#f8d5bd}
-button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-input{accent-color:var(--accent)}
-h1,h2,h3{color:inherit;font-weight:700;letter-spacing:-.015em}
-h1{line-height:1.35}
+input,select{accent-color:var(--accent)}
+::placeholder{color:#697a79;opacity:1}
+::selection{color:#0d2f27;background:#bee9da}
+:where(button,summary,a,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body>header :focus-visible{outline-color:var(--mint)}
+h1,h2,h3{color:inherit;font-weight:650;letter-spacing:-.012em}
+h1{line-height:1.36}
 @media(max-width:640px){
- body>header>div:first-child{min-height:54px;padding:10px 0;gap:5px 9px}
- body>header .wordmark{font-size:17px;gap:6px}
- .resistor{width:28px}
- body>header .wordmark small{font-size:12px;padding-left:9px;margin-left:3px}
+ body>header>div:first-child{min-height:55px;padding:10px 0;gap:5px 9px}
+ body>header .wordmark{font-size:17px;gap:8px}
+ .resistor{width:27px;height:26px}
+ body>header .wordmark small{font-size:12px;padding-left:10px;margin-left:3px}
  body>header .edition{font-size:11px}
 }
 @media(max-width:390px){body>header .wordmark small{display:none}}
@@ -36,7 +37,8 @@ h1{line-height:1.35}
  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
 @media print{
- body{background:white}
+ body,body>header{background:white}
+ body>header .wordmark,body>header .wordmark small,body>header .edition,.resistor{color:#172523}
  body>header>div:first-child{min-height:0}
  details,article,tr{break-inside:avoid}
 }

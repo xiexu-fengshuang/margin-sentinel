@@ -6,68 +6,139 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>先查哪条电源？ · 裕量哨兵 MCP 实测</title>
 <style>
-*{box-sizing:border-box}body{background:var(--paper);margin:0;color:var(--ink);font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.wrap,main{width:min(1210px,94vw);margin:auto}
-.wrap,.spread,.pager,.chips,.device,.key{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}.wrap{min-height:62px;padding:10px 0}.wrap span{font:13px ui-monospace,Consolas,monospace;color:#b8e1e5;letter-spacing:.06em}
-main{padding:26px 0 35px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,2.3vw,34px);line-height:1.32;letter-spacing:.01em;margin:0 0 6px}
-h2{font-size:23px;line-height:1.45}h3{font-size:16px;margin:16px 0 6px}p+.chips{margin-top:12px}
-p,small,.muted,footer{color:var(--muted)}small,.muted,footer{font-size:13px}
-button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 14px;background:white}
-button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.45;cursor:default}button:not(:disabled):hover{border-color:var(--accent)}
-button.primary{background:var(--ink);color:white;border-color:var(--ink)}
-.chips,.key{justify-content:flex-start;gap:8px}.pill,.chips span{display:inline-block;font-size:13px;font-weight:600;padding:4px 9px;line-height:1.5;border-radius:5px;background:#eae9e3;color:var(--muted)}
-.pill.ok,.chips .ok{color:var(--green);background:var(--sage)}.pill.bad,.bad{background:var(--rose);color:var(--red)}.pill.warn{color:var(--gold);background:var(--sand)}
-#layout{display:grid;grid-template-columns:minmax(240px,26%) minmax(0,1fr);gap:18px;align-items:start;margin:20px 0}
-article,nav,.more{background:#fff;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-nav{padding:12px}nav>div{font-weight:600;padding:5px 8px 10px}
-nav button{position:relative;display:grid;width:100%;align-items:center;grid-template-columns:32px minmax(0,1fr);gap:0 8px;text-align:left;padding:10px;margin:2px 0;border-color:transparent}
-nav button b{font-size:15px}nav button small{grid-column:2;line-height:1.55}nav button i{grid-row:1/3;background:#eae9e3;color:var(--muted);display:grid;place-items:center;font:14px/1.25 Consolas,monospace;aspect-ratio:1;border-radius:7px}
-nav button[aria-current=step]{background:var(--tint-active);border-color:#dcab8d}nav [aria-current=step] i{background:var(--accent);color:white}
-article{border-top:3px solid var(--ink);padding:21px 26px;overflow-wrap:anywhere}
-#stamp{font:600 13px/1.6 ui-monospace,Consolas,monospace;color:var(--accent)}#panel h2{margin:12px 0 6px}
-.highlight{background:var(--tint-active);border-left:4px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 16px;margin:16px 0 8px}
-.highlight b{display:block;font-size:19px} .highlight p{font-size:14px;margin:3px 0 0}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 14px}
-.tile{min-width:0;border:1px solid var(--line);border-radius:5px;padding:14px 16px}
-.tile em{font-style:normal;display:block;color:var(--accent);font-size:28px;font-weight:650;line-height:1.45}
-.tile.bad em{color:var(--red)}.tile.bad{border-color:#ffcec9} .tile p{font-size:14px}
-.probes{margin:14px 0;border:1px solid var(--line);overflow:hidden;border-radius:5px}
-.probe{width:100%;display:grid;grid-template-columns:1.12fr 1fr 1fr .8fr;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:0;border-top:1px solid var(--line);border-radius:0}
-.probe:not(button){font-size:13px;color:var(--muted);padding:7px 14px;background:var(--soft);border:0}
-.probe[aria-pressed=true]{background:var(--tint-active);box-shadow:inset 4px 0 var(--accent)}
-.probe small,.device small{display:block}.probe strong{font-size:19px}.red{color:var(--red)}
-#detail{min-height:76px}#detail p{margin:6px 0}
-#trace{margin-top:18px;border-top:1px solid var(--line);padding-top:13px}
-summary{font-weight:600;cursor:pointer;color:var(--accent)}pre,code{font:13px/1.7 Consolas,monospace}
-pre{background:var(--navy);color:#f5f3e9;max-height:390px;padding:14px 16px;border-radius:5px;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere}
-.pager{margin-top:18px}.pager span{color:var(--muted);font-size:14px}
-.device{display:grid;grid-template-columns:1.1fr minmax(130px,1.8fr) 75px 65px;border-bottom:1px solid var(--line);padding:11px 0}
-.bar{height:12px;background:var(--line);border-radius:6px;position:relative}.bar i{display:block;height:100%;border-radius:6px;background:var(--accent)}
-.bar:after{content:"";position:absolute;left:83.3333%;top:-4px;bottom:-4px;width:2px;background:var(--navy)}
-.bar i.violation{background:var(--red)}.bar i.critical{background:#d18118}
-.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
-.counts div{border-radius:5px;background:var(--soft);padding:12px 15px}.counts b{display:block;font-size:26px;line-height:1.35}
-.more{padding:14px 18px;margin-top:12px;overflow-wrap:anywhere}.more summary{font-size:15px}.more p{margin-top:9px}code{overflow-wrap:anywhere;color:var(--accent)}
-footer{padding:14px 2px 0;overflow-wrap:anywhere}footer a{color:var(--accent)}
-@media(max-width:860px){#layout{grid-template-columns:1fr;gap:12px}nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px}nav>div,nav button small{display:none}nav button{gap:4px;grid-template-columns:22px 1fr;padding:7px 5px;margin:0}nav button b{font-size:13px}nav button i{font-size:12px;grid-row:auto}.wrap{gap:5px}.wrap span{font-size:11px}main{padding:18px 0}article{padding:16px}.device{gap:8px}}
-@media(max-width:560px){h1{font-size:23px}h2{font-size:20px}body{font-size:14px}.chips span,.pill{font-size:12px}.chips{gap:5px}
-nav button{display:block;padding:6px 2px;text-align:center;line-height:1.45;background:var(--soft)}nav button i{display:none}nav button b{font-size:12px}
-.probe{padding:10px 8px;gap:4px;grid-template-columns:1.05fr .9fr .75fr .7fr;font-size:13px}
-.probe:not(button){padding:8px;font-size:12px}.probe strong{font-size:16px}.probe small{font-size:12px}
-.compare{grid-template-columns:1fr;gap:8px}.tile{padding:10px 12px}.tile em{font-size:23px}.highlight b{font-size:17px}
-.counts{gap:5px}.counts div{padding:8px 6px}.counts b{font-size:21px}.device{grid-template-columns:1fr 58px 56px;gap:6px}.bar{grid-row:2;grid-column:1/-1;height:8px;margin:5px 0}#stamp{font-size:11px}.pager button{padding:6px 10px}}
+*{box-sizing:border-box}
 /*UI_THEME*/
-h1{font-family:var(--serif)}
+body{margin:0;font-size:15px;line-height:1.65}
+main,header>div{width:min(1280px,94%);margin:auto}
+main{padding:30px 0 36px;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,2.15vw,32px)}
+h2{font-size:20px;line-height:1.45}
+h3{font-size:15px;margin:14px 0 6px}
+p,small,footer{color:var(--muted)}
+small,footer{font-size:13px}
+button{padding:7px 13px;background:white;border:1px solid var(--line);color:inherit;font:inherit}
+button:disabled{opacity:.5;cursor:default}
+summary{font-size:14px;font-weight:550;color:var(--accent)}
+summary::marker{font-size:.82em}
+pre,code{font:13px/1.65 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--navy);color:#edf6f3;max-height:360px;padding:14px 16px;border-radius:5px;overflow:auto}
+footer{margin-top:18px}
+.spread,.pager,.chips{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+#intro{margin-top:6px}
+.chips{justify-content:start;margin-top:15px;color:var(--muted);font-size:13px;font-weight:500;gap:4px 0}
+.chips span{display:inline-flex;align-items:center;line-height:1.3}
+.chips span+span:before{content:"";height:1em;width:1px;background:#c4d2ce;margin:0 14px}
+#layout{display:grid;grid-template-columns:clamp(240px,25%,296px) minmax(0,1fr);align-items:stretch;
+ margin:23px 0 15px;background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+nav{border-right:1px solid var(--line);background:#fafcfb;padding:20px 0 12px}
+nav>div{padding:0 22px 14px;font-size:14px;font-weight:600;color:var(--muted)}
+nav button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:1px 10px;width:100%;
+ align-items:center;padding:10px 22px;text-align:left;border:0;border-radius:0;background:none}
+nav button b{font-size:15px;font-weight:600}
+nav button small{grid-column:2;line-height:1.55}
+nav button i{grid-row:1/3;align-self:start;color:var(--muted);font:14px/1.8 var(--mono)}
+nav button:hover,.probe:hover{background:var(--soft)}
+nav button[aria-current=step],.probe[aria-pressed=true]{background:var(--tint-active);box-shadow:inset 3px 0 var(--accent)}
+nav button[aria-current=step] :is(b,i){color:var(--accent);font-weight:700}
+nav button:focus-visible,.probe:focus-visible{outline-offset:-3px}
+article{padding:23px clamp(22px,2.5vw,38px)}
+#stamp{font:13px/1.6 var(--mono);color:var(--muted)}
+#panel h2{font-size:23px;margin:8px 0 6px}
+#panel>p{font-size:14px}
+.pill{font-size:13px;color:var(--muted);font-weight:600}
+.pill:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 7px 2px 0}
+.pill.ok{color:var(--green)}
+.pill.bad,.tile.bad em,.red{color:var(--red)}
+.pill.warn{color:var(--gold)}
+.probes{margin:20px 0;border-block:1px solid var(--line)}
+.probe{width:100%;display:grid;grid-template-columns:1.1fr 1fr 1fr .8fr;align-items:center;gap:12px;
+ padding:11px 20px;border-radius:0;text-align:right;border:0;border-top:1px solid var(--line)}
+.probe>:first-child{text-align:left}
+.probe:not(button){font-size:13px;color:var(--muted);padding-block:8px;background:var(--soft);border:0}
+.probe>div{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.probe>div b{font:600 15px/1.4 var(--mono)}
+.probe>b,.probe strong{font-weight:600}
+.probe strong{font-size:17px}
+.probe[aria-pressed=true]>div b{color:var(--accent)}
+#detail> b{font-weight:600}
+.compare,.counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:17px 0}
+.compare{border-block:1px solid var(--line);padding:18px 0}
+.counts{grid-template-columns:repeat(4,minmax(0,1fr));margin:13px 0 15px}
+.tile,.counts>div{padding:0 20px}
+.tile+.tile,.counts>div+div{border-left:1px solid var(--line)}
+.tile:first-child,.counts>div:first-child{padding-left:0}
+.tile:last-child,.counts>div:last-child{padding-right:0}
+.tile em,.counts b{display:block;font:600 26px/1.4 var(--sans)}
+.tile em{color:var(--accent);letter-spacing:-.02em}
+.tile p{font-size:14px}
+.highlight{border-left:2px solid var(--accent);padding:1px 0 1px 16px;margin:20px 0}
+.highlight b{font-size:16px;font-weight:600}
+.highlight p{font-size:14px;margin-top:3px}
+#panel code,.more code{color:var(--accent);font-size:14px}
+#trace{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.pager{margin-top:20px}
+.pager span{font:13px var(--mono);color:var(--muted)}
+.primary{background:var(--navy);color:white;border-color:var(--navy)}
+.primary:hover{background:var(--accent)}
+#prev:enabled:hover{border-color:var(--accent);color:var(--accent)}
+.device{display:grid;grid-template-columns:1.1fr minmax(130px,1.8fr) 75px 68px;gap:18px;align-items:center;
+ border-bottom:1px solid var(--line);padding:14px 0}
+.device small{display:block}
+.device>b{font:600 15px var(--mono);text-align:right}
+.device .pill{text-align:right}
+.bar{height:7px;background:var(--line);position:relative}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar:after{content:"";position:absolute;left:83.3333%;top:-5px;bottom:-5px;width:2px;background:var(--navy)}
+.bar i.violation{background:var(--red)}.bar i.critical{background:var(--gold)}
+.more{padding:13px 20px;border:1px solid var(--line);border-radius:6px;background:white}
+.more p{margin:9px 0;font-size:14px}
+.muted{font-size:13px}
+@media(max-width:950px){
+ nav button{padding-inline:15px;grid-template-columns:22px minmax(0,1fr)}
+ .device{gap:8px}
+}
+@media(max-width:860px){
+ #layout{grid-template-columns:minmax(0,1fr)}
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 0;border-right:0;border-bottom:1px solid var(--line);padding:6px}
+ nav>div,nav button small{display:none}
+ nav button{grid-template-columns:20px 1fr;gap:4px;padding:9px 7px}
+ nav button b{font-size:14px}nav button i{grid-row:auto;font-size:12px;align-self:center}
+ article{padding:18px}
+}
+@media(max-width:600px){
+ body{font-size:14px}main{padding:19px 0 25px}h1{font-size:22px}h2{font-size:18px}
+ small,footer{font-size:12px}
+}
+@media(max-width:600px){
+ .chips{font-size:12px;margin-top:10px;gap:7px 12px}
+ .chips span+span:before{display:none}
+ #layout{margin-top:16px}article{padding:14px}#panel h2{font-size:19px}
+ nav button{display:block;padding:9px 0;text-align:center;line-height:1.45}
+ nav button[aria-current=step]{box-shadow:inset 0 -2px var(--accent)}
+ nav button i{display:none}nav button b{font-size:13px}
+ .probe{gap:4px;padding:10px 6px;grid-template-columns:1.18fr 1fr .9fr .9fr;font-size:13px}
+ .probe>div{display:grid;gap:1px}.probe>div b,.probe strong{font-size:14px}
+ .probe:not(button){font-size:12px}
+ .compare{grid-template-columns:1fr;gap:12px;padding:12px 0}
+ .tile{padding:0}.tile+.tile{padding:12px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .tile em{font-size:21px}.highlight{padding-left:11px}.highlight b{font-size:15px}
+ .counts>div{padding:0 9px}.counts b{font-size:21px}
+ .device{grid-template-columns:minmax(0,1fr) 60px 55px;gap:5px}.device>b{font-size:13px}
+ .bar{grid-row:2;grid-column:1/-1;height:6px;margin:5px 0}
+ #stamp{font-size:12px}.pager button{padding:6px 10px}
+ .more{padding:12px 14px}
+}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="wordmark"><!--BRAND--><small>Agent 会话</small></div><span class="edition">MCP　/　LOCAL REVIEW</span></div></header>
+<header><div class="wrap"><div class="wordmark"><!--BRAND--><small>Agent 会话</small></div><span class="edition">MCP　/　本机实测</span></div></header>
 <main>
-<h1>同样能补齐 4 项，先查哪条电源？</h1>
+<h1>缺失电压的补录顺序</h1>
 <p id="intro"></p>
 <div class="chips" id="meta"></div>
 <div id="layout">
-<nav aria-label="按工具调用顺序回看"><div>本机实测　·　调用顺序</div></nav>
+<nav aria-label="按工具调用顺序回看"><div>工具调用记录</div></nav>
 <article>
  <div class="spread"><span id="stamp"></span><span class="pill" id="badge"></span></div>
  <section id="panel" aria-live="polite"></section>
@@ -128,8 +199,8 @@ function details(event){
 }
 function priority(){
  badge(d.priority.fallback?"已按约定调整":"模型选择已核对",d.priority.fallback?"warn":"ok");
- title("如果只能先补一条电压");
- line("第一步看有多少项只缺这条电压。本例同分时先核对假设电压较高的网络。点选一行，查看从同一份报告单独补录的结果。");
+ title("单独补录一条网络");
+ line("选择一行，比较从同一份初审报告出发，只补这一路电压后的结果。");
  const table=box(view,"probes"), head=box(table,"probe");
  ["网络","假设电位","可判定","新违规"].forEach(t=>out(head,"span",t));
  const bts=attempts.map(e=>{
@@ -223,7 +294,15 @@ function render(e){
 const tabs=d.events.map((e,i)=>{
  const button=out($("nav"),"button");button.dataset.key=e.key;
  out(button,"i",serial(i+1));out(button,"b",names[e.key][0]);out(button,"small",names[e.key][1]);
- button.onclick=()=>go(i);return button;
+ button.onclick=()=>go(i);
+ button.onkeydown=event=>{
+   const direction={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[event.key];
+   if(!Number.isInteger(direction)||event.altKey||event.ctrlKey||event.metaKey)return;
+   event.preventDefault();
+   const target=tabs[i+direction];
+   if(target){target.focus();target.click()}
+ };
+ return button;
 });
 let current=0;
 function go(i){
@@ -235,9 +314,9 @@ function go(i){
  view.replaceChildren();render(e);$("#trace").open=false;details(e);
 }
 $("#prev").onclick=()=>go(current-1);$("#next").onclick=()=>go((current+1)%tabs.length);
-$("#intro").textContent="Qwen 选了 "+pick+"。"+(d.priority.fallback?"按本例同分规则先查 "+used+"，会提前看到什么？":"点选网络，比较三个不同起点。");
+$("#intro").textContent="两条网络各能补齐 4 项检查。Qwen 选择 "+pick+"，"+(d.priority.fallback?"宿主按同分规则先查 "+used+"。":"点选网络可比较三种补录结果。");
 const meta=$("#meta");
-for(const t of ["合成网表","Qwen2.5 · 1.5B","3 次本机推理",d.events.length+" 次 MCP 工具调用","另做 "+all.alternatives.length+" 次单网对照"])pill(meta,t);
+for(const t of ["合成网表","Qwen2.5 · 1.5B","3 次本机推理",d.events.length+" 次 MCP 工具调用","另做 "+all.alternatives.length+" 次单网对照"])out(meta,"span",t);
 const desc=$("#notes");
 out(desc,"p","记录开始时间　"+d.started_utc+"　·　MCP "+d.handshake.protocol+"　·　裕量哨兵 "+d.version);
 out(desc,"p","在解压后的项目根目录运行以下命令。程序核对三次模型请求的摘要，重放保存的回答，重新启动本地 MCP 服务，执行九次工具调用和两次独立补录对照。");

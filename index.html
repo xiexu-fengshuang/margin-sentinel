@@ -6,160 +6,230 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; frame-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>裕量哨兵 · 原理图裕量审查</title>
 <style>
-:root{--ink:#1d1d1a;--body:#56554e;--line:#d8d5cb;--accent:#b13921;--page:#f8f7f2;--heading:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif}
+:root{
+ --ink:#132627;--body:#526665;--line:#dce4e2;--accent:#086654;--page:#f3f6f5;--navy:#102828;
+ --mint:#a8e6cf;--red:#af3730;--gold:#885610;--soft:#f6f9f8;
+ --mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+ font:16px/1.65 "Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+ color:var(--ink);background:var(--page);font-variant-numeric:tabular-nums
+}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--page);font:16px/1.7 "Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.4;font-weight:650;letter-spacing:-.015em}
+h1{font-size:clamp(24px,2.2vw,34px)}h2{font-size:23px}h3{font-size:17px}
 [hidden]{display:none!important}
-h1,h2,h3,p{margin:0}
 a{color:var(--accent);text-decoration:none;text-underline-offset:4px}
 button{cursor:pointer;font:inherit;color:inherit;border:0;background:none;padding:0}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-header,nav,.brand,.row,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px}
-header,main,footer{width:min(1380px,91%);margin:auto}
-header{padding:22px 0;border-bottom:1px solid var(--line)}
-nav{gap:30px;font-size:15px}nav a{color:var(--ink)}
-nav a:hover,.media a:hover,.mine:hover,.bench a:hover,.panel a:hover{text-decoration:underline;color:var(--accent)}
-.brand{gap:13px;font-size:23px;font-weight:660;letter-spacing:2px}
-.brand span,.num{font:500 14px/1.55 Consolas,monospace;letter-spacing:.045em;color:var(--body)}
-.hero{display:grid;grid-template-columns:minmax(0,31fr) minmax(0,64fr);gap:5%;align-items:center;padding:32px 0 43px}
-.eyebrow{font-size:15px;letter-spacing:.08em;color:var(--accent);font-weight:550}
-h1{font:660 clamp(40px,4.45vw,69px)/1.26 var(--heading);margin:20px 0 24px;letter-spacing:-.04em}
-.text p{color:var(--body);max-width:24em;line-height:1.95}
-.text .actions{display:flex;align-items:center;gap:18px 24px;flex-wrap:wrap;margin-top:32px}
-.action{display:inline-flex;align-items:center;gap:23px;background:var(--ink);color:white;padding:11px 19px;font-weight:550}
-.action:hover{background:var(--accent)}
-.mine{color:var(--ink);font-size:15px;border-bottom:1px solid #96958f}
-.media{min-width:0}
-.films{display:flex;align-items:stretch;gap:clamp(14px,2.3vw,38px);margin-bottom:14px}
-.films button{font-size:15px;white-space:nowrap;color:var(--body);border-bottom:2px solid transparent;padding:4px 0 9px}
-.films button[aria-pressed=true]{color:var(--ink);font-weight:660;border-color:var(--accent)}
+button,a{touch-action:manipulation}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+::selection{color:#0d2f27;background:#bee9da}
+header{background:var(--navy);color:white}
+.mast,main,footer{width:min(1360px,92%);margin:auto}
+.mast,.brand,.build,nav,.row,.page-title>div,.mine,footer{display:flex;align-items:center}
+.mast{min-height:68px;gap:clamp(30px,6vw,105px)}
+.brand{font-weight:650;letter-spacing:.06em;font-size:19px;gap:12px;white-space:nowrap}
+.resistor{color:var(--mint)}
+.build{margin-left:auto;gap:8px;font-size:13px;color:#c2d5d0;white-space:nowrap}
+.build span{font:13px var(--mono);color:#a3bdb6;margin-left:4px}
+nav{gap:clamp(22px,2.65vw,42px);align-self:stretch;align-items:stretch}
+nav a{display:flex;align-items:center;position:relative;color:#cadad7;font-size:15px;white-space:nowrap}
+nav a[aria-current],nav a:hover{color:white}
+nav a[aria-current]::after{content:"";position:absolute;bottom:0;width:100%;height:3px;background:var(--mint)}
+header :focus-visible{outline-color:var(--mint)}
+.row,footer{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-title{margin:30px 0 24px}
+.page-title p{margin-left:20px;padding-left:20px;border-left:1px solid #bdccc8;color:var(--body);font-size:15px}
+.mine{gap:18px;border-radius:6px;padding:10px 17px;color:white;background:var(--accent);font-weight:550;font-size:14px}
+.mine svg{width:18px;height:18px}
+.mine:hover{background:#085546}
+.hero{display:grid;grid-template-columns:minmax(0,1.82fr) minmax(370px,1fr);align-items:start;gap:24px;scroll-margin-top:16px}
+.hero:not(.wide){scroll-margin-top:210px}
+.media,.meter,.sheet{background:white;border:1px solid #d6e0de;border-radius:10px;box-shadow:0 2px 3px #1a383405;min-width:0}
+.media{overflow:hidden}
+.films{display:flex;gap:clamp(16px,2.1vw,36px);padding:0 24px;min-height:58px}
+.films button{position:relative;display:flex;align-items:center;font-size:15px;white-space:nowrap;color:var(--body)}
+.films button[aria-pressed=true]{font-weight:650;color:var(--accent)}
+.films button[aria-pressed=true]:not(#theater)::after{content:"";height:3px;width:100%;background:var(--accent);position:absolute;bottom:0}
 .films button:hover,.segments button:hover{color:var(--accent)}
-.films span,.transcript time{font:400 14px/1.3 Consolas,monospace}
+.films span,.transcript time{font:400 13px/1.3 var(--mono)}
 .films button i{font-style:normal}
-#theater{margin-left:auto;display:inline-flex;gap:9px;align-items:center;font-size:14px}
+#theater{margin-left:auto;gap:8px}
 #theater svg{stroke:currentColor;stroke-width:1.6;fill:none}
-.screen{position:relative;background:#121310}
-#begin{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4% 3.6% 0}
-#begin svg{width:clamp(38px,5vw,68px);height:auto;border-radius:100%;background:#fffdf7;fill:var(--ink);box-shadow:0 1px 8px #0002}
-#begin:hover svg,#begin:focus-visible svg{background:var(--accent);fill:white}
-video{display:block;width:100%;aspect-ratio:16/9;background:#111}
-.segments{display:flex;gap:0;margin-top:15px}
-.segments button{flex:1;font-size:14px;border-top:3px solid var(--line);padding:10px 1px 8px;color:var(--body)}
+.screen{position:relative;background:#0b1615}
+#begin{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4.5% 4% 0}
+#begin svg{width:clamp(42px,4.6vw,70px);height:auto;border-radius:50%;background:#fff;fill:var(--ink);box-shadow:0 2px 18px #0003}
+#begin:focus-visible{outline-offset:-5px;outline-color:var(--mint)}
+#begin:hover svg,#begin:focus-visible svg{background:var(--mint);transform:scale(1.05)}
+video{display:block;width:100%;aspect-ratio:16/9;background:#071817}
+.segments{display:flex;margin:4px 22px 0}
+.segments button{position:relative;flex:1;font-size:14px;border-top:2px solid var(--line);padding:9px 1px;color:var(--body)}
 .segments button[aria-current=true]{border-color:var(--accent);color:var(--accent);font-weight:650}
-.read{border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:15px}
-.read summary{cursor:pointer;padding:12px 1px;min-height:3.5em;line-height:1.8}
-.read summary b,.read time{color:var(--accent);margin-right:10px}
-.read summary::marker{color:var(--accent)}
-.transcript{max-height:17em;overflow-y:auto;border-top:1px solid var(--line)}
-.transcript button{display:flex;width:100%;align-items:baseline;text-align:left;padding:10px;gap:8px}
-.transcript button:hover,.transcript button[aria-current=true]{background:#ede9df}
-.media .row{gap:10px;margin-top:12px;color:var(--body);font-size:13px}
-.media a{color:var(--ink)}
+.read{font-size:14px}
+.read summary{display:flex;gap:14px;align-items:center;cursor:pointer;min-height:56px;padding:12px 23px;line-height:1.8}
+.read summary::-webkit-details-marker{display:none}
+.read summary::after{content:"";margin-left:auto;border:solid #647573;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:7px;height:7px;flex:none}
+.read[open] summary::after{transform:rotate(225deg)}
+.read summary b{border:1px solid #a7b7b4;color:var(--body);font-size:12px;line-height:1.6;padding:0 5px;white-space:nowrap;border-radius:3px;font-weight:500}
+.read time{color:var(--accent);margin-right:6px}
+.transcript{max-height:16em;overflow:auto;border-block:1px solid var(--line)}
+.transcript button{display:flex;width:100%;align-items:baseline;text-align:left;padding:10px 22px;gap:10px}
+.transcript button:hover,.transcript button[aria-current=true]{background:#eaf4f0}
+.transcript :focus-visible,.read summary:focus-visible{outline-offset:-3px}
+.media .row{font-size:13px;color:var(--body);padding:13px 23px 16px}
+.media .row a{color:var(--body)}
+.media a:hover,.meter a:hover,.panel a:hover,.bench a:hover{text-decoration:underline}
+#replay{display:flex;align-items:center;gap:12px;padding:11px 16px;margin:4px 22px 0;background:#edf6f3;color:var(--accent);border-radius:5px;line-height:1.55;font-size:14px}
+#replay em{font-style:normal;white-space:nowrap;font-weight:650;border-right:1px solid #bed6ce;padding-right:12px}
+#replay strong{font-weight:500;margin-right:auto}
+#replay i{font-style:normal;font-size:18px;line-height:1}
+.media #replay:hover{background:#deefe9;text-decoration:none}
 @media(min-width:960px){
-  .hero.wide{grid-template-columns:minmax(0,1fr);width:min(100%,max(820px,137vh));margin:auto;padding-top:16px}
-  .hero.wide .text{display:none}
+ .hero.wide{grid-template-columns:minmax(0,1fr);width:min(100%,max(840px,148vh));margin:auto}
+ .hero.wide .meter{display:none}
 }
-section{margin:44px 0}
-h2{font-size:26px;font-weight:630}
-h3{font-size:19px}
-.note,small,footer{font-size:14px;color:var(--body)}
-.bench{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:6%;padding:30px 0;border-block:1px solid var(--ink);margin:0}
-.bench p,.extra p,.card p,.panel p{color:var(--body);font-size:15px;margin-top:7px}
-.bench .num,.extra .num,.card .num{display:block;color:var(--accent);margin-bottom:9px}
-.bench a{font-weight:600}
-.command{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;background:var(--ink);color:white;overflow-wrap:anywhere;margin:12px 0}
-code{font-family:Consolas,monospace;font-size:15px}
-.command button{border:1px solid #aaa99e;padding:4px 10px;font-size:13px;flex-shrink:0}
+/* Interactive power curve */
+.meter{--signal:var(--gold);align-self:stretch;display:flex;flex-direction:column}
+.meter[data-level=violation]{--signal:var(--red)}
+.meter-title{min-height:59px;border-bottom:1px solid var(--line);padding:0 6%}
+.meter-title h2{font-size:17px;display:flex;align-items:center;gap:11px}
+.meter-title svg{color:var(--accent)}
+.meter a{font-size:14px;font-weight:550}
+.meter-inner{padding:5% 6% 5%;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.rating{font-size:14px;color:var(--body);display:flex;align-items:center;gap:10px}
+.rating i{width:3px;height:3px;background:#849692;border-radius:50%}
+.readings{padding-top:6px}
+.readings div:last-child{text-align:right}
+.readings label,.readings span{color:var(--body);font-size:14px}
+.readings output{display:block;font-size:clamp(30px,3.05vw,46px);line-height:1.25;font-weight:620;letter-spacing:-.035em}
+#power-reading,#trial-verdict,#cursor,#power-level{color:var(--signal)}
+#power-level{font-weight:600;margin-left:8px}
+.plot{min-width:0;touch-action:pan-y;cursor:crosshair}
+#power-plot{display:block;width:100%;overflow:visible;font:13px var(--mono);user-select:none}
+.ticks{stroke:#b5c7c3;stroke-width:1;fill:none}
+.axis{fill:var(--body)}
+.reference{fill:var(--gold);font:13px var(--sans, "Microsoft YaHei UI",sans-serif)}
+.rail-scale{margin:-5px calc(5.5% - 9px) 0 calc(9.5% - 9px);position:relative;display:flex;align-items:center;height:26px}
+.rail-scale::before{content:"";position:absolute;inset:calc(50% - 2px) 9px auto;height:4px;border-radius:3px;background:linear-gradient(to right,var(--accent) 0 var(--progress),#d6e1de var(--progress))}
+.rail-scale i{position:absolute;left:9px;right:9px;top:3px;bottom:3px;pointer-events:none}
+.rail-scale i::before{content:"";position:absolute;top:2px;left:var(--limit-x);height:16px;width:2px;background:#a27c4d}
+#rail-trial{appearance:none;position:relative;background:transparent;width:100%;margin:0;height:34px;z-index:1;cursor:ew-resize}
+#rail-trial::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:white;border:4px solid var(--accent);border-radius:50%;box-shadow:0 1px 4px #10282830}
+#rail-trial::-moz-range-thumb{width:10px;height:10px;background:white;border:4px solid var(--accent);border-radius:50%}
+.scale-labels{display:flex;gap:8px;justify-content:space-between;font-size:13px;color:var(--body)}
+#rail-threshold{font-family:inherit}
+.controls{gap:8px;flex-wrap:wrap}
+.controls div{display:flex;gap:6px}
+.controls button{font-size:14px;padding:5px 12px;border:1px solid #c7d5d2;border-radius:5px;font-weight:550}
+.controls button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:white}
+.controls button:hover{border-color:var(--accent)}
+#trial-verdict{font-size:14px;font-weight:600}
+.mid{border-top:1px solid var(--line);padding-top:18px;margin-top:5px}
+.mid h3{font-size:15px}.mid p{font-size:15px;margin:6px 0 3px}.mid small{display:block;font-size:13px;color:var(--body);line-height:1.6}
+/* The report directory keeps the comparison data visible in a single line of sight. */
+.bench,.panel{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:start;padding:32px;margin:28px 0}
+.bench>div,.panel>div{min-width:0}
+.num,.note,footer{color:var(--body);font-size:14px}
+.num{display:block;font-size:13px;letter-spacing:.01em}
+.bench h2{margin-top:10px}
+.bench p,.panel p{font-size:15px;line-height:1.8;color:var(--body);margin:9px 0}
+.bench a,.panel a{font-weight:550;font-size:14px}
+.command{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 12px 18px;border-radius:6px;color:white;background:var(--navy);margin:12px 0}
+code{font:14px/1.55 var(--mono);overflow-wrap:anywhere}
+.command button{border:1px solid #75928b;padding:5px 10px;font-size:13px;flex-shrink:0;border-radius:4px}
 .command button:hover,.command button:focus-visible{background:white;color:var(--ink)}
-.extra{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line);color:var(--ink);padding:24px 0}
-.extra b{color:var(--accent);font-size:15px}.extra strong{color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3%;margin:25px 0 5px}
-.card{display:block;border-top:1px solid var(--line);padding:18px 0 26px;color:var(--ink)}
-.card .row{gap:10px;margin-bottom:7px}.card .row b{font-size:20px}
-.card:hover h3,.extra:hover h3{color:var(--accent)}
-.panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink);gap:6%;padding-top:32px}
-.panel p{margin:9px 0}
-footer{padding:18px 0 32px;border-top:1px solid var(--line);gap:8px}
-@media(max-width:1080px){
-  .hero{gap:4%;grid-template-columns:minmax(0,31fr) minmax(0,65fr)}
-  .text .actions{gap:14px;margin-top:20px}.text p{font-size:15px}
-  .bench{grid-template-columns:minmax(0,1fr);gap:10px}
+#reports,.models{margin-top:42px;scroll-margin-top:20px}
+.models h2,#reports>.row{margin-bottom:17px}
+.extra,.card{display:flex;align-items:center;justify-content:space-between;gap:20px;color:var(--ink);padding:22px 25px}
+.extra+.extra{border-top:1px solid var(--line)}
+.extra b{color:var(--accent);font-size:14px;font-weight:550;white-space:nowrap}
+.extra p,.card p{font-size:14px;color:var(--body);max-width:66em}
+.extra h3,.card h3{margin:6px 0 5px}
+.extra:hover,.card:hover{background:var(--soft)}
+.extra:hover h3,.card:hover h3{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.card{display:block}
+.card:not(:nth-child(3n+1)){border-left:1px solid var(--line)}
+.card:nth-child(n+4){border-top:1px solid var(--line)}
+.card .row b{font-size:17px;color:var(--accent);font-weight:500}
+.grid,.models .sheet,.lab{overflow:hidden}
+.lab{margin-top:20px}
+.panel h3{font-size:19px}
+.below{margin-bottom:24px}
+footer{padding:18px 0 30px;border-top:1px solid #cbd6d3}
+@media(max-width:1180px){
+ .mast,main,footer{width:94%}
+ .hero{gap:16px;grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr)}
+ .films{padding:0 17px;gap:17px}
+ .meter-inner{padding:16px 20px;gap:10px}
+ .readings{padding-top:0}.rating{font-size:13px}
+ .mid p{font-size:14px}.controls button{padding:5px 10px}
+ .extra,.card{padding:20px}.bench,.panel{padding:24px;gap:4%}
 }
 @media(max-width:959px){
-  #theater{display:none}
-  .hero{grid-template-columns:minmax(0,1fr);gap:34px;padding:19px 0 31px}
-  .media{grid-row:1}.text p{max-width:42em}.text br{display:none}
-  h1{font-size:clamp(30px,5.35vw,44px);margin:10px 0}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{grid-template-columns:minmax(0,1fr);gap:28px}
-  .brand{font-size:20px}nav{gap:15px;font-size:14px}
+ #theater{display:none}
+ .hero{grid-template-columns:minmax(0,1fr);gap:20px}
+ .meter-inner{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;column-gap:6%;padding:22px 30px}
+ .meter-title{padding:0 30px}
+ .rating{grid-area:1/2}.readings{grid-area:2/2}.plot{grid-area:1/1/4}.rail-scale{grid-area:4/1}
+ .scale-labels{grid-area:3/2}.controls{grid-area:4/2}.mid{grid-column:1/-1}
+ .mast{gap:28px}.brand{font-size:17px;gap:8px}.build span{display:none}
+ nav{gap:19px}nav a{font-size:14px}
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .card:not(:nth-child(3n+1)){border-left:none}.card:nth-child(2n){border-left:1px solid var(--line)}
+ .card:nth-child(3){border-top:1px solid var(--line)}
+ .bench,.panel{grid-template-columns:1fr;gap:16px}
 }
-@media(max-width:640px){
-  header{gap:13px;padding:12px 0}nav{gap:6px;width:100%;font-size:12px}
-  .hero{padding-top:14px;gap:24px}
-  .films{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px}
-  .films button{font-size:14px;line-height:1.55;padding:3px 0 6px}
-  .films button span{display:block;font-size:13px}.films button i{display:none}
-  .segments{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px}
-  .segments button{font-size:13px;padding:8px 3px;border-top-width:2px}
-  .read,.transcript time{font-size:14px}.read summary{min-height:5.45em;padding:10px 0}
-  .grid{grid-template-columns:1fr;margin-top:14px}.row{gap:5px}
-  h2{font-size:21px}h3{font-size:18px}.media .row{font-size:12px}
-  .command{gap:8px;padding:12px 10px}code{font-size:13px}.command button{padding:4px 6px}
-  .action,.mine,.eyebrow{font-size:14px}.action{padding:9px 12px;gap:11px}
-  .card,.extra,.bench{padding:19px 0}
-  section{margin:29px 0}
+@media(max-width:740px){
+ .mast{flex-wrap:wrap;gap:8px;padding:13px 0 0}
+ .resistor{width:28px;height:26px}
+ .build span{display:block}
+ nav{order:3;width:100%;gap:5px;justify-content:space-between}
+ nav a{font-size:13px;padding:7px 0 10px}
+ .page-title{margin:18px 0;gap:5px}.page-title>div{display:block}
+ .page-title p{font-size:13px;margin:3px 0 0;border:0;padding:0}
+ .mine{font-size:13px;gap:7px;padding:9px 12px}
+ .meter-inner{display:flex;align-items:stretch;padding:18px 6%;gap:13px}
+ .meter-title{padding:0 6%}.readings output{font-size:36px}
+ .extra{display:block}.extra b{display:block;margin-top:10px}
+ .grid{grid-template-columns:1fr}.card:nth-child(n+2){border-left:0;border-top:1px solid var(--line)}
+ h2{font-size:20px}.models,#reports{margin-top:26px}
+ .bench,.panel{margin:20px 0}
+}
+@media(max-width:600px){
+ .films{padding:0 5px;gap:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:54px}
+ .films button{display:flex;flex-direction:column;justify-content:center;font-size:14px;line-height:1.55;padding:4px 0}
+ .films button span{display:block;font-size:12px}.films button i{display:none}
+ .read summary{padding:10px 13px;gap:9px;font-size:13px;line-height:1.65;min-height:66px}
+ .segments{display:grid;grid-template-columns:repeat(4,1fr);margin:2px 12px}
+ .segments button{font-size:13px;padding:8px 2px}
+ .media .row{padding:11px 14px;gap:6px;font-size:12px}
+ #replay{padding:10px;margin:5px 12px;gap:9px;font-size:13px}
+ #replay em{padding-right:8px}
+ .command{padding:10px 12px}code{font-size:13px}
+ .extra,.card,.bench,.panel{padding:18px}.num{font-size:12px}
+ .note,footer{font-size:13px}footer{align-items:flex-start}
+}
+@media(max-width:389px){
+ h1{font-size:20px}.mine{font-size:12px;padding:8px}.mine svg{width:14px}
+ nav a{font-size:12px}.rating{font-size:12px;gap:6px}
+ .meter-inner{padding:16px 14px}.controls button{padding:5px 9px}
+ .readings output{font-size:30px}.mid small{font-size:12px}
 }
 @media(prefers-reduced-motion:no-preference){
-  button,a{transition:color .15s,background-color .15s,border-color .15s}
+ #begin svg,button,a{transition:color .16s,background-color .16s,border-color .16s,transform .16s}
 }
-.bench{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,94px);padding-block:48px}
-.bench h2{font-family:var(--heading);font-size:clamp(24px,2.2vw,34px);margin:9px 0 12px}
-.command{border-radius:5px}.command button{border-radius:3px}
-.meter{--signal:#ff956c;color:#fffef8;background:#232420;border-radius:8px;padding:clamp(20px,2.5vw,36px);font-size:14px;line-height:1.55;min-width:0}
-.meter[data-level=critical]{--signal:#f2cb84}
-.meter span,.meter label,.meter small{color:#cfcec5;font-size:13px}
-.meter strong{font-weight:550;font-size:15px}
-.readings{margin:24px 0 10px}.readings>div+div{text-align:right}
-.readings output{display:block;font:550 clamp(37px,3.8vw,58px)/1.32 "Bahnschrift","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-#power-reading,#trial-verdict{color:var(--signal)}
-.rail-scale{position:relative;isolation:isolate;margin:0 10px}
-.rail-scale:before{content:"";position:absolute;inset:6px 0;background:repeating-linear-gradient(90deg,#ffffff45 0 1px,transparent 1px 2.5%)}
-.rail-scale i{position:absolute;left:var(--limit-x);top:0;bottom:0;border-left:2px solid #ff946f;pointer-events:none}
-.rail-scale input{position:relative;display:block;width:calc(100% + 20px);margin:0 -10px;height:34px;cursor:ew-resize;accent-color:#f8f7f2;z-index:1}
-.rail-scale input:focus-visible,.meter button:focus-visible{outline-color:#ffa27b}
-.scale-labels{margin:4px 0 17px;display:flex;justify-content:space-between;gap:4px}
-#rail-threshold{color:#ffad8d}
-.meter .controls{border-bottom:1px solid #52534d;padding-bottom:18px;gap:10px}
-.controls div{display:flex;gap:6px}
-.controls button{min-width:60px;padding:6px 10px;border:1px solid #73746c;border-radius:4px;font-weight:600;color:#fff}
-.controls button[aria-pressed=true]{background:#f8f7f2;color:#232420;border-color:#f8f7f2}
-.controls button:hover{border-color:#faf9ef}
-.meter #trial-mid{margin:13px 0 5px;color:#fffef8;font-size:15px}
-@media(max-width:1080px){.bench{gap:25px;grid-template-columns:1fr 1fr}.meter{padding:20px}.controls button{min-width:52px}}
-@media(max-width:899px){.bench{grid-template-columns:minmax(0,1fr);padding-block:28px}.meter{grid-row:1}.bench p{font-size:14px}}
-@media(max-width:520px){.meter{padding:17px}.meter .row:first-child{gap:4px}.meter strong{font-size:14px}.meter small,.meter span{font-size:12px}.meter .readings{margin:17px 0 8px}.readings output{font-size:clamp(31px,9vw,40px)}.controls button{padding:6px 9px;min-width:50px}.meter #trial-mid{font-size:14px;min-height:3.1em}}
-@media(max-width:360px){.controls button{min-width:46px;padding-inline:5px}.controls div{gap:4px}.meter .controls{gap:4px}}
-@media(prefers-reduced-motion:no-preference){.card .row b{transition:transform .18s}.card:hover .row b{transform:translate(3px,-3px)}}
-
-/* A local report can be opened over the film, preserving its exact position. */
-.media #replay{display:flex;align-items:center;justify-content:space-between;gap:8px 13px;
- padding:11px 14px;margin-top:8px;border:1px solid var(--line);background:#fffefa;text-decoration:none;font-size:14px}
-#replay em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
-#replay strong{margin-right:auto;font-weight:550}
-#replay i{font-style:normal;font-size:17px;line-height:1;color:var(--accent)}
-.media #replay:hover{border-color:var(--accent);background:#fff8f3}
 #inspect{width:min(1480px,96vw);height:94vh;height:94dvh;max-width:100%;max-height:100%;padding:0;border:0;color:var(--ink);background:var(--page)}
 #inspect[open]{display:flex;flex-direction:column}
 #inspect::backdrop{background:rgba(18,18,16,.76)}
 body:has(#inspect[open]){overflow:hidden}
 #inspect iframe{min-height:0;flex:1;width:100%;border:0}
-.inspect-bar{background:#23241f;color:white;display:flex;align-items:center;gap:16px;padding:12px 20px;font-size:14px}
+.inspect-bar{background:var(--navy);color:white;display:flex;align-items:center;gap:16px;padding:12px 20px;font-size:14px}
 .inspect-bar b{margin-right:auto;font-weight:500;overflow-wrap:anywhere}
-.inspect-bar a{color:#e6e5de;white-space:nowrap}
+.inspect-bar a{color:#e6eeeb;white-space:nowrap}
 .inspect-bar a:hover{text-decoration:underline}
 .inspect-bar button{white-space:nowrap;padding:6px 12px;color:white;border:1px solid #797a72;border-radius:4px}
 .inspect-bar #resume{background:var(--page);color:var(--ink);border-color:var(--page);font-weight:600}
-.inspect-bar button:focus-visible,.inspect-bar a:focus-visible{outline-color:#fc997c}
+.inspect-bar button:focus-visible,.inspect-bar a:focus-visible{outline-color:var(--mint)}
 @media(max-width:720px){
  .media #replay{padding:10px;gap:8px;font-size:13px}#replay em{font-size:12px}
  #inspect{width:100%;height:100vh;height:100dvh}
@@ -170,20 +240,20 @@ body:has(#inspect[open]){overflow:hidden}
 </head>
 <body>
 <header>
-<div class="brand"><svg width="41" height="24" viewBox="0 0 92 44" aria-hidden="true"><path d="M0 22H18M18 9H73V35H18ZM73 22H92" fill="none" stroke="#ba3d21" stroke-width="6"/></svg>裕量哨兵 <span>v0.9.0</span></div>
-<nav aria-label="演示导航"><a href="#watch">演示</a><a href="#workbench">审查台</a><a href="#agent">Agent 实测</a><a href="#reports">交互报告</a><a href="#run">运行与证据</a></nav>
+ <div class="mast">
+  <div class="brand"><svg class="resistor" width="34" height="32" viewBox="0 0 34 32" aria-hidden="true" fill="none"><path d="M2 24V10l6-4 9 11 9-11 6 4v14l-6 3V15M8 15v12l-6-3" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="m13 21 4 5 4-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>裕量哨兵</div>
+  <nav aria-label="演示导航">
+   <a href="#watch" aria-current="location">演示台</a><a href="#workbench">本机审查</a><a href="#agent">Agent 实测</a><a href="#reports">交互报告</a><a href="#run">复验记录</a>
+  </nav>
+  <span class="build"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="16" height="11" rx="1.4"/><path d="M6 17h8m-4-3v3"/></svg>离线版 <span>v0.9.0</span></span>
+ </div>
 </header>
 <main>
+<div class="page-title row">
+ <div><h1>原理图裕量审查</h1><p>嘉立创 EDA 专业版</p></div>
+ <a class="mine" href="#workbench">审查自己的网表 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></a>
+</div>
 <div class="hero" id="watch">
- <div class="text">
-  <div class="eyebrow">嘉立创 EDA 专业版</div>
-  <h1>原理图<br>裕量审查</h1>
-  <p>从一颗 10 kΩ 电阻开始，看公差如何改变功耗。再回到图纸定位越限器件，核对模型引用的手册原文。</p>
-  <div class="actions">
-   <a class="action" href="demo/corners.study.html">试算 49 V <span>→</span></a>
-   <a class="mine" href="#workbench">审查自己的网表 ↓</a>
-  </div>
- </div>
  <div class="media">
   <div class="films" role="group" aria-label="选择演示视频">
    <button type="button" data-film="contest" id="contest-film" aria-pressed="true">参赛版<span><i> · </i>2:00</span></button>
@@ -282,31 +352,57 @@ body:has(#inspect[open]){overflow:hidden}
   <div class="row" data-links="main" data-poster="demo/walkthrough-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-v0.9.mp4">视频文件</a>　<a href="demo/walkthrough.srt">字幕</a>　<a href="demo/walkthrough-evidence.json">运行记录</a></span></div>
   <div class="row" data-links="agent" data-poster="demo/agent-cover.png" hidden><span>1080p · 中文字幕 · 无音轨</span><span><a href="demo/margin-sentinel-agent.mp4">视频文件</a>　<a href="demo/agent.srt">字幕</a>　<a href="docs/agent-session.json">会话记录</a></span></div>
  </div>
+ <section class="meter" id="practice" hidden aria-labelledby="meter-title">
+  <div class="row meter-title"><h2 id="meter-title"><svg width="32" height="18" viewBox="0 0 32 18" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M0 9h7m18 0h7M7 4h18v10H7z"/></svg>R1 功率试算</h2><a href="demo/corners.study.html">公差报告 ↗</a></div>
+  <div class="meter-inner">
+   <div class="rating">阻值 9.5 kΩ <i></i> 额定 250 mW <i></i> 直流假设</div>
+   <div class="readings row">
+    <div><label for="rail-trial">BUS 电压</label><output id="rail-reading" for="rail-trial"></output></div>
+    <div><span>功率占用<b id="power-level"></b></span><output id="power-reading" for="rail-trial"></output></div>
+   </div>
+   <div class="plot">
+    <svg id="power-plot" viewBox="0 0 400 186" aria-hidden="true">
+     <g class="ticks" stroke-dasharray="2 3"><path d="M38 23H378 M38 88H378 M38 153H378 M38 23V153 M123 23V153 M208 23V153 M293 23V153 M378 23V153"/></g>
+     <g class="axis"><text x="0" y="8">mW</text><text x="0" y="27">300</text><text x="0" y="92">250</text><text x="0" y="157">200</text>
+      <g text-anchor="middle"><text x="38" y="177">45</text><text x="123" y="177">47</text><text x="208" y="177">49</text><text x="293" y="177">51</text><text x="378" y="177">53 V</text></g>
+     </g>
+     <path id="area" fill="#edf6f2"/>
+     <path d="M38 88H378" stroke="#a37648" stroke-dasharray="5 4"/>
+     <text x="44" y="78" class="reference">额定功率</text>
+     <path id="curve" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+     <path id="over" fill="none" stroke="var(--red)" stroke-width="2.4"/>
+     <path id="hairline" stroke="currentColor" opacity=".48" stroke-dasharray="3 3"/>
+     <g id="cursor"><circle r="10" fill="currentColor" opacity=".13"/><circle r="5" fill="currentColor" stroke="white" stroke-width="2"/></g>
+     <g id="callout"><rect width="96" height="26" rx="4" fill="var(--ink)"/><text id="watts" x="48" y="17" text-anchor="middle" fill="white"/></g>
+    </svg>
+   </div>
+   <div class="scale-labels"><span>拖动曲线调压</span><span id="rail-threshold">越限起点 ≈ 48.734 V</span></div>
+   <div class="rail-scale"><input id="rail-trial" type="range" min="45" max="53" step="0.1" value="49" aria-describedby="rail-threshold"><i aria-hidden="true"></i></div>
+   <div class="row controls">
+    <div role="group" aria-label="试用三个假设电压"><button type="button" data-volts="48">48 V</button><button type="button" data-volts="49">49 V</button><button type="button" data-volts="52">52 V</button></div>
+    <strong id="trial-verdict"></strong>
+   </div>
+   <div class="mid"><div class="row"><h3>串联电容的中点</h3><a href="demo/bridge.html">独立算例 ↗</a></div><p id="trial-mid"></p><small>按 U²/R 试算 R1。C3、C4 各为 25 V，中点 MID 未实测。</small></div>
+  </div>
+ </section>
 </div>
-<section id="workbench" class="bench">
+<section id="workbench" class="bench sheet">
  <div>
-  <span class="num">本机审查台　/　Python 3.10+</span>
-  <h2>先试一次，再换成你的网表</h2>
-  <p>拖动 BUS 电压，观察 R1 在哪里触线。到 52 V 时，再看串联电容的中点能否满足两边的耐压要求。</p>
-  <p>完整审查可在 Windows 双击根目录的 <code>workbench.cmd</code>。导入 .enet 网表或选择内置练习，文件留在本机。也可以在本页所在目录运行命令。</p>
+  <span class="num">本机审查台　 /　Python 3.10+</span>
+  <h2>导入自己的网表</h2>
+  <p>Windows 双击解压目录中的 <code>workbench.cmd</code>，选择 <code>.enet</code> 网表，或先用内置样例练习。也可以在项目根目录运行启动命令。文件始终留在本机。</p>
+  <p>已安装支持 CLI 的嘉立创 EDA 专业版时，可把 <code>.eprj3</code> 工程目录拖到启动脚本上。<a href="demo/workbench-c1.png">查看 C1 定位实测图 ↗</a></p>
+ </div>
+ <div>
+  <h3>启动命令</h3>
   <div class="command"><code id="desk-cmd">python -m margin_sentinel.cli workbench</code><button type="button" id="desk-copy" aria-label="复制工作台启动命令">复制</button></div>
-  <p>已安装支持 CLI 的嘉立创 EDA 专业版时，可把 .eprj3 工程目录拖到启动脚本上。<a href="demo/workbench-c1.png">查看 C1 定位实测图 ↗</a></p>
   <p>四个公开工程，补录前后共 <b>6,420 行</b>与独立扫描一致。<a href="docs/workbench-benchmark.json">复验数据 ↗</a></p>
  </div>
- <div class="meter" id="practice" hidden>
-  <div class="row"><strong>内置练习 · 局部试算</strong><span>R1　9.5 kΩ　/　250 mW</span></div>
-  <div class="row readings">
-   <div><label for="rail-trial">BUS 假设电压</label><output id="rail-reading" for="rail-trial"></output></div>
-   <div><span>R1 功率占用</span><output id="power-reading" for="rail-trial"></output></div>
-  </div>
-  <div class="rail-scale"><input id="rail-trial" type="range" min="45" max="53" step="0.1" value="49" aria-describedby="rail-threshold"><i aria-hidden="true"></i></div>
-  <div class="scale-labels"><span>45 V</span><span id="rail-threshold">触线 ≈ 48.734 V</span><span>53 V</span></div>
-  <div class="row controls"><div role="group" aria-label="试用三个假设电压"><button type="button" data-volts="48">48 V</button><button type="button" data-volts="49">49 V</button><button type="button" data-volts="52">52 V</button></div><strong id="trial-verdict"></strong></div>
-  <p id="trial-mid"></p>
-  <small>按 U²/R 计算。C3、C4 各为 25 V，中点 MID 未实测。</small>
- </div>
 </section>
-<a class="extra" id="agent" href="demo/agent.html">
+<section class="models" id="agent">
+<h2>Agent 实测</h2>
+<div class="sheet">
+<a class="extra" id="session" href="demo/agent.html">
  <div><span class="num">本机 Agent 实测　/　Qwen2.5 · 3 次推理 · 9 次 MCP 工具调用</span>
  <h3>同样能补齐 4 项，先查哪条电源？</h3>
  <p>模型选了 VLOGIC。试着切换到 BUS，看看先补哪条电压能更早发现两项违规。每一步都能核对实际调用和结果。</p></div>
@@ -318,9 +414,10 @@ body:has(#inspect[open]){overflow:hidden}
  <p>第一轮有 3 个模型完成流程。切到第二轮，看 LFM 弃答后如何核实 6 V，也可以逐条查看宿主纠正的 6 次网络选择。</p></div>
  <b>对照两轮实测 ↗</b>
 </a>
+</div></section>
 <section id="reports">
-<div class="row"><h2>亲手复核六个问题</h2><span class="note">点击任一报告，浏览器返回即可切换。无需安装软件或联网。</span></div>
-<div class="grid">
+<div class="row"><h2>交互报告</h2><span class="note">选择问题，打开对应报告。所有示例都可离线复核。</span></div>
+<div class="grid sheet">
 <a class="card" href="demo/corners.study.html"><div class="row"><span class="num">01　合成网表</span><b>↗</b></div><h3>同样是 49 V，为什么会越限？</h3><p>点 R1 的“标称阻值”，再点边界 3。阻值下偏 5%，功率占用从 96.0% 升到 101.1%。</p></a>
 <a class="card" href="demo/thresholds.html"><div class="row"><span class="num">02　反算阈值</span><b>↗</b></div><h3>压差到多少时会触线？</h3><p>试把 BUS 从 49 V 调到 48 V，看 R1 从违规回到临界。展开公式可核对 48.734 V 的分界。</p></a>
 <a class="card" href="demo/marginal.study.html"><div class="row"><span class="num">03　自建 EDA 工程</span><b>↗</b></div><h3>这颗电容在图纸哪里？</h3><p>选择 C1 上限格，查看图中红圈。点“候选复验”对比 104% 与 65%，图纸保留原设计。</p></a>
@@ -328,6 +425,7 @@ body:has(#inspect[open]){overflow:hidden}
 <a class="card" href="demo/checklist.html"><div class="row"><span class="num">05　缺失资料</span><b>↗</b></div><h3>应该先确认哪条电压？</h3><p>查看 BUS 影响的检查数，再切到相关压差。即使能算出阈值，电压未知时仍需确认。</p></a>
 <a class="card" href="demo/rechecked.study.html"><div class="row"><span class="num">06　补录后复算</span><b>↗</b></div><h3>填上电压后，结论有什么变化？</h3><p>按示例假设补齐三条电压，9 项待确认变成 2 项违规、1 项临界和 6 项通过。点变化栏追溯原因。</p></a>
 </div>
+<div class="sheet lab">
 <a class="extra" href="demo/paired.html">
  <div><span class="num">补录顺序　/　四条网络 · 七只电容</span><h3>只能核对两条电压，选列表前两条就够了吗？</h3>
  <p>先看 A 和 B，再点 HI 与 LO。四只电容共用两条网络，确认其中一条还不够。试着换搭配，查看每组能补齐哪些电压输入。</p></div>
@@ -353,8 +451,9 @@ body:has(#inspect[open]){overflow:hidden}
  <p>点 Q1 的“源极下移”。栅极 8 V、源极 −5 V，压差为 13 V，达到栅源限值的 <strong>108.3%</strong>。再看 U2 输入掉电时的输出电压。</p></div>
  <b>核对引脚与手册 ↗</b>
 </a>
+</div>
 </section>
-<section id="run" class="panel">
+<section id="run" class="panel sheet">
  <div>
   <h3>本地复验　·　Python 3.10+</h3>
   <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照、串联电容推导、七电容复算、MCP 会话、四模型两轮对照和手册抽取回放通过，报告写入 demo/out/check。</p>
@@ -371,7 +470,7 @@ body:has(#inspect[open]){overflow:hidden}
 </section>
 <p class="note below">工具仅校核指定的直流条件。候选方案只改变计算假设。投板前请核对实际器件、温度、负载和瞬态条件。</p>
 </main>
-<footer><span>MarginSentinel　/　#嘉立创EDA AI生态热身赛</span><a href="LICENSE">MIT License</a></footer>
+<footer><span>MarginSentinel　/　#嘉立创EDA AI生态热身赛</span><a href="#watch">回到演示台 ↑</a><a href="LICENSE">MIT License</a></footer>
 <dialog id="inspect" aria-labelledby="inspect-title">
  <div class="inspect-bar">
   <b id="inspect-title"></b>
@@ -381,6 +480,14 @@ body:has(#inspect[open]){overflow:hidden}
  </div>
 </dialog>
 <script>
+function sectionLabel(){
+ const id=location.hash==="#practice"?"#watch":location.hash==="#boards"?"#run":location.hash;
+ const nav=Array.from(document.querySelectorAll("header nav a"));
+ const current=nav.find(a=>a.hash===id)||nav[0];
+ for(const item of nav)if(item===current)item.setAttribute("aria-current","location");else item.removeAttribute("aria-current");
+}
+sectionLabel();
+window.addEventListener("hashchange",sectionLabel);
 const video=document.querySelector("video"),films=document.querySelectorAll("[data-film]");
 const groups=document.querySelectorAll("[data-chapters]"),links=document.querySelectorAll("[data-links]");
 const transcripts=document.querySelectorAll("[data-lines]"),caption=document.querySelector("#caption");
@@ -435,7 +542,7 @@ const reviewLinks={
   [88,"demo/agent.html#candidate","对照换料前后的判定"],
   [97,"demo/agents.html","对照四个模型的两轮结果"],
   [107,"#boards","查看公开工程复验记录"],
-  [113,"#workbench","拖动 BUS 电压，亲手试算"]
+  [113,"#practice","拖动 BUS 电压，亲手试算"]
  ],
  main:[
   [0,"demo/corners.study.html","在 49 V 下比较两组功率"],
@@ -471,7 +578,11 @@ function updateReplay(t){
 replay.onclick=event=>{
  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
  video.pause();
- if(replay.target==="_self"||!inspect.showModal)return;
+ if(replay.target==="_self"){
+   sizePlayer(false);
+   return;
+ }
+ if(!inspect.showModal)return;
  event.preventDefault();
  const text=replay.querySelector("strong").textContent;
  const frame=document.createElement("iframe");
@@ -568,15 +679,48 @@ btn.onclick=async()=>{
  const resistance=9500,limit=.25,threshold=Math.sqrt(resistance*limit);
  const volts=n=>Number(n.toFixed(1))+" V";
  panel.style.setProperty("--limit-x",100*(threshold-Number(rail.min))/(Number(rail.max)-Number(rail.min))+"%");
+ const chart=document.getElementById("power-plot");
+ const x=v=>38+(v-45)*42.5,y=v=>153-(1000*v*v/resistance-200)*1.3;
+ const line=(a,b)=>Array.from({length:49},(_,i)=>{
+   const u=a+(b-a)*i/48;
+   return (i?"L":"M")+x(u).toFixed(2)+" "+y(u).toFixed(2);
+ }).join("");
+ document.getElementById("curve").setAttribute("d",line(45,threshold));
+ document.getElementById("over").setAttribute("d",line(threshold,53));
+ document.getElementById("area").setAttribute("d",line(45,53)+"L378 153H38Z");
+ function updatePlot(v,mw){
+  const px=x(v),py=y(v);
+  panel.style.setProperty("--progress",(v-45)*12.5+"%");
+  document.getElementById("hairline").setAttribute("d","M"+px+" "+py+"V153");
+  document.getElementById("cursor").setAttribute("transform","translate("+px+","+py+")");
+  const left=px>271?px-108:px+12;
+  document.getElementById("callout").setAttribute("transform","translate("+left+","+Math.min(128,py+(px>271?-31:10))+")");
+  document.getElementById("watts").textContent=mw.toFixed(1)+" mW";
+ }
+ function scrub(e){
+   const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(chart.getScreenCTM().inverse());
+   rail.value=String(45+(point.x-38)/42.5);
+   updateTrial();
+ }
+ chart.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   e.preventDefault();
+   rail.focus({preventScroll:true});
+   chart.setPointerCapture(e.pointerId);
+   scrub(e);
+ };
+ chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))scrub(e)};
  function updateTrial(){
   const v=Number(rail.value),power=v*v/resistance,over=power>=limit;
+  updatePlot(v,power*1000);
   panel.dataset.level=over?"violation":"critical";
   document.getElementById("rail-reading").value=volts(v);
   document.getElementById("power-reading").value=(100*power/limit).toFixed(1)+"%";
-  document.getElementById("trial-verdict").textContent=(power*1000).toFixed(1)+" mW · "+(over?"违规":"临界");
+  document.getElementById("power-level").textContent=over?"违规":"临界";
+  document.getElementById("trial-verdict").textContent=(over?"超出 ":"剩余 ")+Math.abs((power-limit)*1000).toFixed(1)+" mW";
   const lo=volts(v-25);
   const interval=v<50?"两只都不越限，必须满足 "+lo+" < MID < 25 V。":
-   "MID 须同时高于 "+lo+"、低于 25 V。至少一只越限。";
+   "每只须低于 25 V。总压达到 50 V 或更高，至少一只越限。";
   document.getElementById("trial-mid").textContent=interval;
   rail.setAttribute("aria-valuetext",volts(v)+"，功率占用 "+(100*power/limit).toFixed(1)+"%，"+(over?"违规":"临界"));
   for(const b of presets)b.setAttribute("aria-pressed",String(v===Number(b.dataset.volts)));

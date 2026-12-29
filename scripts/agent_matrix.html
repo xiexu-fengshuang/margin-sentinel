@@ -7,63 +7,143 @@
 <title>四个本机模型的 MCP 审查对照 · 裕量哨兵</title>
 <style>
 *{box-sizing:border-box}
-body{color:var(--ink);background:var(--paper);margin:0;font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main,header>div{width:min(1240px,94%);margin:auto}
-header,.line,.tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-
-h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,36px);line-height:1.4}h2{font-size:20px}h3{font-size:16px}
-p{color:var(--muted);margin-top:7px}small{font-size:13px;color:var(--muted)}
-.intro{margin:25px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
-#delta{font-weight:700;font-size:30px;color:var(--accent);line-height:1.3}
-.grid{display:grid;grid-template-columns:minmax(310px,.77fr) minmax(0,1.42fr);gap:18px;align-items:start}
-section,aside{min-width:0;background:white;border:1px solid var(--line);padding:20px 22px;border-radius:7px}
-aside{display:grid;gap:11px}button{font:inherit;color:inherit;border:1px solid var(--line);cursor:pointer;background:white;border-radius:5px;text-align:left}
-button:focus-visible,summary:focus-visible{outline:3px solid #d88b17;outline-offset:2px}
-button:hover,button[aria-pressed=true]{border-color:var(--accent);background:var(--tint-active)}
-button[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
-#models{display:grid;gap:9px}#models button{padding:10px 14px;width:100%}
-#models b{display:block}#models small{display:block;margin:3px 0}
-#models span{font-weight:bold;font-size:14px}#models span+span{margin-left:13px}
-.ok{color:var(--green)}.bad{color:var(--red)}.tabs{justify-content:start;gap:8px;margin:11px 0}
-.tabs button{font-size:14px;font-weight:bold;padding:7px 13px}
-.tabs [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink);box-shadow:none}
-#mode,#detail,.line{overflow-wrap:anywhere}
-.panel{border-top:3px solid var(--ink)}
-#facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.fact{background:var(--paper);padding:13px 16px;border-radius:5px}
-.fact strong{font-size:22px;display:block;line-height:1.5}.fact p{font-size:14px;margin-top:2px}
-#result{border-left:4px solid var(--accent);padding:12px 14px;background:var(--tint-active);margin:14px 0}
-#result[data-open=true]{background:#fff1e1;border-color:var(--accent)}
-#result p,.foot p,details{font-size:14px}
-details{padding:10px 0;border-top:1px solid var(--line)}
-summary{cursor:pointer;font-weight:bold}
-pre,code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
-pre{max-height:340px;overflow:auto;border-radius:7px;color:#f5f3e9;background:var(--ink);padding:14px;margin-bottom:0}
-code{display:block;margin-top:8px}
-section.foot{margin:16px 0}
-#excerpts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
-#excerpts div{background:var(--soft);border-radius:5px;padding:12px 14px;font-size:14px}
-#excerpts small,#excerpts strong{display:block}#excerpts strong{font-size:18px;color:var(--accent)}
-footer{margin-bottom:22px;color:var(--muted);font-size:14px}
-@media(max-width:920px){.grid,.intro{grid-template-columns:minmax(0,1fr)}.intro{gap:10px}.intro br{display:none}#models,#excerpts{grid-template-columns:1fr 1fr}aside,section{padding:16px}}
-@media(max-width:610px){#models button{padding:9px 10px}#models span+span{margin:0}#models span{display:block}#models b{font-size:14px}#facts{grid-template-columns:1fr}.fact{padding:10px 13px}.line{gap:5px}#excerpts{gap:6px}#excerpts div{padding:9px}.tabs button{font-size:13px;padding:7px 10px}.intro{margin:18px 0}#delta{font-size:25px}}
-@media(max-width:380px){#models,#excerpts{grid-template-columns:1fr}#models span{display:inline}#models span+span{margin-left:8px}}
 /*UI_THEME*/
-h1{font-family:var(--serif)}
+body{margin:0;font-size:15px;line-height:1.65}
+main,header>div{width:min(1280px,94%);margin:auto}
+main{padding:30px 0 36px;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,2.15vw,32px)}
+h2{font-size:20px;line-height:1.45}
+h3{font-size:15px;margin:14px 0 6px}
+p,small,footer{color:var(--muted)}
+small,footer{font-size:13px}
+button{padding:7px 13px;background:white;border:1px solid var(--line);color:inherit;font:inherit}
+button:disabled{opacity:.5;cursor:default}
+summary{font-size:14px;font-weight:550;color:var(--accent)}
+summary::marker{font-size:.82em}
+pre,code{font:13px/1.65 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--navy);color:#edf6f3;max-height:360px;padding:14px 16px;border-radius:5px;overflow:auto}
+footer{margin-top:18px}
+.line,.tabs{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:23px}
+.intro p{margin-top:6px}
+.intro>div+div{border-left:1px solid var(--line);padding:0 15px 0 26px}
+#delta{font:600 26px/1.45 var(--sans);color:var(--accent)}
+#counts{white-space:nowrap}
+.grid,.foot{background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(300px,.74fr) minmax(0,1.64fr)}
+aside{background:#fafcfb;border-right:1px solid var(--line);padding:21px 0}
+aside>h2{font-size:15px;padding:0 23px 15px}
+aside>small{display:block;padding:0 23px;margin-top:15px}
+#models{display:grid}
+#models button{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:1px 6px;text-align:left;
+ border:0;border-top:1px solid var(--line);border-radius:0;padding:15px 23px;background:none}
+#models button:last-child{border-bottom:1px solid var(--line)}
+#models b,#models small{grid-column:1/-1}
+#models button:hover{background:var(--soft)}
+#models button:focus-visible{outline-offset:-3px}
+#models button[aria-pressed=true]{background:var(--tint-active);box-shadow:inset 3px 0 var(--accent)}
+#models button[aria-pressed=true] b{color:var(--accent)}
+#models span{font-size:13px;font-weight:500;margin-top:6px;color:var(--muted)}
+#models span.active{color:var(--ink);font-weight:650}
+#models .bad,#models .active.bad,.bad{color:var(--red)}
+.ok{color:var(--green)}
+.panel{padding:22px clamp(20px,2vw,32px) 13px}
+#name{font-size:22px}
+.tabs{justify-content:flex-start;gap:18px;margin:12px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{font-size:14px;padding:8px 0 10px;border:0;border-radius:0;background:none;color:var(--muted)}
+.tabs button:hover,.tabs button[aria-pressed=true]{color:var(--accent)}
+.tabs button[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent);font-weight:650}
+.fact{display:grid;grid-template-columns:166px minmax(150px,1fr) minmax(0,2fr);align-items:baseline;
+ gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.fact:last-child{border:0}
+.fact small{font-size:14px}
+.fact strong{font-size:17px;line-height:1.5}
+.fact p,#result p,.foot p{font-size:14px}
+#result{background:var(--soft);border-left:2px solid var(--accent);padding:13px 18px;margin:3px 0 20px}
+#result[data-open=true]{background:var(--sand);border-color:var(--gold)}
+#result p,.foot p{margin-top:5px}
+details{padding:11px 0;border-top:1px solid var(--line)}
+details details{margin-left:12px;padding-block:9px}
+#calls{margin-top:10px}
+pre{margin-bottom:0}
+code{display:block;margin-top:7px}
+#source{margin-top:10px;padding:12px 15px;background:var(--soft)}
+#source code{margin:0}#source code+code{margin-top:6px}
+#source code:first-child{font-weight:600;color:var(--accent)}
+.foot{margin-top:17px;padding:20px 24px}
+.foot h2{font-size:18px}
+#excerpts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:17px 0}
+#excerpts div{font-size:14px;padding:0 16px}
+#excerpts div+div{border-left:1px solid var(--line)}
+#excerpts div:first-child{padding-left:0}
+#excerpts small,#excerpts strong{display:block}
+#excerpts strong{font-size:21px;color:var(--accent);margin:4px 0}
+.foot details{margin-top:14px;padding-bottom:0}
+.foot>code{padding:10px 14px;background:var(--soft);color:var(--accent);margin:9px 0}
+@media(max-width:1110px){
+ .fact{grid-template-columns:165px minmax(0,1fr);padding:11px 0}
+ .fact p{grid-column:2}
+}
+@media(max-width:920px){
+ .grid{display:flex;flex-direction:column}
+ aside{padding:17px 0 14px;border-right:0;border-bottom:1px solid var(--line)}
+ aside>h2{padding:0 16px 10px}
+ aside>small{padding:0 16px;margin-top:6px}
+ #models,#excerpts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #models{margin-bottom:10px}
+ #models button{padding:11px 16px}
+ #models button:nth-child(odd){border-right:1px solid var(--line)}
+ #models button:nth-child(3){border-bottom:1px solid var(--line)}
+ #excerpts{row-gap:16px}
+ #excerpts div:nth-child(3){padding-left:0;border:0}
+ .panel,.foot{padding:17px}
+ .intro{grid-template-columns:minmax(0,1fr);gap:13px;margin-bottom:14px}
+ .intro>div+div{display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;padding:0;border:0}
+ #delta{font-size:20px}
+}
+@media(max-width:600px){
+ body{font-size:14px}main{padding:19px 0 25px}h1{font-size:22px}h2{font-size:18px}
+ small,footer{font-size:12px}
+}
+@media(max-width:600px){
+ .intro br{display:none}
+ .intro>div+div{gap:2px 10px}
+ #models button{font-size:13px;padding:10px 11px}
+ #models button small{display:none}
+ #models span{grid-column:1/-1;margin-top:3px;font-size:12px}
+ .panel,.foot{padding:15px 13px}
+ #name{font-size:18px}
+ .tabs{gap:13px}
+ .tabs button{font-size:13px}
+ .fact{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+ .fact p{grid-column:1/-1}
+ .fact small{font-size:13px}.fact strong{font-size:15px}
+ #excerpts div{padding-inline:10px}
+ #excerpts strong{font-size:17px}
+ #result{padding:11px 14px}
+ #source{padding:10px}
+ #source code{font-size:12px}
+}
+@media(max-width:360px){
+ #models button{padding:9px 8px}
+ .fact{grid-template-columns:1fr}
+ .tabs{gap:8px}.tabs button{font-size:12px}
+}
 </style>
 </head>
 <body>
-<header><div><div class="wordmark"><!--BRAND--><small>模型对照</small></div><span class="edition">LOCAL MODELS　/　MCP</span></div></header>
+<header><div><div class="wordmark"><!--BRAND--><small>模型对照</small></div><span class="edition">MCP　/　离线实测</span></div></header>
 <main>
 <div class="intro">
- <div><h1>换一个模型，审查能走到最后吗？</h1>
- <p>同一份合成网表，同一段 IP5306 手册，四套本机权重各跑两次。<br>第一轮遇到弃答就停。第二轮仅在弃答后追问两次，交换 A、B 的含义，看模型是否仍指向同一个供电极限。</p></div>
- <div><small>流程完成数　/　四个模型</small><div id="delta"></div><small id="counts"></small></div>
+ <div><h1>四模型审查对照</h1>
+ <p>四个本机模型使用同一份合成网表和 IP5306 手册摘录。<br>第一轮弃答即停。第二轮仅在弃答后追加两次提问，交换 A、B 的含义，再核对两次回答是否指向同一行。</p></div>
+ <div><small>第一轮与第二轮完成数</small><div id="delta"></div><small id="counts"></small></div>
 </div>
 <div class="grid">
- <aside><h2>选择模型看两轮回答</h2>
+ <aside><h2>本机模型</h2>
   <div id="models" role="group" aria-label="选择本机模型"></div>
-  <small>完成表示本例已核对手册、拦截错配输入、复算原方案并比较候选。模型会犯错，工具负责查证和计算。</small>
+  <small>完成表示已核对手册、拦截错配输入、复算原方案并比较候选。</small>
   <small id="caveat"></small>
  </aside>
  <section class="panel">
@@ -114,7 +194,8 @@ const models=data.baseline.map(rec=>{
  put(b,"b",data.labels[rec.key]);
  put(b,"small");
  for(const [r,t] of [["baseline","单次"],["retry","复核"]]){
-  const row=lookup(rec.key,r);put(b,"span",t+"　"+outcome(row),row.status==="complete"?"ok":"bad");
+  const row=lookup(rec.key,r);
+  put(b,"span",t+"　"+outcome(row),row.status==="complete"?"ok":"bad").dataset.outcome=r;
  }
  b.onclick=()=>{key=rec.key;show()};return b;
 });
@@ -130,6 +211,7 @@ function show(){
  const r=lookup(key,round), answers=r.inference, ev=Object.fromEntries(r.events.map(e=>[e.key,e.result]));
  models.forEach(b=>{
   b.setAttribute("aria-pressed",String(b.dataset.key===key));
+  for(const mark of b.querySelectorAll("[data-outcome]"))mark.classList.toggle("active",mark.dataset.outcome===round);
   const a=lookup(b.dataset.key,round).inference;
   b.querySelector("small").textContent="直接回答 "+a.direct.answer.voltage_max_v+" V　·　选行 "+a.focused.answer.choice;
  });
@@ -165,7 +247,18 @@ function show(){
   put(row,"pre",JSON.stringify(e,null,2));
  });
 }
-buttons.forEach(b=>b.onclick=()=>{round=b.dataset.round;show()});show();
+buttons.forEach(b=>b.onclick=()=>{round=b.dataset.round;show()});
+for(const group of [buttons,models]){
+ group.forEach((button,index)=>button.onkeydown=event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey)return;
+  const direction={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
+  if(!Number.isInteger(direction))return;
+  event.preventDefault();
+  const target=group[index+direction];
+  if(target){target.focus();target.click()}
+ });
+}
+show();
 const scores=Object.values(data.excerpts), sum=field=>scores.reduce((n,s)=>n+s[field],0);
 $("#broader").textContent="只在明确弃答后换序，实际发起 "+sum("calls")+" 次推理。24 个有效目标中，正确采用 "+(sum("applied")-sum("wrong_applied"))+" 个，错误采用 "+sum("wrong_applied")+" 个。";
 for(const item of scores){
