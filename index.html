@@ -402,6 +402,18 @@ body:has(#inspect[open]){overflow:hidden}
 <section class="models" id="agent">
 <h2>Agent 实测</h2>
 <div class="sheet">
+<a class="extra" id="minimum" href="demo/options.html">
+ <div><span class="num">OpenAI Codex　/　两份合成工况计划 · 6 次 MCP 复算 · 16 种组合对照</span>
+ <h3>三颗器件，必须全换吗？</h3>
+ <p>52 V 时，Codex 选择改 C1 和 R1，消除了两项违规。试着撤回其中一项，再加上 D1，看看消除违规和全部通过差在哪里。</p></div>
+ <b>逐个勾选器件 ↗</b>
+</a>
+<a class="extra" href="demo/options-corners.html">
+ <div><span class="num">公差对照　/　同一份网表 · 另一组工况</span>
+ <h3>上限改为 49 V，只动 R1 够吗？</h3>
+ <p>把电阻公差纳入计算。这次只改 R1 就能消除违规，C1 和 D1 仍然临界。可下载所选工况计划，再用原报告复算。</p></div>
+ <b>核对公差结果 ↗</b>
+</a>
 <a class="extra" id="session" href="demo/agent.html">
  <div><span class="num">本机 Agent 实测　/　Qwen2.5 · 3 次推理 · 9 次 MCP 工具调用</span>
  <h3>同样能补齐 4 项，先查哪条电源？</h3>
@@ -458,6 +470,7 @@ body:has(#inspect[open]){overflow:hidden}
   <h3>本地复验　·　Python 3.10+</h3>
   <p>解压后在本页所在目录打开终端，运行下方命令。预期视频中的六组校验、引脚实验、工作范围对照、串联电容推导、七电容复算、MCP 会话、四模型两轮对照和手册抽取回放通过，报告写入 demo/out/check。</p>
   <div class="command"><code id="cmd">python scripts/quickcheck.py</code><button id="copy" type="button">复制</button></div>
+  <p>查看 <a href="docs/codex-trial.json">Codex 自选组合的六次调用</a>。上方命令会重放这些调用，核对两份计划、四个目标和所有组合。</p>
   <p>另有 <a href="docs/codex-run.json">OpenAI Codex 实测记录</a>。对照 <a href="fixtures/datasheets/C181692.txt">IP5306 原文</a>第 10 行，核验 VIN 极限 6 V。运行 <code>python scripts/verify_codex.py</code> 可离线重算，无需登录。</p>
   <p>用 <a href="demo/review.study.html">补录前的报告</a>填写 BUS 52、VLOGIC 5、AUX 4.7，可导出与 <a href="demo/rails.json">示例输入</a> 相同的数据。</p>
  </div>

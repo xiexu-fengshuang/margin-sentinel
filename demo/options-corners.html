@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>候选方案对照 · 裕量哨兵</title>
+<style>
+/* Shared by the local workbench and standalone HTML reports. */
+:root{
+ --ink:#132627;--muted:#546667;--line:#dce4e2;--paper:#f3f6f5;--soft:#f6f9f8;
+ --navy:#102828;--accent:#086654;--tint-active:#e2f2ec;--mint:#a8e6cf;
+ --red:#af3730;--rose:#fdf0ee;--gold:#885610;--sand:#fff5e3;--green:#126550;--sage:#eaf5ef;
+ --mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+ --sans:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+ --serif:var(--sans)
+}
+body{font-family:var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);text-rendering:optimizeLegibility}
+body>header{background:var(--navy);color:#fff;border:0;padding:0}
+body>header>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;min-height:64px;height:auto;padding:12px 0}
+body>header .wordmark{display:inline-flex;align-items:center;gap:12px;font:650 19px/1.45 var(--sans);letter-spacing:.06em;color:white;white-space:nowrap}
+.resistor{color:var(--mint);flex:none}
+body>header .wordmark small{font:450 14px/1.45 var(--sans);letter-spacing:.025em;border-left:1px solid #47605e;padding-left:19px;margin-left:6px;color:#d1e0dc}
+body>header .edition{font:13px/1.5 var(--mono);color:#b6cac5;letter-spacing:.02em}
+button,input,select,summary{font-family:inherit}
+button,summary,a{touch-action:manipulation}
+button:not(:disabled),summary{cursor:pointer}
+button,input:not([type=range]),select{border-radius:5px}
+input,select{accent-color:var(--accent)}
+::placeholder{color:#697a79;opacity:1}
+::selection{color:#0d2f27;background:#bee9da}
+:where(button,summary,a,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body>header :focus-visible{outline-color:var(--mint)}
+h1,h2,h3{color:inherit;font-weight:650;letter-spacing:-.012em}
+h1{line-height:1.36}
+@media(max-width:640px){
+ body>header>div:first-child{min-height:55px;padding:10px 0;gap:5px 9px}
+ body>header .wordmark{font-size:17px;gap:8px}
+ .resistor{width:27px;height:26px}
+ body>header .wordmark small{font-size:12px;padding-left:10px;margin-left:3px}
+ body>header .edition{font-size:11px}
+}
+@media(max-width:390px){body>header .wordmark small{display:none}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+@media print{
+ body,body>header{background:white}
+ body>header .wordmark,body>header .wordmark small,body>header .edition,.resistor{color:#172523}
+ body>header>div:first-child{min-height:0}
+ details,article,tr{break-inside:avoid}
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.2vw,32px);letter-spacing:-.02em}
+h2{font-size:17px}
+small,.hint,footer{font-size:13px;color:var(--muted)}
+b{font-weight:620}
+.wrap{margin:auto;width:min(94%,1300px)}
+.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.intro{padding:26px 0 19px;align-items:end}
+.intro p{margin-top:5px;color:var(--muted)}
+button,select{color:var(--ink);background:white;border:1px solid #c5d2cf;font:inherit;padding:7px 11px;min-width:0;max-width:100%}
+button:not(:disabled):hover,select:hover{background:var(--soft);border-color:#72958b}
+button:disabled{color:var(--muted);cursor:default}
+#export{background:var(--accent);border-color:var(--accent);color:white;font-weight:600;display:flex;align-items:center;gap:8px;padding:9px 15px}
+#export:hover{background:#064f42}
+#alerts{background:var(--sand);color:var(--gold);margin-bottom:14px;padding:12px 20px}
+.board{display:grid;grid-template-columns:clamp(285px,26vw,352px) minmax(0,1fr);background:white;border:1px solid var(--line);border-radius:8px}
+aside{background:#fbfcfc;border-right:1px solid var(--line);border-radius:8px 0 0 8px;padding:20px;min-width:0}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:10px;font-weight:600;font-size:16px}
+#goals{display:grid;gap:8px;margin-bottom:18px}
+.goal{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:12px 14px;gap:1px 8px}
+.goal b{font-size:15px}
+.goal small{grid-column:1}
+.goal strong{grid-column:2;grid-row:1/3;color:var(--accent);font-size:22px}
+.goal[aria-pressed=true]{border-color:var(--accent);background:var(--tint-active);box-shadow:inset 3px 0 var(--accent)}
+.goal:disabled{background:var(--soft);border-color:var(--line)}
+.goal:disabled strong{color:var(--muted);font-size:15px}
+#presets{display:flex;gap:5px}
+#presets button{padding:4px 9px;font-size:13px}
+#presets button[aria-pressed=true]{color:white;background:var(--navy);border-color:var(--navy)}
+#parts{margin:12px 0}
+.part{display:grid;grid-template-columns:18px minmax(45px,1fr) 2.1fr;gap:11px;border-block-start:1px solid var(--line);padding:14px 4px;align-items:center;cursor:pointer}
+.part small{grid-column:2/-1;align-self:start;margin-top:-7px;line-height:1.4;font-size:12px}
+.part:last-child{border-bottom:1px solid var(--line)}
+.part:hover{background:var(--sage)}
+.part input{width:17px;height:17px;cursor:pointer;margin:0}
+.part b{font:600 17px/1.45 var(--mono)}
+.part>div{text-align:right;color:var(--muted);font-size:13px}
+.part:has(:checked)>div{color:var(--accent);font-weight:600}
+#variants{margin-top:18px;display:grid;gap:7px}
+#variants select{width:100%}
+.results{min-width:0}
+.overview{padding:19px 22px 15px}
+#selection{font-size:20px}
+#assessment{margin:4px 0 14px;font-size:14px}
+.violation{--fg:var(--red);--bg:var(--rose)}
+.critical{--fg:var(--gold);--bg:var(--sand)}
+.pass{--fg:var(--green);--bg:var(--sage)}
+.unknown{--fg:var(--muted);--bg:#eef2f2}
+#counts{display:flex;gap:9px 24px;flex-wrap:wrap;align-items:center;font-weight:550}
+#counts span{display:inline-flex;align-items:center;gap:7px}
+#counts b{font:600 21px var(--mono);color:var(--fg)}
+.bar{margin-top:5px;display:flex;gap:2px}
+.bar i{height:4px;background:var(--fg)}
+#unresolved{margin-top:10px}
+.toolbar{padding:0 22px 13px;gap:10px}
+#filter{font-size:13px;padding:5px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{padding:10px 8px;border-block-start:1px solid var(--line);text-align:left;font-weight:400;font-size:13px}
+th{background:var(--soft);color:var(--muted);padding-block:7px}
+th:first-child,td:first-child{padding-left:22px;width:20%}
+th:last-child,td:last-child{padding-right:20px;width:20%}
+td small{display:block}
+td:first-child b{font:600 15px var(--mono)}
+td:first-child small{font-size:12px}
+td:nth-child(2),td:nth-child(3){padding-right:14px}
+.metric{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;align-items:center}
+.metric b{font:600 15px var(--mono);color:var(--fg)}
+.badge{color:var(--fg);background:var(--bg);border-radius:3px;padding:2px 6px;font-size:12px;font-weight:600}
+td.changed{background:#f2f8f5}
+#empty{padding:18px 22px;border-top:1px solid var(--line)}
+#pages{padding:10px 20px;border-top:1px solid var(--line)}
+#pages button{padding:4px 10px;font-size:13px}
+footer{padding:16px 0 25px}
+footer summary{color:var(--accent);margin-top:7px}
+footer p{margin-top:5px}
+#digest{font:12px/1.6 var(--mono)}
+@media(min-width:1160px){.metric{max-width:165px}th:nth-child(3),td:nth-child(3){padding-left:18px}}
+@media(max-width:995px){
+ .board{grid-template-columns:100%}
+ aside{border-right:none;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+ #goals,#parts{grid-template-columns:repeat(2,minmax(0,1fr));display:grid;gap:8px 18px}
+ .part{padding:9px 3px;column-gap:8px}
+ .part:last-child{border-bottom:0}
+ #variants{grid-template-columns:auto minmax(0,1fr);align-items:center;margin-top:10px}
+}
+@media(min-width:735px) and (max-width:995px){#parts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){
+ .intro{padding:16px 0}
+ .intro p{font-size:13px}
+ #export{padding:7px 10px;font-size:13px}
+ #goals{gap:7px;margin-bottom:12px}
+ .goal{display:flex;flex-direction:column;align-items:flex-start;padding:8px 11px}
+ .goal b{font-size:14px}
+ .goal strong{font-size:19px}
+ .goal small{font-size:12px}
+ aside,.overview{padding:14px}
+ #parts{grid-template-columns:100%;gap:0;margin:9px 0 5px}
+ #variants{grid-template-columns:1fr;gap:3px}
+ #counts{gap:7px 15px;font-size:13px}
+ #counts b{font-size:18px}
+ .toolbar{padding:0 14px 10px}
+ #selection{font-size:18px}
+ table,tbody,thead{display:block}
+ tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;border-top:1px solid var(--line);padding:11px 14px}
+ th,td,th:first-child,td:first-child,th:last-child,td:last-child,td:nth-child(2),td:nth-child(3){width:auto;padding:0;border:0}
+ td:first-child{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+ td:last-child{grid-column:2;grid-row:1;text-align:right}
+ td:nth-child(2),td:nth-child(3){grid-row:2}
+ td.changed{background:none}
+ th:first-child,th:last-child{display:none}
+ thead tr{background:var(--soft);padding-block:6px}
+ .metric{justify-content:flex-start;gap:6px}
+ td small{font-size:12px}
+ #pages{padding-inline:12px}
+}
+@media print{.board{display:block}#export,#presets,#variants,.toolbar select,#pages{display:none}.goal[aria-pressed=false]{display:none}#parts{display:flex;gap:25px}.part{display:flex}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="wordmark"><svg class="resistor" width="34" height="32" viewBox="0 0 34 32" aria-hidden="true" fill="none"><path d="M2 24V10l6-4 9 11 9-11 6 4v14l-6 3V15M8 15v12l-6-3" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="m13 21 4 5 4-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>裕量哨兵<small>候选方案对照</small></div><span class="edition" id="project"></span></div></header>
+<main class="wrap">
+ <div class="line intro">
+  <div><h1>最少需要改几个器件？</h1><p id="description"></p></div>
+  <button id="export"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>下载所选工况计划</button>
+ </div>
+ <div id="alerts" hidden></div>
+ <div class="board">
+  <aside>
+   <fieldset><legend>按目标查看最少改动</legend>
+    <div id="goals">
+     <button class="goal" id="clear"><b>消除违规</b><small>允许保留临界项</small><strong></strong></button>
+     <button class="goal" id="pass"><b>全部通过</b><small>同时消除临界项</small><strong></strong></button>
+    </div>
+   </fieldset>
+   <div class="line"><h2>试选器件</h2><div id="presets"><button id="original">原方案</button><button id="all">全选</button></div></div>
+   <div id="parts"></div>
+   <p class="hint">勾选位号会同时采用该器件的全部候选额定值。两种目标都要求每个工况下的每项检查有明确结论。</p>
+   <label id="variants">比较全部组合<select id="combos"></select></label>
+  </aside>
+  <section class="results" aria-label="所选工况结果">
+   <div class="overview" aria-live="polite" aria-atomic="true">
+    <h2 id="selection"></h2><p id="assessment"></p>
+    <div id="counts"></div><div class="bar" id="bar"></div><p id="unresolved" hidden></p>
+   </div>
+   <div class="line toolbar">
+    <h2>逐项对照</h2>
+    <select id="filter" aria-label="显示检查项"><option value="all">全部检查</option><option value="risk">仍需关注</option><option value="diff">等级变化</option></select>
+   </div>
+   <table aria-label="各项最差工况结果">
+    <thead><tr><th>位号与检查</th><th>原方案</th><th>所选方案</th><th>所选最差工况</th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+   <div id="empty" class="hint" hidden>此筛选下没有检查项。</div>
+   <div id="pages" class="line" hidden><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+  </section>
+ </div>
+ <footer>仅比较给定工况与额定值假设。每个位号计一次，未比较价格、封装或温升。未修改原工程，替代器件仍需实物验证。
+  <details><summary>工况、报告摘要与复算方法</summary>
+   <p id="conditions"></p><p id="digest"></p>
+   <p>下载的 JSON 可作为 <code>--study</code> 工况计划，与同一份原始报告一起运行 <code>recheck</code>。选择原方案时，计划不包含候选额定值。</p>
+  </details>
+ </footer>
+</main>
+<script id="options-data" type="application/json">{"project":"bus","review_sha256":"b7abeec98552e59b51a98eab355e50b16ab650c9d8d846a164a10a6fa1e34074","plan":{"conditions":{"标称阻值":{"BUS":49}},"corners":{"rails":{"BUS":[45,49]},"resistors":{"R1":5}},"candidate":{"C1":{"voltage_max_v":80},"D1":{"voltage_max_v":80},"R1":{"power_w":0.5}}},"refs":["C1","D1","R1"],"conditions":["基准","标称阻值","边界 1","边界 2","边界 3","边界 4"],"warnings":[],"choices":[{"refs":[],"counts":{"violation":1,"critical":2,"pass":6,"unknown":0},"unresolved":0,"rows":[{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"101.1%","severity":"violation","unknown_in":[],"measured":"253 mW","limit":"250 mW"},{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"98.0%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"50 V"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"81.7%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"60 V"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["C1"],"counts":{"violation":1,"critical":1,"pass":7,"unknown":0},"unresolved":0,"rows":[{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"101.1%","severity":"violation","unknown_in":[],"measured":"253 mW","limit":"250 mW"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"81.7%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"60 V"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["D1"],"counts":{"violation":1,"critical":1,"pass":7,"unknown":0},"unresolved":0,"rows":[{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"101.1%","severity":"violation","unknown_in":[],"measured":"253 mW","limit":"250 mW"},{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"98.0%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"50 V"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["R1"],"counts":{"violation":0,"critical":2,"pass":7,"unknown":0},"unresolved":0,"rows":[{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"98.0%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"50 V"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"81.7%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"60 V"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"50.5%","severity":"pass","unknown_in":[],"measured":"253 mW","limit":"500 mW"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["C1","D1"],"counts":{"violation":1,"critical":0,"pass":8,"unknown":0},"unresolved":0,"rows":[{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"101.1%","severity":"violation","unknown_in":[],"measured":"253 mW","limit":"250 mW"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["C1","R1"],"counts":{"violation":0,"critical":1,"pass":8,"unknown":0},"unresolved":0,"rows":[{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"81.7%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"60 V"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"50.5%","severity":"pass","unknown_in":[],"measured":"253 mW","limit":"500 mW"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["D1","R1"],"counts":{"violation":0,"critical":1,"pass":8,"unknown":0},"unresolved":0,"rows":[{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"98.0%","severity":"critical","unknown_in":[],"measured":"49 V","limit":"50 V"},{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"50.5%","severity":"pass","unknown_in":[],"measured":"253 mW","limit":"500 mW"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]},{"refs":["C1","D1","R1"],"counts":{"violation":0,"critical":0,"pass":9,"unknown":0},"unresolved":0,"rows":[{"id":"voltage:input","designator":"U1","rule_label":"耐压裕量","condition":"基准","ratio_text":"78.3%","severity":"pass","unknown_in":[],"measured":"4.7 V","limit":"6 V"},{"id":"voltage:filter","designator":"C1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"voltage:diode","designator":"D1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"61.3%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"80 V"},{"id":"power:bleed","designator":"R1","rule_label":"功率裕量","condition":"边界 3","ratio_text":"50.5%","severity":"pass","unknown_in":[],"measured":"253 mW","limit":"500 mW"},{"id":"voltage:logic","designator":"C2","rule_label":"耐压裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"10 V"},{"id":"current:load","designator":"R2","rule_label":"电流裕量","condition":"基准","ratio_text":"50.0%","severity":"pass","unknown_in":[],"measured":"5 mA（估算）","limit":"10 mA"},{"id":"voltage:bleed","designator":"R1","rule_label":"耐压裕量","condition":"标称阻值","ratio_text":"49.0%","severity":"pass","unknown_in":[],"measured":"49 V","limit":"100 V"},{"id":"power:load","designator":"R2","rule_label":"功率裕量","condition":"基准","ratio_text":"25.0%","severity":"pass","unknown_in":[],"measured":"25 mW","limit":"100 mW"},{"id":"voltage:load","designator":"R2","rule_label":"耐压裕量","condition":"基准","ratio_text":"6.7%","severity":"pass","unknown_in":[],"measured":"5 V","limit":"75 V"}]}],"winners":{"clear":[3],"pass":[7]}}</script>
+<script>
+"use strict";
+// The local player embeds reports in a sandbox with an opaque origin.
+// Only send a constant request to close the viewer, never any report data.
+if(window.parent!==window&&window.name==="margin-sentinel-review"){
+  window.addEventListener("keydown",event=>{
+    if(event.key!=="Escape"||event.isComposing||event.defaultPrevented)return;
+    if(event.target.closest?.("input,select,textarea,[contenteditable]"))return;
+    window.parent.postMessage("margin-sentinel:close","*");
+  });
+}
+const $=id=>document.getElementById(id);
+const data=JSON.parse($("options-data").textContent);
+const {choices,refs,winners,conditions,plan}=data;
+const original=new Map(choices[0].rows.map(r=>[r.id,r]));
+const names={violation:"违规",critical:"临界",unknown:"待确认",pass:"通过"};
+const goals={clear:"消除违规",pass:"全部通过"};
+const controls=new Map(),alternatives=new Map();
+const pageSize=14;
+let current=0,page=0;
+
+function el(tag,text,cls){
+ const node=document.createElement(tag);
+ if(text!=null)node.textContent=text;
+ if(cls)node.className=cls;
+ return node;
+}
+$("project").textContent=data.project;
+$("description").textContent=conditions.length+" 个工况 · "+refs.length+" 个候选位号 · 已复算全部 "+choices.length+" 种组合";
+$("conditions").textContent="工况　"+conditions.join("、");
+$("digest").textContent="SHA-256　"+data.review_sha256;
+$("alerts").hidden=!data.warnings.length;
+for(const message of data.warnings)$("alerts").append(el("p",message));
+for(const goal of Object.keys(goals)){
+ const b=$(goal),indices=winners[goal];
+ b.disabled=!indices.length;
+ b.querySelector("strong").textContent=indices.length?choices[indices[0]].refs.length+" 个":"无解";
+ if(indices.length>1)b.querySelector("small").append(" · "+indices.length+" 组并列");
+ b.onclick=()=>choose(indices[0]);
+}
+function rating(key,value){
+ if(key==="voltage_max_v")return "耐压 "+value+" V";
+ if(key==="current_rating_a")return "电流 "+value+" A";
+ return "功率 "+value+" W";
+}
+for(const ref of refs){
+ const input=el("input");
+ input.type="checkbox";
+ const label=el("label",null,"part"),ratings=el("div");
+ for(const [key,value] of Object.entries(plan.candidate[ref]))ratings.append(el("div",rating(key,value)));
+ const prediction=el("small");
+ label.append(input,el("b",ref),ratings,prediction);
+ alternatives.set(ref,prediction);
+ $("parts").append(label);
+ controls.set(ref,input);
+ input.onchange=()=>{
+  choose(indexOfSelection());
+ };
+}
+function indexOfSelection(flip=null){
+ const selected=refs.filter(k=>controls.get(k).checked!==(k===flip));
+ return choices.findIndex(c=>c.refs.length===selected.length&&c.refs.every(r=>selected.includes(r)));
+}
+function remaining(choice){
+ const c=choice.counts;
+ const labels=[];
+ if(c.violation)labels.push(c.violation+" 项违规");
+ if(c.critical)labels.push(c.critical+" 项临界");
+ if(choice.unresolved)labels.push(choice.unresolved+" 项缺资料");
+ return labels.join(" · ")||"全部通过";
+}
+for(const [i,c] of choices.entries()){
+ const best=Object.keys(goals).filter(k=>winners[k].includes(i)).map(k=>goals[k]+"，最少改动");
+ const label=[c.refs.join(" + ")||"原方案",...best];
+ if(!best.length)label.push(remaining(c));
+ const opt=el("option",label.join(" · "));
+ opt.value=String(i);
+ $("combos").append(opt);
+}
+function resultCell(row,changed){
+ const td=el("td",null,changed?"changed":"");
+ const m=el("div",null,"metric "+row.severity);
+ m.append(el("b",row.ratio_text??"—"),el("span",names[row.severity],"badge"));
+ td.append(m,el("small",(row.measured??"—")+" / "+(row.limit??"—")));
+ if(row.unknown_in.length)td.append(el("small","待确认工况　"+row.unknown_in.join("、")));
+ return td;
+}
+function drawRows(){
+ const rows=$("rows"),filter=$("filter").value;
+ rows.replaceChildren();
+ // Keep each check in place as the selection changes. Compare by ID, not envelope order.
+ const byId=new Map(choices[current].rows.map(r=>[r.id,r]));
+ const visible=Array.from(original.keys(),id=>byId.get(id)).filter(row=>{
+  if(filter==="risk")return row.severity!=="pass"||row.unknown_in.length;
+  if(filter==="diff")return row.severity!==original.get(row.id).severity;
+  return true;
+ });
+ const start=page*pageSize;
+ for(const row of visible.slice(start,start+pageSize)){
+  const before=original.get(row.id),tr=el("tr"),ref=el("td"),last=el("td",row.condition);
+  ref.append(el("b",row.designator),el("small",row.rule_label));
+  if(before.condition!==row.condition)last.append(el("small","原方案　"+before.condition));
+  tr.append(ref,resultCell(before,false),resultCell(row,before.severity!==row.severity),last);
+  rows.append(tr);
+ }
+ $("empty").hidden=visible.length!==0;
+ $("pages").hidden=visible.length<=pageSize;
+ $("prev").disabled=!page;
+ $("next").disabled=start+pageSize>=visible.length;
+ $("page").textContent=(visible.length?start+1:0)+"–"+Math.min(start+pageSize,visible.length)+" / "+visible.length;
+}
+function choose(index){
+ current=index;
+ page=0;
+ const choice=choices[index],count=choice.refs.length;
+ $("combos").value=String(index);
+ for(const [ref,input] of controls)input.checked=choice.refs.includes(ref);
+ for(const [ref,output] of alternatives){
+  const other=choices[indexOfSelection(ref)];
+  output.textContent=(controls.get(ref).checked?"仅撤回此项":"仅增加此项")+" → "+remaining(other);
+ }
+ for(const [goal,indices] of Object.entries(winners))$(goal).setAttribute("aria-pressed",indices.includes(index));
+ $("original").setAttribute("aria-pressed",count===0);
+ $("all").setAttribute("aria-pressed",count===refs.length);
+ $("selection").textContent=count?"改 "+count+" 个器件　"+choice.refs.join(" + "):"原方案　未改动";
+ const c=choice.counts;
+ const focus=level=>{
+  const targets=[...new Set(choice.rows.filter(r=>r.severity===level).map(r=>r.designator))];
+  return targets.slice(0,3).join("、")+(targets.length>3?" 等 "+targets.length+" 个器件":"");
+ };
+ let outcome;
+ if(c.violation)outcome=focus("violation")+" 存在违规。";
+ else if(choice.unresolved)outcome="已知检查未见违规，尚有工况缺少依据。";
+ else if(c.critical)outcome="给定工况均无违规，"+focus("critical")+" 存在临界项。";
+ else outcome="所有给定工况下的 "+choice.rows.length+" 项检查均通过。";
+ $("assessment").textContent=outcome;
+ $("unresolved").hidden=!choice.unresolved;
+ $("unresolved").textContent="按最差等级汇总。同一检查可能另有待确认工况，合计 "+choice.unresolved+" 项存在缺失。";
+ $("counts").replaceChildren();
+ $("bar").replaceChildren();
+ for(const [level,name] of Object.entries(names)){
+  const stat=el("span",name,level);
+  stat.append(el("b",c[level]));
+  $("counts").append(stat);
+  if(c[level]){
+   const segment=el("i",null,level);
+   segment.style.flexGrow=c[level];
+   $("bar").append(segment);
+  }
+ }
+ drawRows();
+}
+$("prev").onclick=()=>{page--;drawRows()};
+$("next").onclick=()=>{page++;drawRows()};
+$("filter").onchange=()=>{page=0;drawRows()};
+$("combos").onchange=()=>choose(Number($("combos").value));
+$("original").onclick=()=>choose(0);
+$("all").onclick=()=>choose(choices.length-1);
+$("export").onclick=()=>{
+ const {candidate,...selected}=plan;
+ const parts=choices[current].refs;
+ if(parts.length)selected.candidate=Object.fromEntries(parts.map(ref=>[ref,candidate[ref]]));
+ const blob=new Blob([JSON.stringify(selected,null,2)+"\n"],{type:"application/json"});
+ const a=el("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="study-"+data.review_sha256.slice(0,10)+"-"+current+".json";
+ document.body.append(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+function fromHash(){
+ switch(location.hash){
+  case "#all":return choose(choices.length-1);
+  case "#original":return choose(0);
+  case "#pass":return choose(winners.pass[0]??0);
+  default:return choose(winners.clear[0]??0);
+ }
+}
+fromHash();
+window.addEventListener("hashchange",fromHash);
+</script>
+</body>
+</html>

@@ -42,6 +42,10 @@ def load_study(path: Path | None, redact: bool) -> dict | None:
     if redact:
         raise ValueError("--study contains network details and cannot be used with --redact")
     plan = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique)
+    return validate_plan(plan)
+
+
+def validate_plan(plan: dict) -> dict:
     if not isinstance(plan, dict) or set(plan) - {"conditions", "candidate", "corners"}:
         raise ValueError("study expects conditions or corners and optional candidate")
     conditions = plan.setdefault("conditions", {})

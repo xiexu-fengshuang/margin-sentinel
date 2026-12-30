@@ -145,6 +145,13 @@ def _cmd_triage(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_options(args: argparse.Namespace) -> int:
+    from .options import options
+
+    print(json.dumps(options(Path(args.report), Path(args.out)), indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_locate(args: argparse.Namespace) -> int:
     result = locate(Path(args.report), args.ref, args.session, unit=args.unit, binary=args.eda_binary,
                     user=args.eda_user, display=args.display)
@@ -305,6 +312,11 @@ def build_parser() -> argparse.ArgumentParser:
                             help="exit 1 on proven DC conflicts involving missing rails, 2 if analysis is incomplete")
     priorities.add_argument("--out", default="reports")
     priorities.set_defaults(func=_cmd_triage)
+
+    compare = sub.add_parser("options", help="compare every subset of a study's proposed rating changes")
+    compare.add_argument("--report", required=True, help="frozen .study.json or .study.html with 1–8 candidate parts")
+    compare.add_argument("--out", default="reports", help="output folder for comparison HTML and minimum study plans")
+    compare.set_defaults(func=_cmd_options)
 
     lookup = sub.add_parser("locate", help="find a component in a schematic report, optionally select in an open EDA session")
     lookup.add_argument("--report", required=True, help="path to .study.json or .study.html from scan --schematic")

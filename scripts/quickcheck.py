@@ -16,6 +16,8 @@ from margin_sentinel.review import digest
 from scripts.agent_case import check_page as check_agent
 from scripts.agent_matrix import check_page as check_matrix
 from scripts.bridge_example import CASES, sweep
+from scripts.codex_trial import TRACE as CODEX_TRIAL, verify as verify_trial
+from scripts.verify_codex import SAVED as CODEX_RATING, verify as verify_rating
 from scripts.model_lab import check_page
 from scripts.paired_example import paired_runs
 
@@ -167,6 +169,25 @@ def check_bridge(out: Path):
     return evidence
 
 
+def check_codex(out: Path):
+    verify_rating(json.loads(CODEX_RATING.read_bytes()), out/"codex-rating")
+    trial = verify_trial(json.loads(CODEX_TRIAL.read_bytes()))
+    require(trial == {"calls": 6, "objectives": 4, "combinations": 16}, "Codex trace changed")
+    for case, page, expected in (("bus", "options", ["C1", "R1"]), ("corners", "options-corners", ["R1"])):
+        src = ROOT/f"demo/{case}.study.html"
+        result = cli("options", "--report", src, "--out", out)
+        require(result["clear"]["solutions"] == [expected] and result["pass"]["minimum"] == 3,
+                "minimum ratings changed")
+        require(Path(result["html"]).read_text(encoding="utf-8") ==
+                (ROOT/f"demo/{page}.html").read_text(encoding="utf-8"), "options page differs")
+        replay = cli("recheck", "--report", src, "--out", out, "--study", result["clear"]["study"])
+        counts = replay["study"]["candidate"]["by_severity"]
+        require(counts["violation"] == counts["unknown"] == 0 and counts["critical"] == 3-len(expected)
+                and replay["verdict"] == "fail", "selected study cannot be reproduced")
+    print("+    Codex replay  |   VIN 6 V, 6 MCP calls, 4 goals verified against 16 combinations")
+    return trial
+
+
 def check(out: Path, *, live=False, work_root=None):
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -277,6 +298,7 @@ def check(out: Path, *, live=False, work_root=None):
     evidence["operating"] = check_window(out)
     evidence["bridge"] = check_bridge(out)
     evidence["paired"] = check_paired(out)
+    evidence["codex"] = check_codex(out)
     evidence["agent"] = check_agent()
     require(evidence["agent"] == {"model_calls": 3, "tool_calls": 9, "extra_checks": 2,
                                   "chosen": "VLOGIC", "used": "BUS"}, "MCP review changed")

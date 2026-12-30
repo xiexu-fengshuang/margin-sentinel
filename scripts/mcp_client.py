@@ -71,13 +71,13 @@ class Client:
 
 
 @contextmanager
-def session():
+def session(*, options_demo=False):
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("MARGIN_", "PYTHON"))
            and not k.upper().endswith(("_API_KEY", "_TOKEN", "_PROXY"))}
     env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONNOUSERSITE="1")
-    # This demo only launches our installed local module and uses host mode.
+    server = ["scripts/codex_trial.py", "--serve"] if options_demo else ["-m", "margin_sentinel.mcp_server"]
     with TemporaryFile() as err, subprocess.Popen(
-        [sys.executable, "-u", "-S", "-m", "margin_sentinel.mcp_server"], cwd=ROOT,
+        [sys.executable, "-u", "-S", *server], cwd=ROOT,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, env=env,
         text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ) as proc:

@@ -6,7 +6,7 @@
 - 评审结果公示：2027-03-01 至 03-08
 - 对照日期为 2026-12-30。另见[主办方活动说明](https://activity.jlc-bbs.com/activity-detail/26120400562)与[赛事答疑](https://oshwhub.com/article/article_lmhssouw)。
 
-v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对照](OPERATING.md)、[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反查](STUDY.md)、[双网络补录和阈值清单](TRIAGE.md)、[离线补录](RECHECK.md)。[实机运行记录](../demo/walkthrough-evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。手册环节回放宿主回答，另有故意构造的反向测试。另有[四套权重本机实测](local-runs/README.md)与 304 次请求记录，含 3 次截断。独立的 [Qwen 与 MCP 会话](AGENT_SESSION.md)包含三次本地推理、九次实际工具调用。[四模型对照](agent-runs/README.md)保留两轮共 8 次会话、25 次本机推理和 67 次 MCP 工具调用。另有 86 次手册抽取请求。未新增在线厂商实测。
+v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对照](OPERATING.md)、[引脚间电压核对](PIN_LIMITS.md)、[公差边界与图纸反查](STUDY.md)、[双网络补录和阈值清单](TRIAGE.md)、[离线补录](RECHECK.md)。[实机运行记录](../demo/walkthrough-evidence.json)来自 Windows 版 JLCEDA Pro 4.1.128。手册环节回放宿主回答，另有故意构造的反向测试。另有[四套权重本机实测](local-runs/README.md)与 304 次请求记录，含 3 次截断。独立的 [Qwen 与 MCP 会话](AGENT_SESSION.md)包含三次本地推理、九次实际工具调用。[四模型对照](agent-runs/README.md)保留两轮共 8 次会话、25 次本机推理和 67 次 MCP 工具调用。另有 86 次手册抽取请求。另有 [Codex CLI 手册抽取](VENDOR_RUN.md#codex-cli)和 [Codex 自主调用工具试算候选](OPTIONS.md)，与六条历史 HTTP 请求分开核验。
 
 ## 1. 官方要求逐项映射
 
@@ -15,7 +15,7 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 | # | 官方要求 | 状态 | 仓库证据 / 命令 / 产物 |
 | --- | --- | --- | --- |
 | 1.1 | GitHub 公开仓库，公开源码与开发记录，方便评委复现 | 已满足 | <https://github.com/xiexu-fengshuang/margin-sentinel>（public）；未压缩源码；`git log`、`README.md` 快速开始与 `docs/REAL_CASE.md` 提供复现路径 |
-| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A95，含验证证据），README 顶部与「测试与验收」均有直达链接 |
+| 1.2 | 提供中文 README 和目标验收表 | 已满足 | `README.md`（安装、快速开始、案例、规则、限制）；`docs/ACCEPTANCE.md`（A0–A98，含验证证据），README 顶部与「测试与验收」均有直达链接 |
 | 1.3 | 保留持续开发的公开提交历史 | 可查 | 从 [12 月 5 日初版](https://github.com/xiexu-fengshuang/margin-sentinel/commit/10c5124c979c76c5eb8fb61ada34094d90542150) 到 [12 月 13 日图纸联动](https://github.com/xiexu-fengshuang/margin-sentinel/commit/c7f29be35d3cd9203e50ffb410b68c07861a4519)、[12 月 20 日中点约束](https://github.com/xiexu-fengshuang/margin-sentinel/commit/10ce3a5f9bf4bee135ea80cfd2fcfce6c2ea5603)、[12 月 29 日交互复验](https://github.com/xiexu-fengshuang/margin-sentinel/commit/b2355db59ae960e280033d1a6995648e58f7613c)。截至 `b2355db` 已有 78 次提交，涉及 13 个提交日期。[完整历史](https://github.com/xiexu-fengshuang/margin-sentinel/commits/main/) |
 | 1.4 | 至少三个可运行案例，附安装、命令和预期结果 | 已验证 | [四个独立离线案例及异常恢复](JUDGE_CASES.md)与 [README 快速复验](../README.md#用一条命令复现-v090)。另有 `cases/normal`、`cases/marginal`、`cases/violation` 三个自建 EDA 工程。 |
 | 1.5 | README 完整保留统一话题 | 已核对 | [中文 README](../README.md) 顶部与「赛事提交与复现」含 `#嘉立创EDA AI生态热身赛`。 |
@@ -41,15 +41,17 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 | 是否真正接入嘉立创 EDA / `.eprj3` | `margin_sentinel/eda.py` 调用 `lceda-pro open/invoke`；`js/export.js` 调 `sch_ManufactureData` 导出网表/BOM；三个自建 `.eprj3` 案例与[四个公开样例的实机复验](BOARD_BENCHMARK.md) |
 | 评委如何换自己的输入 | [本机审查台](WORKBENCH.md)支持打开网表和工程副本、按位号反查、改变电压并下载前后对照。四个公开工程补录前后共 6,420 行与 CLI 一致，4 份下载包复算一致 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
-| 工程完成度 | 19 个厂商适配器（4 种线路协议）、MCP stdio 服务器、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 1021 passed, 6 deselected |
-| 模型接入与兼容性 | 厂商注册表 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）、4 种线路协议；`margin-sentinel vendors` 可查；四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`，自动汇总见 `docs/vendor-runs/SUMMARY.md`；`verify_vendor.py` / `verify_matrix.py` 一键记录与批量补跑 |
+| 工程完成度 | 19 个注册适配器和 5 种 HTTP 协议（含 Responses），另支持 Codex CLI、MCP stdio 服务器、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
+| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 1043 passed, 6 deselected |
+| 模型接入与兼容性 | 厂商注册表 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）。另增 Responses 和 Codex CLI 两个入口。`margin-sentinel vendors` 可查；四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`，自动汇总见 `docs/vendor-runs/SUMMARY.md`；`verify_vendor.py` / `verify_matrix.py` 一键记录与批量补跑 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；LLM 抽取电流只作元数据、不参与判定，来源章节不符即拒绝；串联拓扑估算只在路径唯一、端点电压已知时给出，标 `estimated` 与 `assumptions`，配置优先；料号缓存带来源/抓取时间，非法或过期即跳过；README 21 条限制；公开工程报告脱敏；不宣称替代签核 |
 
 ## 3. 模型厂商验证状态
 
 | 厂商 | 适配器 | 本地 mock 测试 | 真实 API 运行 |
 | --- | --- | --- | --- |
+| OpenAI Codex CLI | 完成 | 通过 | [手册取值](codex-run.json)和[自选组合](codex-trial.json)，请求 `gpt-6.2-sol`，登录方式为 ChatGPT。单独记录，不重复计入 HTTP 厂商数 |
+| OpenAI Responses API | 完成 | 通过 | 模拟测试，未直连实测 |
 | OpenAI 兼容（16 个厂商共用协议） | 完成 | 通过 | **已完成（经 `eazydata.org` OpenAI 兼容入口）**：`grok-4.7`、`gpt-5.6-terra`、`glm-5`，2026-12-05，三条记录均 `ok=true`（22886.2 / 17574.2 / 17946.5 ms）；`vendor=openai`，不代表 xAI/智谱原生协议已验证 |
 | DeepSeek | 完成 | 通过 | **已完成（直连）**：`deepseek-chat`，2026-12-05，`deepseek-deepseek-chat-20261205T083042Z.json`（`ok=true`，1332.4 ms） |
 | Anthropic | 完成 | 通过 | **已完成（中转）**：`claude-sonnet-4.5`，2026-12-05，`anthropic-claude-sonnet-4.5-20261205T113319Z.json`（`ok=true`，6618.0 ms） |
@@ -72,7 +74,7 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 
 ## 5. 提交前检查清单
 
-- [x] Windows 实机 1,027 项全部通过，含 6 项 EDA e2e。独立执行非 e2e 为 1021 passed, 6 deselected。
+- [x] Windows 实机 1,049 项全部通过，含 6 项 EDA e2e。独立执行非 e2e 为 1043 passed, 6 deselected。
 - [x] 三个自建案例的预期结论已由 Windows 实机 `tests/test_e2e.py` 验证。Linux 另提供 `bash scripts/run_cases.sh`。
 - [x] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [x] `margin-sentinel --version` 为 `0.9.0`

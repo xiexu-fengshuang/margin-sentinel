@@ -391,6 +391,9 @@ def _text_result(payload: dict[str, Any], is_error: bool = False) -> dict[str, A
 class MCPServer:
     """Newline-delimited JSON-RPC 2.0 server for the MCP stdio transport."""
 
+    tools = TOOLS
+    handlers = TOOL_IMPLEMENTATIONS
+
     def __init__(self, stdin: TextIO | None = None, stdout: TextIO | None = None):
         self.stdin = stdin if stdin is not None else sys.stdin
         self.stdout = stdout if stdout is not None else sys.stdout
@@ -416,7 +419,7 @@ class MCPServer:
             if method == "ping":
                 return self._ok(message_id, {})
             if method == "tools/list":
-                return self._ok(message_id, {"tools": TOOLS})
+                return self._ok(message_id, {"tools": self.tools})
             if method == "tools/call":
                 return self._ok(message_id, self._call_tool(params))
         except _InvalidParams as exc:
@@ -463,7 +466,7 @@ class MCPServer:
 
     def _call_tool(self, params: dict[str, Any]) -> dict[str, Any]:
         name = params.get("name")
-        if not isinstance(name, str) or name not in TOOL_IMPLEMENTATIONS:
+        if not isinstance(name, str) or name not in self.handlers:
             raise _InvalidParams(f"unknown tool: {name}")
         args = params.get("arguments") or {}
         if not isinstance(args, dict):
@@ -480,16 +483,15 @@ class MCPServer:
         real_stdout = sys.stdout
         sys.stdout = sys.stderr
         try:
-            payload = TOOL_IMPLEMENTATIONS[name](args)
+            payload = self.handlers[name](args)
         except (ToolError, ValueError, EdaError, RuntimeError, OSError) as exc:
             return _text_result({"ok": False, "tool": name, "error": f"{type(exc).__name__}: {exc}"}, True)
         finally:
             sys.stdout = real_stdout
         return _text_result(payload)
 
-    @staticmethod
-    def _tool_schema(name: str) -> dict[str, Any]:
-        for tool in TOOLS:
+    def _tool_schema(self, name: str) -> dict[str, Any]:
+        for tool in self.tools:
             if tool["name"] == name:
                 return tool["inputSchema"]
         raise _InvalidParams(f"unknown tool: {name}")

@@ -26,6 +26,7 @@ WHEEL = f"margin_sentinel-{__version__}-py3-none-any.whl"
 # Never take all of demo/, reports/, or the user's local cache.
 ASSETS = [
     "index.html", "workbench.cmd", "LICENSE", "scripts/quickcheck.py", "scripts/bridge_example.py",
+    "scripts/codex_trial.py", "docs/codex-trial.json", "demo/options.html", "demo/options-corners.html",
     "scripts/agent_case.py", "scripts/agent_case.html", "scripts/mcp_client.py", "docs/agent-session.json",
     "scripts/agent_matrix.py", "scripts/agent_matrix.html", "demo/agents.html", "docs/agent-runs/README.md",
     *(f"docs/agent-runs/{phase}/{key}.json" for phase in ("baseline", "retry")
@@ -106,7 +107,8 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "审查自己的网表需 Python 3.10+。Windows 双击 workbench.cmd，或运行 python -m margin_sentinel.cli workbench 。\n"
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "四个案例的独立命令、预期值和异常处理请用文本编辑器打开 docs/JUDGE_CASES.md 查看。\n"
-        "Codex 实测回放可运行 python scripts/verify_codex.py ，默认离线。\n"
+        "打开 demo/options.html 或 demo/options-corners.html 勾选位号，比较哪些改动可以消除违规。\n"
+        "Codex 手册与选型实测可分别用 python scripts/verify_codex.py 和 python scripts/codex_trial.py 离线重放。\n"
         "示例使用已有导出与宿主回答，不访问模型服务。报告会写入 demo/out/check。\n"
         "打开 demo/model-lab.html 查看本地模型的实测回答、手册原文和核验结果。\n"
         "打开 demo/agents.html 查看四个本机模型的八次 MCP 实测，切换轮次检查弃答前后的差异。\n"
@@ -151,8 +153,7 @@ def build(wheel: Path, out: Path):
         python = sandbox / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "MARGIN_"))}
         env.update(PYTHONUTF8="1", PYTHONNOUSERSITE="1")
-        for check in ("scripts/verify_codex.py", "scripts/quickcheck.py"):
-            subprocess.run([str(python), check], cwd=unpacked, env=env, check=True)
+        subprocess.run([str(python), "scripts/quickcheck.py"], cwd=unpacked, env=env, check=True)
         evidence = json.loads((unpacked/"demo/out/check/evidence.json").read_text(encoding="utf-8"))
         live = json.loads(files["demo/walkthrough-evidence.json"])
         for field in ("version", "host", "corner", "threshold", "recheck", "negative_control"):

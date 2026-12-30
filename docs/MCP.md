@@ -131,6 +131,12 @@ Windows 上若 `python` 不在 PATH，可写成 `"command": "py", "args": ["-3.1
 - 厂商模式会把手册内容发到配置的模型端点。MCP 扫描不启用建议改写。`redact` 只影响输出，不能阻止模型请求。含保密资料时请选择 `none` 或受控的 `host`。
 - 服务器与宿主同权限运行，只读写你传入的路径；不联网（除非显式选择厂商 LLM 模式）。
 
+## 让 Codex 选择要试算的器件
+
+[两份公开样例的工具记录与复跑步骤](OPTIONS.md)展示了独立的最小权限演示。运行 `python scripts/codex_trial.py` 会在本机重新执行 6 次 MCP 请求，并与两份报告的全部 16 种组合核对。无需登录或联网。
+
+这个演示使用独立命令 `python scripts/codex_trial.py --serve`。它只开放 `try_ratings`，只能读取两个固定摘要的仓库示例。参数示例为 `{"case":"bus","refs":["C1","R1"]}`。不能在这个进程上运行其他七个通用工具。如需在自己的工况报告上对照全部候选，请使用 `python -m margin_sentinel.cli options --report 报告路径 --out 输出目录`。
+
 ## 自检
 
 ```bash

@@ -2,13 +2,21 @@
 
 `#嘉立创EDA AI生态热身赛`
 
-**同样是 49 V，10 kΩ 电阻为什么会从临界变成越限？**
+**同样是 49 V，10 kΩ 电阻为什么会从临界变成越限？** 标称阻值时功率占用 96.0%，阻值下偏 5% 时升至 **101.1%**。
 
-裕量哨兵是面向嘉立创 EDA 专业版的原理图审查 Agent。它读取 `.eprj3` 工程或网表与 BOM，核对手册里的限值，按电压、功率和电流规则计算裕量。可以从越限项回到图纸，核对器件公差、比较候选额定值，也可以列出还缺哪些资料。结果仅适用于已配置的直流条件，投板前仍需工程师签核。
+裕量哨兵读取嘉立创 EDA 专业版工程或网表，按设定的直流工况核算耐压、功率和电流裕量。它能把违规定位到图纸，核对模型引用的手册原文，并逐项试算哪些改动能消除违规。输入不足的检查保留待确认，投板前仍需工程师复核。
 
-[目标验收表](docs/ACCEPTANCE.md)　·　[四个独立测试案例](docs/JUDGE_CASES.md)　·　[开发记录](https://github.com/xiexu-fengshuang/margin-sentinel/commits/main/)　·　[两分钟视频与逐段证据](demo/README.md)
+**[两分钟演示视频](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)**　·　[目标验收表](docs/ACCEPTANCE.md)　·　[四个独立测试案例](docs/JUDGE_CASES.md)　·　[连续开发记录](https://github.com/xiexu-fengshuang/margin-sentinel/commits/main/)　·　[Codex 实测](docs/OPTIONS.md)
 
-**[下载完整项目 ZIP](https://github.com/xiexu-fengshuang/margin-sentinel/archive/refs/heads/main.zip)**　解压后打开根目录的 `index.html`。两分钟参赛版含操作音效和中文字幕，无旁白。查看演示与交互报告无需安装 Python、EDA 或配置密钥。
+**[下载项目 ZIP](https://github.com/xiexu-fengshuang/margin-sentinel/archive/refs/heads/main.zip)**，解压后按目的选择入口。
+
+| 想验证什么 | 操作 | 预期结果 |
+| --- | --- | --- |
+| 无需安装，跟着视频操作 | 双击 `index.html`，点「动手复验」 | 可暂停查图，返回原处继续播放。内嵌中文字幕，有音效、无旁白 |
+| 看 Agent 怎么选方案 | 打开 `demo/options.html`，切换「消除违规」和「全部通过」 | 52 V 下最少分别改 2 个和 3 个位号 |
+| 一次复跑演示与实测 | 在根目录执行 `python scripts/quickcheck.py` | 核对六组案例、手册原文、MCP 调用和 16 种组合，最后显示 `OK` |
+
+复跑只需 Python 3.10+，无需 EDA、模型账户或第三方 Python 包。[运行详细步骤](#用一条命令复现-v090) · [审查自己的图纸](#直接审查你的图纸) · [厂商 API 与 Codex](#厂商-api-模式与验证)
 
 [![离线演示台，左边按章节播放，右边可拖动功率曲线查看越限点。点击下载两分钟参赛片。](demo/console-preview.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)
 
@@ -16,7 +24,20 @@
 
 **跟着视频查图。** 播到第 26 秒，点「动手复验」。选中 C1 的上限工况，在同一刻度下对照原方案的 104% 和候选的 65%，再展开整页点选 R1。点「继续播放」回到暂停处。
 
-[观看两分钟参赛片（音效版）](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/margin-sentinel-contest.mp4)　·　[字幕与逐段证据](demo/README.md)　·　[下载交互报告](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/corners.study.html)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[目标验收表](docs/ACCEPTANCE.md)　·　[Agent / MCP](docs/MCP.md)
+[视频字幕和逐段操作证据](demo/README.md)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[Agent / MCP 接入](docs/MCP.md)
+
+## 三颗器件必须全换吗？
+
+给 Codex 两份合成工况计划、三项候选和一个只读复算工具，让它自己选择要试的组合。实测中模型调用工具 **6 次**。程序另行穷举 **16 种组合**，核对每个回答是否试过、能否达标、有没有改动更少的方案。
+
+| 点链接下载单文件对照页 | 消除违规，允许临界 | 全部通过 |
+| --- | --- | --- |
+| [上限 52 V](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/options.html) | C1 和 R1。D1 仍临界，耐压占用 86.7% | C1、D1、R1 |
+| [上限 49 V，R1 公差 ±5%](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/options-corners.html) | 只改 R1。C1 和 D1 仍临界 | C1、D1、R1 |
+
+试着撤回 C1，看看哪项违规重新出现。可下载选中的工况计划独立复算。所有目标都要求每个工况有明确结论。这里比较的是给定假设中改动最少的位号组合，未验证实际替代料号、价格或温升。
+
+`python scripts/codex_trial.py` 可离线重放，预期显示 `OK offline replay`。[真实工具记录](docs/codex-trial.json) · [交互截图、算法与重跑方法](docs/OPTIONS.md)
 
 ## 直接审查你的图纸
 
@@ -81,7 +102,7 @@ python scripts/quickcheck.py
 | 补录三路电压 | 9 项待确认变为 2 项违规、1 项临界、6 项通过 |
 | 复核引脚间压差 | Q1 耐压通过，栅源压差 13 V，VGS 占用 108.3%，违规 |
 
-预期显示 `1/6` 到 `6/6`、`+` 引脚实验、`+` 工作范围对照、`+` 中点电压推导、`+` 七电容组合、`+` MCP 会话、`+` 四模型对照、`+` 本地模型记录回放和 `OK`。脚本验证保存的图纸坐标、错误手册回答、正确手册回答、公差边界、离线补录和压差反算。模拟越限触发退出码 1 也是校验的一部分。打开 `demo/out/check/corners.study.html` 可逐项查看结果。
+预期显示 `1/6` 到 `6/6`、`+ Codex replay`、`+` 引脚实验、`+` 工作范围对照、`+` 中点电压推导、`+` 七电容组合、`+` MCP 会话、`+` 四模型对照、`+` 本地模型记录回放和 `OK`。脚本验证保存的图纸坐标、错误手册回答、正确手册回答、公差边界、离线补录和压差反算。模拟越限触发退出码 1 也是校验的一部分。打开 `demo/out/check/corners.study.html` 可逐项查看结果。
 
 | 工程师要回答的问题 | 可复核的结果 |
 | --- | --- |
@@ -119,7 +140,7 @@ python -m margin_sentinel.cli scan --netlist examples/study/bus.enet --config ex
 
 赛事信息：[AI驱动硬件开发工具生态热身赛](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)（[活动页面](https://activity.jlc-bbs.com/activity-detail/26120400562)列出的截止日期为 2027-02-12，评审公示 2027-03-01 至 03-08）。本仓库的提交材料映射见 [`docs/SUBMISSION.md`](docs/SUBMISSION.md)，逐项对照见 [`docs/EVENT_COMPLIANCE.md`](docs/EVENT_COMPLIANCE.md)。
 
-## 30 秒上手
+## 安装后扫描单份网表
 
 ```bash
 python3 -m pip install -e '.[dev]'
@@ -133,7 +154,7 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
 | 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
 | 模型接入 | [Codex CLI 实测](docs/VENDOR_RUN.md#codex-cli) · 19 个注册适配器 · 5 种 HTTP 协议（含 Responses） · [6 条历史 API 记录](docs/vendor-runs/SUMMARY.md) |
-| 验证 | 本地 1,027 项测试通过（含 6 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
+| 验证 | 本地 1,049 项测试通过（含 6 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
 | 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
 
 ## 已实测环境
@@ -754,6 +775,8 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 
 #### OpenAI Codex 与 GPT
 
+**两种实测分别复验。** [Codex 自选组合](docs/OPTIONS.md)使用只读 MCP 工具，由模型选择试算次序。下方例子用 Codex 从手册抽取限值。两者都可离线重放。
+
 **已实测 Codex CLI。** 在 Windows 的 ChatGPT 登录环境下，用 `codex-cli 0.180.0-alpha.5.1` 请求 `gpt-6.2-sol`。输入为 [IP5306 公开摘录](fixtures/datasheets/C181692.txt)。模型返回第 10 行的 6 V，程序核对章节、VIN 引脚和单位后才填入 U1。推荐上限 5.5 V 与典型负载 2.4 A 都没有当作极限值。[脱敏实测记录](docs/codex-run.json) · [详细验证说明](docs/VENDOR_RUN.md#codex-cli)
 
 | 同一合成网表、同一候选方案 | 结果 |
@@ -891,7 +914,7 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-2026-12-30 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1027 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1021 passed, 6 deselected。
+2026-12-30 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1049 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1043 passed, 6 deselected。
 
 GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.10 / 3.12 上测试无 EDA 路径。Windows 实机测试需显式设置 `MARGIN_EDA_BINARY`，Linux 需要命令行和显示服务。
 
@@ -918,6 +941,7 @@ margin-sentinel/
 │   ├── part_cache.py            # 离线料号额定值缓存加载与校验
 │   ├── rules.py                 # 耐压 / 功率 / 电流规则
 │   ├── topology.py              # 唯一串联回路的电流估算（LED / 分压）
+│   ├── options.py               # 候选位号组合与最少改动比较
 │   ├── llm.py                   # 注册表、Codex CLI 和 HTTP 适配器入口
 │   ├── mcp_server.py            # MCP stdio 服务器（7 个工具，零依赖）
 │   ├── pipeline.py              # 端到端与离线流水线
@@ -978,7 +1002,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 1,021 项不依赖编辑器，另 6 项需要可用的 EDA CLI。
+17. **测试数量取决于环境。** 1,043 项不依赖编辑器，另 6 项需要可用的 EDA CLI。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **HTTP 实测记录共 6 条，注册适配器有 19 个。** [Codex CLI 实测](docs/codex-run.json)单独列出。 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
 20. **版本与复现范围。** v0.9.0 演示含真实工程导出、合成网表、故意构造的错误回答和保存的宿主回复。Wheel 包含默认配置、选定的缓存和摘录。完整案例、视频和复验脚本请从仓库下载。

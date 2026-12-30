@@ -1,0 +1,278 @@
+{
+  "requested_model": "gpt-6.2-sol",
+  "recorded_utc": "2026-12-30T01:51:37+00:00",
+  "reports": {
+    "bus": "1d2fb7ddc7c0d9463c1058f16387f9ce6583b4a9fca4ca9826a01d6c552e496a",
+    "corners": "b7abeec98552e59b51a98eab355e50b16ab650c9d8d846a164a10a6fa1e34074"
+  },
+  "task_sha256": "a3032d088290318125509f61b25ed9e9c9f4674e635b5fd9e003bbf07fbc64a3",
+  "tool": "try_ratings",
+  "calls": [
+    {
+      "arguments": {
+        "case": "bus",
+        "refs": []
+      },
+      "result": {
+        "case": "bus",
+        "conditions": 4,
+        "refs": [],
+        "counts": {
+          "violation": 2,
+          "critical": 1,
+          "pass": 6,
+          "unknown": 0
+        },
+        "unresolved": 0,
+        "remaining": [
+          {
+            "id": "power:bleed",
+            "designator": "R1",
+            "rule_label": "功率裕量",
+            "condition": "上限",
+            "ratio_text": "108.2%",
+            "severity": "violation",
+            "unknown_in": [],
+            "measured": "270 mW",
+            "limit": "250 mW"
+          },
+          {
+            "id": "voltage:filter",
+            "designator": "C1",
+            "rule_label": "耐压裕量",
+            "condition": "上限",
+            "ratio_text": "104.0%",
+            "severity": "violation",
+            "unknown_in": [],
+            "measured": "52 V",
+            "limit": "50 V"
+          },
+          {
+            "id": "voltage:diode",
+            "designator": "D1",
+            "rule_label": "耐压裕量",
+            "condition": "上限",
+            "ratio_text": "86.7%",
+            "severity": "critical",
+            "unknown_in": [],
+            "measured": "52 V",
+            "limit": "60 V"
+          }
+        ]
+      }
+    },
+    {
+      "arguments": {
+        "case": "corners",
+        "refs": []
+      },
+      "result": {
+        "case": "corners",
+        "conditions": 6,
+        "refs": [],
+        "counts": {
+          "violation": 1,
+          "critical": 2,
+          "pass": 6,
+          "unknown": 0
+        },
+        "unresolved": 0,
+        "remaining": [
+          {
+            "id": "power:bleed",
+            "designator": "R1",
+            "rule_label": "功率裕量",
+            "condition": "边界 3",
+            "ratio_text": "101.1%",
+            "severity": "violation",
+            "unknown_in": [],
+            "measured": "253 mW",
+            "limit": "250 mW"
+          },
+          {
+            "id": "voltage:filter",
+            "designator": "C1",
+            "rule_label": "耐压裕量",
+            "condition": "标称阻值",
+            "ratio_text": "98.0%",
+            "severity": "critical",
+            "unknown_in": [],
+            "measured": "49 V",
+            "limit": "50 V"
+          },
+          {
+            "id": "voltage:diode",
+            "designator": "D1",
+            "rule_label": "耐压裕量",
+            "condition": "标称阻值",
+            "ratio_text": "81.7%",
+            "severity": "critical",
+            "unknown_in": [],
+            "measured": "49 V",
+            "limit": "60 V"
+          }
+        ]
+      }
+    },
+    {
+      "arguments": {
+        "case": "corners",
+        "refs": [
+          "R1"
+        ]
+      },
+      "result": {
+        "case": "corners",
+        "conditions": 6,
+        "refs": [
+          "R1"
+        ],
+        "counts": {
+          "violation": 0,
+          "critical": 2,
+          "pass": 7,
+          "unknown": 0
+        },
+        "unresolved": 0,
+        "remaining": [
+          {
+            "id": "voltage:filter",
+            "designator": "C1",
+            "rule_label": "耐压裕量",
+            "condition": "标称阻值",
+            "ratio_text": "98.0%",
+            "severity": "critical",
+            "unknown_in": [],
+            "measured": "49 V",
+            "limit": "50 V"
+          },
+          {
+            "id": "voltage:diode",
+            "designator": "D1",
+            "rule_label": "耐压裕量",
+            "condition": "标称阻值",
+            "ratio_text": "81.7%",
+            "severity": "critical",
+            "unknown_in": [],
+            "measured": "49 V",
+            "limit": "60 V"
+          }
+        ]
+      }
+    },
+    {
+      "arguments": {
+        "case": "corners",
+        "refs": [
+          "C1",
+          "D1",
+          "R1"
+        ]
+      },
+      "result": {
+        "case": "corners",
+        "conditions": 6,
+        "refs": [
+          "C1",
+          "D1",
+          "R1"
+        ],
+        "counts": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 9,
+          "unknown": 0
+        },
+        "unresolved": 0,
+        "remaining": []
+      }
+    },
+    {
+      "arguments": {
+        "case": "bus",
+        "refs": [
+          "C1",
+          "R1"
+        ]
+      },
+      "result": {
+        "case": "bus",
+        "conditions": 4,
+        "refs": [
+          "C1",
+          "R1"
+        ],
+        "counts": {
+          "violation": 0,
+          "critical": 1,
+          "pass": 8,
+          "unknown": 0
+        },
+        "unresolved": 0,
+        "remaining": [
+          {
+            "id": "voltage:diode",
+            "designator": "D1",
+            "rule_label": "耐压裕量",
+            "condition": "上限",
+            "ratio_text": "86.7%",
+            "severity": "critical",
+            "unknown_in": [],
+            "measured": "52 V",
+            "limit": "60 V"
+          }
+        ]
+      }
+    },
+    {
+      "arguments": {
+        "case": "bus",
+        "refs": [
+          "C1",
+          "D1",
+          "R1"
+        ]
+      },
+      "result": {
+        "case": "bus",
+        "conditions": 4,
+        "refs": [
+          "C1",
+          "D1",
+          "R1"
+        ],
+        "counts": {
+          "violation": 0,
+          "critical": 0,
+          "pass": 9,
+          "unknown": 0
+        },
+        "unresolved": 0,
+        "remaining": []
+      }
+    }
+  ],
+  "answer": {
+    "bus": {
+      "clear": [
+        "C1",
+        "R1"
+      ],
+      "pass": [
+        "C1",
+        "D1",
+        "R1"
+      ]
+    },
+    "corners": {
+      "clear": [
+        "R1"
+      ],
+      "pass": [
+        "C1",
+        "D1",
+        "R1"
+      ]
+    }
+  }
+}

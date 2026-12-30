@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-30 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,027 项通过，无跳过。非 e2e 为 1021 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-30 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,049 项通过，无跳过。非 e2e 为 1043 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -110,8 +110,11 @@
 | A93 | OpenAI Codex 提取手册限值 | [实测记录](codex-run.json)与[复跑步骤](VENDOR_RUN.md#codex-cli)。`python scripts/verify_codex.py` 离线核对 IP5306 第 10 行的 VIN 6 V，候选从 1 项待确认变为 9 项通过，原设计仍有 2 项违规。 | CLI 实测与离线复算通过 |
 | A94 | OpenAI Responses API | [模拟 HTTP 测试](../tests/test_openai_responses.py)检查请求、网表联动、截断、拒答和异常。与历史 Chat Completions 记录分开统计。 | 模拟通过，未直连实测 |
 | A95 | 工作台待确认清单 | [操作步骤](WORKBENCH.md#待确认项先查什么)。`tests/test_workbench.py` 与 `scripts/test_workbench_ui.cjs` 检查筛选、缺失电压覆盖、复算更新及下载包中的 `pending.json`。 | 通过 |
+| A96 | 候选位号逐项试算 | [两份工况对照](OPTIONS.md)。`tests/test_options.py` 从独立导出的计划逐一重算，两份合成报告与自建 EDA 报告共 18 个组合。浏览器检查 16 种组合、下载及 48 次单项变更预览。 | 通过 |
+| A97 | Codex 自选工具调用 | [实测记录](codex-trial.json)保存 6 次 MCP 调用和 4 个选择。`python scripts/codex_trial.py` 离线重新执行并与 16 种组合核对。 | 实测与离线重放通过 |
+| A98 | 手册短时条件 | [回归测试](../tests/test_supply_scope.py)核对章节标题、折行、编号脚注。仅允许脉冲的限值不能直接用于直流判定。 | 通过 |
 
-`python scripts/quickcheck.py` 执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
+`python scripts/quickcheck.py` 还会重放两项 Codex 实测、对比候选页、重算导出的最少改动组合。它执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 
 ### v0.8.0 增量验收
 

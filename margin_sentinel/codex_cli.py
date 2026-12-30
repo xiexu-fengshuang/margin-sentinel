@@ -66,32 +66,38 @@ def _parse(raw: bytes):
     return reply
 
 
+def exec_args(model: str | None) -> list[str]:
+    """Resolve the native CLI outside the project, with optional tools disabled."""
+    exe = None
+    for item in os.get_exec_path():
+        directory = Path(item)
+        if not directory.is_absolute() or directory.resolve() == Path.cwd().resolve():
+            continue
+        candidate = directory / ("codex.exe" if os.name == "nt" else "codex")
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            exe = candidate
+            break
+    if not exe:
+        raise RuntimeError("Install Codex CLI (native codex.exe on Windows) and run codex login")
+
+    args = [
+        str(exe), "exec", "--sandbox", "read-only", "--ephemeral",
+        "--ignore-user-config", "--no-read-memories", "--no-subagents", "--skip-git-repo-check",
+        "--web-search", "disabled", "--json", "--output-schema", "schema.json",
+        "--output-last-message", "reply.json",
+    ]
+    for feature in ("shell_tool", "apps", "plugins", "computer_use", "image_generation"):
+        args.extend(["--disable", feature])
+    if model:
+        args.extend(["--model", model])
+    return args
+
+
 def _run(prompt: str, model: str | None, timeout: float) -> dict:
-    # Never search the project or an implicit current directory for the agent executable.
+    args = exec_args(model)
     with TemporaryDirectory(prefix="margin-codex-") as work:
         folder = Path(work)
-        exe = None
-        for item in os.get_exec_path():
-            directory = Path(item)
-            if not directory.is_absolute() or directory.resolve() == Path.cwd().resolve():
-                continue
-            candidate = directory / ("codex.exe" if os.name == "nt" else "codex")
-            if candidate.is_file() and os.access(candidate, os.X_OK):
-                exe = candidate
-                break
-        if not exe:
-            raise RuntimeError("Install Codex CLI (native codex.exe on Windows) and run codex login")
         (folder / "schema.json").write_text(json.dumps(SCHEMA), encoding="utf-8")
-        args = [
-            str(exe), "exec", "--sandbox", "read-only", "--ephemeral",
-            "--ignore-user-config", "--no-read-memories", "--no-subagents", "--skip-git-repo-check",
-            "--web-search", "disabled", "--json", "--output-schema", "schema.json",
-            "--output-last-message", "reply.json",
-        ]
-        for feature in ("shell_tool", "apps", "plugins", "computer_use", "image_generation"):
-            args.extend(["--disable", feature])
-        if model:
-            args.extend(["--model", model])
         try:
             proc = subprocess.run([*args, "-"], cwd=work, input=prompt.encode("utf-8"),
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
