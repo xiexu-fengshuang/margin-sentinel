@@ -16,6 +16,7 @@ from margin_sentinel.review import digest
 from scripts.agent_case import check_page as check_agent
 from scripts.agent_matrix import check_page as check_matrix
 from scripts.bridge_example import CASES, sweep
+from scripts.divider_lab import check_page as check_dividers
 from scripts.codex_trial import TRACE as CODEX_TRIAL, verify as verify_trial
 from scripts.verify_codex import SAVED as CODEX_RATING, verify as verify_rating
 from scripts.model_lab import check_page
@@ -311,6 +312,8 @@ def check(out: Path, *, live=False, work_root=None):
                                        "wrong_applied": 0, "incomplete": 0}, "agent matrix changed")
     print("+    8 agent sessions   |   25 saved replies, 67 MCP calls   |   3/4 then 4/4 complete")
     print("+    Conditional retry   |   86 saved replies   |   18/24 supported ratings, 0 misapplied")
+    evidence["dividers"] = check_dividers()
+    print("+    Divider replay   |  ", evidence["dividers"])
     evidence["lab"] = check_page()
     require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
             "local model evidence changed")

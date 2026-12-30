@@ -54,6 +54,7 @@ jobs:
           NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_model_lab.cjs
           NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_workbench_ui.cjs
           NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_options.cjs
+          NODE_PATH="$PWD/demo/out/test-ui/node_modules" node scripts/test_divider_lab.cjs
       - name: Test a wheel in isolation
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |

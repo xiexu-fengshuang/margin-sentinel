@@ -14,6 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from . import __version__
 from .config import DEFAULT_CONFIG, _finite_number, _unique_fields
+from .dividers import candidates as divider_candidates, trial as divider_trial
 from .netlist import read_bom, read_netlist
 from .pipeline import scan_netlist
 from .rail_drafts import draft_warnings, infer_rails
@@ -139,6 +140,7 @@ class Snapshot:
                    for key, count in details["unresolved_by_reason"].items()]
         view = {
             "review_sha256": data["review_sha256"], "summary": result["summary"],
+            "dividers": divider_candidates(data),
             "checks": rows, "priorities": data["priorities"], "best": result["rail_plan"]["best"],
             "followup": {"reasons": sorted(reasons, key=lambda r: -r["checks"]),
                          "ratings": details["ratings"], "voltage_checks": len(details["input_labels"])},
@@ -149,6 +151,23 @@ class Snapshot:
             "new_violations": changes.get("new_violations", 0),
         }
         return cls(raw, path.with_suffix(".html").read_bytes(), Path(result["html"]).read_bytes(), view)
+
+    def divider(self, payload: dict) -> dict:
+        net, rails = payload["net"], payload["rails"]
+        row = next((r for r in self.view["dividers"] if r["net"] == net), None)
+        if not row or not isinstance(rails, dict) or set(rails) != {a["net"] for a in row["arms"]}:
+            raise ValueError("请选择当前报告里的分压支路，填写两个端点的电压。")
+        if type(payload["assume_high_z"]) is not bool or row["other_pins"] and not payload["assume_high_z"]:
+            raise ValueError("中点还连接其他引脚，试算前请确认高阻假设。")
+        try:
+            inputs = {k: _finite_number(v, k, positive=False) for k, v in rails.items()}
+            load, minimum = payload["load_ohm"], payload["min_v"]
+            loads = [] if load is None else [_finite_number(load, "load", positive=True)]
+            if minimum is not None:
+                minimum = _finite_number(minimum, "minimum", positive=False)
+            return divider_trial([row], net, inputs, loads, payload["assume_high_z"], minimum)
+        except (ValueError, ArithmeticError) as exc:
+            raise ValueError("请确认端点电压不同、负载为正数，目标电压位于两端之间。") from exc
 
     def pending(self) -> dict:
         """Export outstanding checks only, without source files, notes or drawings."""
@@ -318,7 +337,8 @@ class Session:
             raise ValueError("会话已结束或请求无效")
         if action == "state" and not payload:
             return "json", self.state(self.review, self.revision)
-        keys = {"scan": {"files"}, "apply": {"edits"}, "sample": set(), "clear": set(),
+        keys = {"divider": {"net", "rails", "load_ohm", "min_v", "assume_high_z"},
+                "scan": {"files"}, "apply": {"edits"}, "sample": set(), "clear": set(),
                 "bundle": set(), "report": set(), "triage": set(), "close": set(), "drawing": {"id"}}
         if action not in keys or set(payload) != keys[action] | {"revision"}:
             raise ValueError("操作或字段不受支持")
@@ -335,6 +355,8 @@ class Session:
             raise ValueError("请先导入网表")
         elif action == "apply":
             new = self.review.apply(payload["edits"])
+        elif action == "divider":
+            return "json", encode({"ok": True, "experiment": self.review.current.divider(payload)})
         elif action == "drawing":
             return "json", encode({"ok": True, "drawings": self.review.drawings(payload["id"])})
         elif action == "bundle":

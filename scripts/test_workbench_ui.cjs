@@ -139,6 +139,35 @@ async function run(){
     await act("#apply");await counts([2,0,3,3]);
     await click('[data-net="VIN_40V"] .proposal button');
     await act("#apply");await counts([2,1,2,3]);await act("#clear");
+    // Trial assumptions must never leak into the actual review or the next file.
+    await page.setInputFiles("#netlist",path.join(root,"examples/divider/bench.enet"));
+    await act("#scan");
+    const original=await find(".tile b").allTextContents();
+    await click("#divider summary");
+    await find("#divider-net").selectOption({label:"USB_VBUS"});
+    assert.match(await find("#divider-pins").textContent(),/U1\.1/);
+    await find("#divider-a").fill("5");
+    await find("#divider-load").fill("100000");
+    await find("#divider-min").fill("3");
+    assert(await find("#divider-run").isDisabled());
+    await find("#divider-z").check();
+    await act("#divider-run");
+    assert.match(await find("#divider-result").textContent(),/3\.33333.*3\.03030.*下限/);
+    await fit();
+    await find("#divider-load").fill("-1");
+    assert(await find("#divider-run").isDisabled());
+    assert.equal(await find("#divider-result").textContent(),"");
+    await find("#divider-net").selectOption({label:"REF_MID"});
+    assert(await find("#divider-confirm").isHidden());
+    await find("#divider-a").fill("5");
+    await find("#divider-b").fill("-1");
+    await find("#divider-min").fill("2");
+    await act("#divider-run");
+    assert.match(await find("#divider-result").textContent(),/仅空载/);
+    assert.deepEqual(await find(".tile b").allTextContents(),original);
+    await act("#clear");
+    assert.equal(await find("#divider-result").textContent(),"");
+    assert.equal(await find("#divider-net option").count(),0);
     // Similar catalogue codes and references must not accidentally match by substring.
     const gaps=JSON.parse(readFileSync(path.join(root,"margin_sentinel/workbench.enet")));
     const components=gaps.components;

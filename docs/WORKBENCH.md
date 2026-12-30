@@ -56,6 +56,12 @@ BOM 需含 `Designator` 列，使用制表符分隔。程序会拒绝无匹配�
 
 配置支持 `name`、`description`、`severity`、`checks`、`rails`、`part_ratings`、`current_estimates`、`capacitor_derating`、`pin_limits`、`topology`。可禁用料号缓存或保留默认缓存。工作台不接受自定义缓存路径、启用模型的配置或自定义正则表达式。需要这些选项时请在可信环境中使用 [CLI](../README.md)。
 
+## 试算分压中点
+
+导入 [分压样例](../examples/divider/bench.enet) 后展开「分压支路试算」。选择 USB_VBUS，填入 5 V 和 0 V 两个端点，输入 100000 Ω 下拉与 3 V 最低电压，确认本次将 U1.1 视为高阻。标称中点从 3.333333 V 降至 3.030303 V，考虑两臂公差后最低约 3.009146 V。
+
+面板只显示符合筛选条件的支路，直接读取当前已复算的报告。试算不写入下载包，也不影响检查结论。核实输入后如需正式复算，请另行补录。工作台不接受仿真器路径，外部 ngspice 对照请用 [CLI](DIVIDERS.md)。
+
 ## 从工程副本回查图纸
 
 下面的命令从自建工程读入一页原理图。嘉立创 EDA 专业版 4.1.128 已实测，旧版 3.2.175 不适用。如电脑装有多个客户端，可通过 `--eda-binary` 或环境变量 `MARGIN_EDA_BINARY` 指定 4.x 程序。

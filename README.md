@@ -13,8 +13,9 @@
 | 想验证什么 | 操作 | 预期结果 |
 | --- | --- | --- |
 | 无需安装，跟着视频操作 | 双击 `index.html`，点「动手复验」 | 可暂停查图，返回原处继续播放。内嵌中文字幕，有音效、无旁白 |
+| [看公开工程分压支路](docs/DIVIDERS.md) | 打开 `demo/divider-lab.html`，点 220 kΩ 探测记录 | 解析计算与 ngspice 一致，最差角低于演示门槛 34.65 µV |
 | 看 Agent 怎么选方案 | 打开 `demo/options.html`，切换「消除违规」和「全部通过」 | 52 V 下最少分别改 2 个和 3 个位号 |
-| 一次复跑演示与实测 | 在根目录执行 `python scripts/quickcheck.py` | 核对六组案例、手册原文、MCP 调用和 16 种组合，最后显示 `OK` |
+| 一次复跑演示与实测 | 在根目录执行 `python scripts/quickcheck.py` | 核对六组案例、手册原文、MCP 调用、16 种改动组合和 260 个分压工况，最后显示 `OK` |
 
 复跑只需 Python 3.10+，无需 EDA、模型账户或第三方 Python 包。[运行详细步骤](#用一条命令复现-v090) · [审查自己的图纸](#直接审查你的图纸) · [厂商 API 与 Codex](#厂商-api-模式与验证)
 
@@ -25,6 +26,16 @@
 **跟着视频查图。** 播到第 26 秒，点「动手复验」。选中 C1 的上限工况，在同一刻度下对照原方案的 104% 和候选的 65%，再展开整页点选 R1。点「继续播放」回到暂停处。
 
 [视频字幕和逐段操作证据](demo/README.md)　·　[四板实测](docs/BOARD_BENCHMARK.md)　·　[Agent / MCP 接入](docs/MCP.md)
+
+## USB_VBUS 真有 5 V 吗？
+
+RA6E2 的原理图里，USB_VBUS 在 R2（15 kΩ）和 R5（30 kΩ）之间，还连着芯片和接口。假设输入 5 V、外接引脚高阻，空载中点约 **3.333 V**。再加 100 kΩ 下拉，就只剩 **3.030 V**。
+
+[![单击下载离线分压仿真台。220 kΩ 下拉时，最差角比演示门槛低 34.65 µV。](demo/divider-preview.png)](https://github.com/xiexu-fengshuang/margin-sentinel/raw/refs/heads/main/demo/divider-lab.html)
+
+- **看模型怎样查证。** 给 Codex 四个公开工程的局部电路任务，每板有 12 档负载。它自主发起 [14 次 MCP 探测](docs/divider-agent.json)，找出最差公差角仍达到标称空载 95% 的最低候选档。程序穷举 48 个候选，并反算连续阻值下限，四个答案一致。
+- **核对仿真。** 切换板名、公差和下拉阻值，展开电流与功耗。ngspice 47 独立计算了 260 个直流工况。离线运行 `python scripts/divider_lab.py` 可逐项核对记录。95% 是演示设定，局部等效电路未模拟芯片闭环或实物。
+- **试自己的网表。** 在本机工作台展开「分压支路试算」。有外部引脚须先确认高阻假设。结果不写回正式报告。[操作、原始数据与重新仿真](docs/DIVIDERS.md)
 
 ## 三颗器件必须全换吗？
 
@@ -154,7 +165,7 @@ margin-sentinel scan --netlist examples/offline/demo.enet \
 | 接入方式 | CLI、Agent Skill（[`SKILL.md`](SKILL.md)）、MCP stdio 服务器（[`docs/MCP.md`](docs/MCP.md)） |
 | 审查内容 | 耐压 / 功率 / 电流降额；无法判定的项单列「待人工确认」，不当作通过 |
 | 模型接入 | [Codex CLI 实测](docs/VENDOR_RUN.md#codex-cli) · 19 个注册适配器 · 5 种 HTTP 协议（含 Responses） · [6 条历史 API 记录](docs/vendor-runs/SUMMARY.md) |
-| 验证 | 本地 1,049 项测试通过（含 6 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
+| 验证 | 本地 1,070 项测试通过（含 6 项 EDA 端到端）、3 个自建 `.eprj3` 案例、4 个公开工程的独立复验 |
 | 边界 | 规则审查，不替代器件手册、热设计、EMC、安规与工程签核 |
 
 ## 已实测环境
@@ -775,7 +786,7 @@ margin-sentinel scan --project cases/violation/MarginViolation1205033104.eprj3 \
 
 #### OpenAI Codex 与 GPT
 
-**两种实测分别复验。** [Codex 自选组合](docs/OPTIONS.md)使用只读 MCP 工具，由模型选择试算次序。下方例子用 Codex 从手册抽取限值。两者都可离线重放。
+**三项 Codex 实测均可离线重放。** [公开工程选负载](docs/DIVIDERS.md)与[合成案例选改动组合](docs/OPTIONS.md)使用只读 MCP 工具，由模型选择试算次序。下方例子用 Codex 从手册抽取限值。
 
 **已实测 Codex CLI。** 在 Windows 的 ChatGPT 登录环境下，用 `codex-cli 0.180.0-alpha.5.1` 请求 `gpt-6.2-sol`。输入为 [IP5306 公开摘录](fixtures/datasheets/C181692.txt)。模型返回第 10 行的 6 V，程序核对章节、VIN 引脚和单位后才填入 U1。推荐上限 5.5 V 与典型负载 2.4 A 都没有当作极限值。[脱敏实测记录](docs/codex-run.json) · [详细验证说明](docs/VENDOR_RUN.md#codex-cli)
 
@@ -914,7 +925,7 @@ py -3.12 scripts/run_tests.py
 py -3.12 scripts/run_offline.py
 ```
 
-2026-12-30 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1049 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1043 passed, 6 deselected。
+2026-12-30 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1070 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1064 passed, 6 deselected。
 
 GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.10 / 3.12 上测试无 EDA 路径。Windows 实机测试需显式设置 `MARGIN_EDA_BINARY`，Linux 需要命令行和显示服务。
 
@@ -1002,7 +1013,7 @@ margin-sentinel/
 14. **不替代签核。** 报告是规则计算结果，临界/待确认项必须由工程师结合手册、工况和降额标准复核。
 15. **零电位差与多电源域是保守判定。** 同网两脚、不同网络但映射到同一电压、0Ω 电阻都会判 `unknown`。两个已连接端子的两端负载（电阻/电容/电感/二极管/LED/蜂鸣器/保险丝/未识别 other）按引脚间压差计算；连接器/开关等触点类按触点对地最高电位；IC/模块/MOSFET 即使只连两脚也按对地最高电压，避免 GND 未画进网表时压差掩盖对地过压；已连接 3 脚及以上也按对地最高电压；其余按已连接引脚数（封装空置引脚不计），不看识别类型，避免未识别的两端器件被误判得更激进。蜂鸣器、保险丝是两端负载，仍按压差。四脚 Kelvin 接法（4 脚连到 2 个网络）会因「已连接 3 脚及以上按对地」规则计算，可能高估应力；这是已知边界，需人工复核。对 IC/模块/MOSFET 等可能按引脚分域降额的多电源域器件，只有一个额定值且最高电位超过额定值时判 `unknown`（`multi_rail_ambiguous`）；比值处于通过边界与下界（边界×50%）之间时判 `unknown`（`multi_rail_understated`），避免用较高电位域的共同限值把较低电位引脚“假通过”；低于下界的明确低应力按正常通过，避免 unknown 随 IC 数量膨胀。这些情况需要人工补充工作电流、压降或按引脚/按域限值。
 16. **公开真实工程报告已脱敏。** `real-cases/eda-pager/reports/` 只保留结论、统计和 findings，省略 64 个器件明细、50 个网络的引脚连接、未映射网络清单及配置中的 rail 映射（B/C 为 48 条网络电压）；因此不能从仓库重建上游原理图。
-17. **测试数量取决于环境。** 1,043 项不依赖编辑器，另 6 项需要可用的 EDA CLI。
+17. **测试数量取决于环境。** 1,064 项不依赖编辑器，另 6 项需要可用的 EDA CLI。
 18. **离线模式只读导出物。** `--netlist` 不重新打开工程，也没有 lceda-pro 版本、页面和导出警告；工程变更后必须重新导出网表/BOM，否则报告会过期。
 19. **HTTP 实测记录共 6 条，注册适配器有 19 个。** [Codex CLI 实测](docs/codex-run.json)单独列出。 2026-12-05 用 `verify_vendor.py` 对 IP5306 手册摘录完成 6 条 `ok=true` 记录：DeepSeek `deepseek-chat` 直连（1332.4 ms）；Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转（6618.0 / 18901.1 ms）；`--vendor openai` 经 `eazydata.org/v1` 调用 `grok-4.7`（xAI）、`gpt-5.6-terra`（OpenAI）、`glm-5`（智谱）（22886.2 / 17574.2 / 17946.5 ms），这 3 条只验证 OpenAI 兼容适配器与该中转入口，不代表 xAI/智谱原生协议已验证。六条记录均为 legacy schema `1.0` 且未重跑：`current_rating_a` 均返回 2.4 A（推荐工作条件的典型负载电流），没有 `source_section` / `limit_class`；脚本新记录为 `1.2`，带 `protocol` / `transport` / `model_vendor`，但抽取电流仍不参与判定，`ok` 只看电压。其余 15 个注册厂商（含 Cohere 原生协议与 Ollama 本地模式）目前只有本地 mock HTTP 测试，**没有真实 API 运行记录**，需提供密钥后用 `scripts/verify_matrix.py` 补跑；`host` 模式不算厂商 API 验证。
 20. **版本与复现范围。** v0.9.0 演示含真实工程导出、合成网表、故意构造的错误回答和保存的宿主回复。Wheel 包含默认配置、选定的缓存和摘录。完整案例、视频和复验脚本请从仓库下载。

@@ -100,18 +100,24 @@ def valid_answer(answer):
 
 
 def run_live(model):
-    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}", model), "invalid model identifier")
     for case in CASES:
         experiment(case)
+    return run_investigation(model, __file__, PROMPT, SCHEMA, SPEC, call_record, valid_answer, CASES)
+
+
+def run_investigation(model, script, prompt, schema, spec, record_call, validate_answer, reports):
+    """Run one dedicated MCP server. Verify every completed event against local calculations."""
+    tool = spec["name"]
+    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}", model), "invalid model identifier")
     with TemporaryDirectory(prefix="margin-trial-") as temp:
         folder = Path(temp)
-        (folder/"schema.json").write_text(json.dumps(SCHEMA), encoding="utf-8")
+        (folder/"schema.json").write_text(json.dumps(schema), encoding="utf-8")
         cmd = exec_args(model)
-        config = {"command": sys.executable, "args": ["-u", "-S", str(Path(__file__).resolve()), "--serve"],
-                  "required": True, "enabled_tools": [TOOL]}
+        config = {"command": sys.executable, "args": ["-u", "-S", str(Path(script).resolve()), "--serve"],
+                  "required": True, "enabled_tools": [tool]}
         for name, value in config.items():
             cmd.extend(["-c", f"mcp_servers.margin.{name}=" + json.dumps(value, ensure_ascii=False)])
-        proc = subprocess.run([*cmd, "-"], input=PROMPT.encode(), cwd=temp, capture_output=True, timeout=180)
+        proc = subprocess.run([*cmd, "-"], input=prompt.encode(), cwd=temp, capture_output=True, timeout=180)
         require(not proc.returncode, "Codex exec failed. Check model access, MCP settings and CLI version")
         calls, completed = [], False
         for line in proc.stdout.splitlines():
@@ -130,18 +136,18 @@ def run_live(model):
             if (item["type"] == "tool_call" and item.get("tool") == "exec"
                     and set(item) <= {"id", "type", "tool"}):
                 continue
-            require(item["type"] == "mcp_tool_call" and item["server"] == "margin" and item["tool"] == TOOL,
+            require(item["type"] == "mcp_tool_call" and item["server"] == "margin" and item["tool"] == tool,
                     "unexpected tool call")
             if kind == "item.completed":
                 require(item["status"] == "completed" and not item.get("error"), "MCP call failed")
                 content, = item["result"]["content"]
-                calls.append(call_record(item["arguments"], json.loads(content["text"])))
+                calls.append(record_call(item["arguments"], json.loads(content["text"])))
         require(completed and calls, "missing completion or tool results")
         answer = json.loads((folder/"reply.json").read_bytes())
-        valid_answer(answer)
+        validate_answer(answer)
         return {"requested_model": model, "recorded_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "reports": CASES, "task_sha256": digest([PROMPT, SCHEMA, SPEC]),
-                "tool": TOOL, "calls": calls, "answer": answer}
+                "reports": reports, "task_sha256": digest([prompt, schema, spec]),
+                "tool": tool, "calls": calls, "answer": answer}
 
 
 def verify(record):

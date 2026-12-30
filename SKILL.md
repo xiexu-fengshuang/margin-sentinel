@@ -38,6 +38,8 @@ For a user-supplied DC input range or candidate rating, create a study JSON usin
 
 Report the original worst-case verdict first, then the baseline, unresolved checks and the hypothetical candidate. Read the study JSON at `study.json` in the CLI response and cite the limiting condition for each affected check. Do not infer success from a zero exit code or a candidate pass. When using model ratings, review the matched source lines against the datasheet and confirm pin applicability.
 
+Use `python -m margin_sentinel.cli dividers --report REPORT` on a reviewed snapshot to identify possible resistor dividers. Select a candidate with `--net MID`, specify its outer rails with repeated `--rail NAME=VOLTS`, and optionally add `--load-ohm OHMS` and `--min-v VOLTS`. Verify external pins and get a basis for assuming high impedance before using `--assume-high-z`. Treat the result as a hypothesis. Never write the calculated midpoint into the original report. An optional trusted local console executable may be passed via `--ngspice PATH`. See [DC comparison](docs/DIVIDERS.md).
+
 Run `python -m margin_sentinel.cli options --report demo/bus.study.html --out demo/out` to recheck all eight subsets of the plan's candidate ratings by designator across four conditions without editing the design or approving substitute parts.
 
 ## Preconditions

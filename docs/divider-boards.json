@@ -1,0 +1,189 @@
+{
+  "eda": "4.1.128.eafc08c8",
+  "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
+  "pager_archive_sha256": "05aa4c54600f99ffe4b257c8b66545d6b06ec5393e3f8ae71b4f3f86101fb93e",
+  "boards": [
+    {
+      "name": "RA6E2",
+      "pages": 1,
+      "checks": 44,
+      "candidates": 1,
+      "passive": 0,
+      "input_v": 5.0,
+      "divider": {
+        "net": "USB_VBUS",
+        "arms": [
+          {
+            "ref": "R2",
+            "net": "+5V",
+            "ohm": 15000.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.0625,
+            "volts": 5.0,
+            "source": "rail name"
+          },
+          {
+            "ref": "R5",
+            "net": "GND",
+            "ohm": 30000.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.0625,
+            "volts": 0.0,
+            "source": "config rails"
+          }
+        ],
+        "capacitors": [],
+        "other_pins": [
+          {
+            "ref": "H2",
+            "kind": "other",
+            "number": "12",
+            "pin": "12"
+          },
+          {
+            "ref": "U1",
+            "kind": "ic",
+            "number": "12",
+            "pin": "P407"
+          }
+        ],
+        "mapped_v": null,
+        "source": "",
+        "scope": "external"
+      }
+    },
+    {
+      "name": "EDA-Pager",
+      "pages": 1,
+      "checks": 95,
+      "candidates": 1,
+      "passive": 0,
+      "input_v": 3.9,
+      "divider": {
+        "net": "$1N17",
+        "arms": [
+          {
+            "ref": "R3",
+            "net": "GND",
+            "ohm": 20000.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.125,
+            "volts": 0.0,
+            "source": "config rails"
+          },
+          {
+            "ref": "R4",
+            "net": "+3.9V",
+            "ohm": 82000.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.125,
+            "volts": 3.9,
+            "source": "rail name"
+          }
+        ],
+        "capacitors": [
+          "C3"
+        ],
+        "other_pins": [
+          {
+            "ref": "U4",
+            "kind": "ic",
+            "number": "4",
+            "pin": "FB"
+          }
+        ],
+        "mapped_v": null,
+        "source": "",
+        "scope": "external"
+      }
+    },
+    {
+      "name": "H610",
+      "pages": 34,
+      "checks": 1534,
+      "candidates": 83,
+      "passive": 11,
+      "input_v": 3.3,
+      "divider": {
+        "net": "$34N886",
+        "arms": [
+          {
+            "ref": "MR3",
+            "net": "GND",
+            "ohm": 1000.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.0625,
+            "volts": 0.0,
+            "source": "config rails"
+          },
+          {
+            "ref": "PR18",
+            "net": "+3V3_DUAL",
+            "ohm": 4530.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.0625,
+            "volts": null,
+            "source": ""
+          }
+        ],
+        "capacitors": [
+          "TC4"
+        ],
+        "other_pins": [
+          {
+            "ref": "U16",
+            "kind": "ic",
+            "number": "6",
+            "pin": "FB"
+          }
+        ],
+        "mapped_v": null,
+        "source": "",
+        "scope": "external"
+      }
+    },
+    {
+      "name": "X86-PC",
+      "pages": 35,
+      "checks": 1537,
+      "candidates": 66,
+      "passive": 11,
+      "input_v": 1.05,
+      "divider": {
+        "net": "$35N58",
+        "arms": [
+          {
+            "ref": "R374",
+            "net": "GND",
+            "ohm": 10000.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.0625,
+            "volts": 0.0,
+            "source": "config rails"
+          },
+          {
+            "ref": "R375",
+            "net": "+VCCPRIM_1P05V",
+            "ohm": 3650.0,
+            "tolerance_pct": 1.0,
+            "power_limit_w": 0.1,
+            "volts": null,
+            "source": ""
+          }
+        ],
+        "capacitors": [],
+        "other_pins": [
+          {
+            "ref": "U12",
+            "kind": "ic",
+            "number": "4",
+            "pin": "FB"
+          }
+        ],
+        "mapped_v": null,
+        "source": "",
+        "scope": "external"
+      }
+    }
+  ]
+}

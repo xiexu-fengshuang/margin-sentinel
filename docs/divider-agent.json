@@ -1,0 +1,113 @@
+{
+  "requested_model": "gpt-6.2-sol",
+  "recorded_utc": "2026-12-30T06:53:19+00:00",
+  "reports": "586200f4562325b262a8772d4b636621c8762c7c584ab22710b05bb2822ee3d5",
+  "task_sha256": "02cd7a848bbdcb596fe36de34a3ef280218a14f42f0b4673043d0293687f8366",
+  "tool": "probe_load",
+  "calls": [
+    {
+      "name": "X86-PC",
+      "load_ohm": 100000,
+      "min_v": 0.7450831233583488,
+      "target_v": 0.7307692307692307,
+      "ok": true
+    },
+    {
+      "name": "EDA-Pager",
+      "load_ohm": 100000,
+      "min_v": 0.6488074613026091,
+      "target_v": 0.726470588235294,
+      "ok": false
+    },
+    {
+      "name": "RA6E2",
+      "load_ohm": 100000,
+      "min_v": 3.0091459800545293,
+      "target_v": 3.1666666666666665,
+      "ok": false
+    },
+    {
+      "name": "H610",
+      "load_ohm": 100000,
+      "min_v": 0.5822911342421199,
+      "target_v": 0.5669077757685352,
+      "ok": true
+    },
+    {
+      "name": "RA6E2",
+      "load_ohm": 330000,
+      "min_v": 3.2133467493264956,
+      "target_v": 3.1666666666666665,
+      "ok": true
+    },
+    {
+      "name": "H610",
+      "load_ohm": 22000,
+      "min_v": 0.566087903730748,
+      "target_v": 0.5669077757685352,
+      "ok": false
+    },
+    {
+      "name": "EDA-Pager",
+      "load_ohm": 330000,
+      "min_v": 0.7177300323824323,
+      "target_v": 0.726470588235294,
+      "ok": false
+    },
+    {
+      "name": "X86-PC",
+      "load_ohm": 22000,
+      "min_v": 0.6818438974315246,
+      "target_v": 0.7307692307692307,
+      "ok": false
+    },
+    {
+      "name": "EDA-Pager",
+      "load_ohm": 470000,
+      "min_v": 0.7277421397777268,
+      "target_v": 0.726470588235294,
+      "ok": true
+    },
+    {
+      "name": "RA6E2",
+      "load_ohm": 220000,
+      "min_v": 3.166632014969533,
+      "target_v": 3.1666666666666665,
+      "ok": false
+    },
+    {
+      "name": "X86-PC",
+      "load_ohm": 47000,
+      "min_v": 0.7237336845505342,
+      "target_v": 0.7307692307692307,
+      "ok": false
+    },
+    {
+      "name": "H610",
+      "load_ohm": 27000,
+      "min_v": 0.5698526493961951,
+      "target_v": 0.5669077757685352,
+      "ok": true
+    },
+    {
+      "name": "EDA-Pager",
+      "load_ohm": 390000,
+      "min_v": 0.7228664760068471,
+      "target_v": 0.726470588235294,
+      "ok": false
+    },
+    {
+      "name": "RA6E2",
+      "load_ohm": 270000,
+      "min_v": 3.1924155944664796,
+      "target_v": 3.1666666666666665,
+      "ok": true
+    }
+  ],
+  "answer": {
+    "RA6E2": 270000,
+    "EDA-Pager": 470000,
+    "H610": 27000,
+    "X86-PC": 100000
+  }
+}

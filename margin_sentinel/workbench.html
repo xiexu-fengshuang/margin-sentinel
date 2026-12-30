@@ -178,10 +178,20 @@ footer{padding-block:17px 22px;border-top:1px solid var(--line);font-size:12px}
 .lookup kbd{position:absolute;right:9px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;font:13px/1.4 var(--mono);pointer-events:none}
 #search:not(:placeholder-shown),#search:focus{padding-right:10px}
 /* Next checks, grouped by their first unresolved input. */
-#followup{margin:0 19px 14px;border:1px solid var(--line);border-radius:5px;font-size:13px}
-#followup summary{padding:10px 13px;color:var(--accent);background:var(--soft);border-radius:5px;font-weight:600}
-#followup summary span{margin-left:10px;font-weight:400;color:var(--muted)}
-#followup summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#followup,#divider{margin:0 19px 14px;border:1px solid var(--line);border-radius:5px;font-size:13px}
+:is(#followup,#divider) summary{padding:10px 13px;color:var(--accent);background:var(--soft);border-radius:5px;font-weight:600}
+:is(#followup,#divider) summary span{margin-left:10px;font-weight:400;color:var(--muted)}
+:is(#followup,#divider) summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#divider-body{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#divider-body label{min-width:0}
+#divider-net,#divider-body input[type=text]{display:block;width:100%;margin-top:4px;padding:6px 8px;font-family:var(--mono)}
+.divider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:end}
+#divider-confirm{display:flex;gap:7px;align-items:baseline;color:var(--gold)}
+#divider-confirm input{flex:none;margin:0}
+#divider-feedback{flex:1 1 145px}
+#divider-result:not(:empty){padding:12px 14px;border-left:3px solid var(--accent);background:var(--soft);display:grid;gap:5px}
+#divider-result b{display:block;font:600 18px/1.6 var(--mono);color:var(--accent)}
+#divider-result .limit{border-top:1px solid var(--line);padding-top:7px;margin-top:3px}
 #followup h3{font-size:14px;font-weight:600}
 #todo-body{padding:12px 14px;display:grid;gap:13px}
 #todo-body small{margin-top:5px}
@@ -321,7 +331,8 @@ dialog::backdrop{background:#0a1e20aa}
  .list-top .line{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr)}
  #search{max-width:none;padding-right:10px}
  .lookup kbd{display:none}
- .callout,#active-filter,#followup{margin-inline:14px}
+ .callout,#active-filter,#followup,#divider{margin-inline:14px}
+ .divider-grid{gap:8px}
  .labels{display:none}
  .finding .table-line{grid-template-columns:minmax(72px,1.25fr) minmax(62px,1fr) auto 12px;grid-template-rows:auto auto;gap:6px 9px;padding:11px 13px}
  .device{grid-area:1/1/2/2}
@@ -459,6 +470,23 @@ dialog::backdrop{background:#0a1e20aa}
       <small>下载复验包可取得 pending.json，包含本次全部待确认项，不受筛选影响。</small>
      </div>
     </details>
+    <details id="divider" hidden>
+     <summary>分压支路试算<span id="divider-count"></span></summary>
+     <div id="divider-body">
+      <small>按理想直流分压估算。未知端点请手填，负载接在中点和低电位端之间。假设值不写回审查报告。</small>
+      <label>中点网络<select id="divider-net"></select></label>
+      <div class="divider-grid">
+       <label><span id="divider-name-a"></span><input type="text" id="divider-a" inputmode="decimal" autocomplete="off" placeholder="待填"></label>
+       <label><span id="divider-name-b"></span><input type="text" id="divider-b" inputmode="decimal" autocomplete="off" placeholder="待填"></label>
+       <label>下拉负载 / Ω<input type="text" id="divider-load" inputmode="decimal" autocomplete="off" placeholder="留空为空载"></label>
+       <label>最低中点电压 / V<input type="text" id="divider-min" inputmode="decimal" autocomplete="off" placeholder="选填，反算下限"></label>
+      </div>
+      <small id="divider-cap" hidden></small>
+      <label id="divider-confirm" hidden><input id="divider-z" type="checkbox" autocomplete="off"><span id="divider-pins"></span></label>
+      <div class="between"><small id="divider-feedback"></small><button class="primary" type="button" id="divider-run" disabled>试算分压</button></div>
+      <div id="divider-result" role="status" aria-live="polite" aria-atomic="true"></div>
+     </div>
+    </details>
     <div id="active-filter" hidden>
      <button class="compact" id="related" hidden type="button"></button>
      <span id="filter-summary"></span>
@@ -531,7 +559,7 @@ async function request(action,args={},file=false){
   if(file&&response.ok)return response.blob();
   const result=await response.json();
   if(!response.ok||!result.ok)throw new Error(result.error||"操作失败，请重试。");
-  if(action==="drawing")return result;
+  if(action==="drawing"||action==="divider")return result;
   $("link-state").textContent="仅此电脑";$("online").hidden=false;
   $("version").textContent="·  v"+result.version;revision=result.revision;
   review=result.review;
@@ -605,6 +633,7 @@ $("clear").onclick=()=>{
 function wipe(){
   pending.clear();priorities=intervals=disputes=railOrder=expanded=related=task=null;
   $("followup").open=false;
+  renderDividers([]);
   for(const id of ["todo-count","reasons","voltage-plan","rating-groups","rating-pages"])$(id).replaceChildren();
   for(const id of ["filter-summary","overview","findings","rails","conflicts","meta","brief","project","best","warnings","announce","related","pending","net-pages","pages"])$(id).replaceChildren();
   $("net-search").value=$("search").value="";resetFiles();
@@ -857,6 +886,88 @@ function ratingGroups(index){
   }
   pager("rating-pages",groups.length,index,size,ratingGroups);
 }
+function renderDividers(rows){
+  const panel=$("divider"),select=$("divider-net");
+  panel.open=false;panel.hidden=!rows.length;
+  $("divider-count").textContent=rows.length?rows.length+" 个候选中点 · 只读":"";
+  select.replaceChildren();
+  for(const [i,row] of rows.entries())select.add(new Option(row.net,String(i)));
+  selectDivider(rows[0]);
+}
+function selectDivider(row){
+  for(const [i,key] of ["a","b"].entries()){
+    const arm=row?.arms[i];
+    $("divider-name-"+key).textContent=arm?arm.net+" / V · "+arm.ref+" "+fmt(arm.ohm)+" Ω":"";
+    $("divider-"+key).value=arm?.volts??"";
+  }
+  $("divider-load").value=$("divider-min").value="";
+  $("divider-z").checked=false;
+  const pins=row?.other_pins||[],caps=row?.capacitors||[];
+  $("divider-confirm").hidden=!pins.length;
+  $("divider-pins").textContent=pins.length?"本次假设 "+pins.map(p=>p.ref+"."+p.number+
+    (p.pin&&p.pin!==p.number?" "+p.pin:"")).join("、")+" 均为高阻，忽略其输入电流。":"";
+  $("divider-cap").hidden=!caps.length;
+  $("divider-cap").textContent=caps.length?"直流稳态下将 "+caps.join("、")+" 视为开路。":"";
+  dividerInputs();
+}
+function dividerInputs(){
+  $("divider-result").replaceChildren();
+  $("divider-run").disabled=true;
+  const hint=$("divider-feedback");
+  hint.textContent="";
+  const row=review?.dividers?.[$("divider-net").selectedIndex];
+  if(!row)return;
+  const values=["a","b","load","min"].map(key=>$("divider-"+key).value.trim());
+  const [a,b,load,min]=values.map(v=>v===""?null:Number(v));
+  if(!values.every(valid))hint.textContent="请填写有效数字。";
+  else if(a===null||b===null)hint.textContent="请填写两个端点的电压。";
+  else if(a===b)hint.textContent="两个端点需有电压差。";
+  else if(load!==null&&load<=0)hint.textContent="下拉阻值必须大于零。";
+  else if(min!==null&&(min<=Math.min(a,b)||min>=Math.max(a,b)))hint.textContent="门槛须严格位于两个端点电压之间。";
+  else if(row.other_pins.length&&!$("divider-z").checked)hint.textContent="有外部引脚，请先确认高阻假设。";
+  else{
+    const [left,right]=row.arms;
+    hint.textContent="低电位端为 "+(a<b?left.net:right.net)+"。仅用于试算，不代表实测。";
+    $("divider-run").disabled=false;
+    return {net:row.net,rails:{[left.net]:a,[right.net]:b},assume_high_z:!!row.other_pins.length&&$("divider-z").checked,
+      load_ohm:load,min_v:min};
+  }
+}
+function showDivider(exp){
+  const box=$("divider-result"),{upper,lower,trials,load_limit:limit}=exp;
+  const grid=el("div","divider-grid");
+  const mapped=Number.isFinite(exp.mapped_v)?" · 原映射 "+fmt(exp.mapped_v)+" V":"";
+  box.replaceChildren(el("strong","",exp.net+" · 中点电压"+mapped),grid);
+  for(const t of trials.filter(x=>x.corner==="nominal")){
+    const group=el("div"),caption=t.load_ohm===null?"空载":fmt(t.load_ohm)+" Ω 下拉至 "+lower.net;
+    group.append(el("span","",caption),el("b","",fmt(t.mid_v)+" V"));
+    if(Number.isFinite(t.delta_from_mapped_v)){
+      const delta=t.delta_from_mapped_v;
+      group.append(el("small","","与原映射相差 "+(delta>0?"+":"")+fmt(delta)+" V"));
+    }
+    if(exp.tolerance_corners){
+      const worst=trials.filter(x=>x.load_ohm===t.load_ohm).reduce((a,b)=>a.mid_v<b.mid_v?a:b);
+      group.append(el("small","","最差角最低 "+fmt(worst.mid_v)+" V"));
+    }
+    grid.append(group);
+  }
+  box.append(el("small","",exp.tolerance_corners?
+    "最低电压对应上臂 "+upper.ref+" +"+upper.tolerance_pct+"%，下臂 "+lower.ref+" −"+lower.tolerance_pct+"%。":
+    "两臂公差资料不全，仅按标称阻值计算。"));
+  if(limit){
+    const current=limit.sink_at_target_a;
+    const amps=current>=0.001?fmt(current)+" A":fmt(current*1e6)+" µA";
+    const result=limit.status==="finite"?"下拉阻值下限约 "+fmt(limit.minimum_ohm)+" Ω，门槛处可用电流约 "+amps+"。":
+      limit.status==="open_only"?"仅空载可达到，不能再接下拉。":"即使空载也达不到门槛。";
+    box.append(el("p","limit","门槛 "+limit.target_v+" V · "+(exp.tolerance_corners?"最差角":"标称")+"反算　"+result));
+  }
+}
+$("divider-net").onchange=()=>selectDivider(review.dividers[$("divider-net").selectedIndex]);
+for(const key of ["a","b","load","min","z"])$("divider-"+key).oninput=dividerInputs;
+$("divider-run").onclick=()=>busy(async()=>{
+  const args=dividerInputs();
+  if(args)showDivider((await request("divider",args)).experiment);
+},"正在试算分压支路…");
 function renderFollowup(){
   const {reasons,ratings,voltage_checks}=review.followup,best=review.best;
   const unknown=review.summary.by_severity.unknown,box=$("followup"),hint=$("best");
@@ -1020,6 +1131,7 @@ function render(){
   $("clear").textContent=src.project?"改用网表":"换网表";
   $("brief").textContent=src.components+" 个器件　/　"+src.net_count+" 条网络　/　"+review.summary.total+" 项检查　·　网表 "+src.sha256.netlist.slice(0,10);
   renderFollowup();
+  renderDividers(review.dividers||[]);
   if(src.project)$("brief").textContent+="　·　"+src.project.pages+" 页原理图，"+src.project.targets+" 个可定位器件。下载包含图纸。";
   const warnings=src.warnings.slice(0,3);
   if(src.warnings.length>3)warnings.push("另有 "+(src.warnings.length-3)+" 条提示，见输入依据。");

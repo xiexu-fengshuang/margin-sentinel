@@ -2,6 +2,8 @@
 
 2026-12-28（北京时间），Windows、Python 3.12.10、JLCEDA Pro 4.1.128.eafc08c8，裕量哨兵 0.9.0。测试分别验证工程导出、图纸定位和补录后的规则计算。见[原始汇总](board-benchmark.json)、[执行脚本](../scripts/benchmark_boards.py)和[汇总一致性测试](../tests/test_board_workflows.py)。
 
+[分压支路复验](DIVIDERS.md)另用默认配置导出这四个工程，从 151 个候选节点中各选一条支路。可对照工作台、解析计算和 ngspice 的结果。
+
 ## 1　能否找到正确的器件
 
 | 公开工程 | 原理图页 / SVG 预览 | 器件 / 可定位位号 | 图纸符号 | 分单元器件 | 实机选中回读 | 首次扫描 | 离线复算中位数 |

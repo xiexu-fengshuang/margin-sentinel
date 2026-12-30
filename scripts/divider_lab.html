@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>分压仿真台 · 裕量哨兵</title>
+<style>
+/*UI_THEME*/
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+h1,h2,p{margin:0}
+h1{font-size:clamp(22px,2.2vw,30px)}
+h2{font-size:17px}
+p,small,footer{color:var(--muted)}
+small,footer{font-size:13px}
+.wrap{width:min(93%,1160px);margin:auto}
+.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.intro{margin:26px 0 18px}
+.intro p{margin-top:5px}
+button,select{border:1px solid #c5d2cf;background:white;color:inherit;padding:8px 13px;font:inherit;min-width:0}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+#boards{display:flex;gap:5px;flex-wrap:wrap}
+#boards button{font-weight:600}
+.instrument,.search,details{background:white;border:1px solid var(--line);border-radius:8px}
+.instrument{display:grid;grid-template-columns:46% minmax(0,1fr)}
+.circuit{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:19px 24px;gap:10px}
+.circuit,.meter{min-width:0}
+.drawing{display:grid;place-items:center;flex:1;background:radial-gradient(#dce5e2 .85px,transparent 1px) 50% 50%/15px 15px}
+.drawing svg{width:100%;max-width:425px;font:600 15px var(--mono)}
+.drawing text{fill:var(--ink)}
+.drawing .tap{fill:var(--accent)}
+#branch{color:var(--gold)}
+#branch text{fill:currentColor}
+#branch.open path{stroke-dasharray:4 5}
+#pins{font-size:13px;text-align:center}
+.knobs{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;border-top:1px solid var(--line);padding-top:13px}
+label{font-weight:600;min-width:0}
+select{display:block;width:100%;margin-top:6px;font-size:14px;font-weight:400}
+.display{padding:22px 26px;color:#fff;background:#123331;border-radius:0 7px 0 0}
+.display small{color:#bdd4ce}
+.digits{font:500 clamp(42px,5.3vw,74px)/1.3 var(--mono);color:var(--mint);letter-spacing:-.035em}
+.digits span:last-child{font-size:.56em;margin-left:.25em}
+.diff{border-top:1px solid #41605c;padding-top:11px;margin-top:7px}
+.diff b{font:500 16px var(--mono)}
+.diff div{display:grid;gap:3px}
+.plot-area{padding:17px 26px}
+.plot-area h2{font-size:15px}
+#plot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:12px;height:97px;border-bottom:1px solid #a9bdb8}
+#plot button{position:relative;border:0;border-radius:0;padding:0;background:none}
+#plot button:hover,#plot button:focus-visible{background:var(--soft)}
+#plot button:before{content:'';position:absolute;bottom:0;left:16%;right:16%;height:var(--v);background:#bad6cd;border-radius:2px 2px 0 0}
+#plot button[aria-pressed=true]:before{background:var(--accent)}
+#plot button:after{content:'';position:absolute;bottom:var(--target);left:0;right:0;border-top:1.5px dashed var(--gold)}
+.axis{margin:5px 0 9px;font:13px var(--mono);color:var(--muted)}
+.axis span:nth-child(2){font:12px var(--sans);color:var(--gold)}
+.compare{margin-top:9px;font-size:13px}
+#headroom{color:var(--accent)}
+#headroom.below{color:var(--gold)}
+#swap{padding:5px 9px;color:var(--accent);font-weight:600}
+.search,details{margin-top:15px;padding:18px 24px}
+.search p{margin:5px 0 12px}
+#steps{display:flex;gap:9px;flex-wrap:wrap}
+#steps button{text-align:left;display:grid;gap:2px;flex:auto;min-width:123px}
+#steps b{font:600 16px/1.5 var(--mono)}
+#steps button[aria-pressed=true] small{color:white}
+#steps .below{color:var(--gold)}
+summary{font-weight:600}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:6px 2px;text-align:right}
+td{font-family:var(--mono)}
+th:first-child{text-align:left}
+footer{padding:15px 0 32px}
+@media(max-width:990px){
+ .wrap{width:95%}
+ .circuit,.display,.plot-area,.search,details{padding:15px}
+ .knobs{gap:8px}
+ select{padding:8px 4px}
+}
+@media(max-width:820px){
+ .wrap{max-width:610px}
+ .instrument{display:block}
+ .circuit{border:0}
+ .display{border-radius:0}
+ .intro{margin-top:18px}
+ #boards{width:100%}
+ #boards button{flex:auto;padding:8px 4px;font-size:13px}
+}
+@media(max-width:420px){
+ body>header .wordmark small{display:none}
+ body>header .edition{font-size:10px}
+ h1{font-size:20px}
+ .wrap{width:94%}
+ .circuit,.display,.plot-area,.search,details{padding:13px}
+ .knobs{grid-template-columns:1fr}
+ #boards{display:grid;grid-template-columns:1fr 1fr}
+ .diff b{font-size:14px}
+ .axis{font-size:11px}
+ table{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="wordmark"><!--BRAND--><small>分压仿真台</small></div><span class="edition" id="version"></span></div></header>
+<main class="wrap">
+<div class="intro line">
+  <div><h1 id="question"></h1><p id="subtitle"></p></div>
+  <div id="boards" role="group" aria-label="切换公开工程"></div>
+</div>
+<div class="instrument">
+  <section class="circuit">
+    <div class="line"><h2>局部直流等效电路</h2><small id="source"></small></div>
+    <div class="drawing">
+      <svg viewBox="36 0 358 247" role="img" aria-labelledby="drawingTitle">
+        <title id="drawingTitle"></title>
+        <g stroke="currentColor" stroke-width="2" fill="none">
+          <path d="M136 21h28m-14 0v33m-8 0h16v40h-16zM150 94v59m-8 0h16v40h-16zM150 193v31m-14 0h28m-23 6h18m-12 6h6"/>
+          <g id="cap"><path d="M150 34h69v36m-13 0h26m-26 8h26m-13 0v45"/>
+            <circle cx="150" cy="34" r="2"/><circle cx="219" cy="123" r="2"/>
+          </g>
+          <path d="M150 123h199" stroke="var(--accent)"/>
+          <circle cx="354" cy="123" r="5" stroke="var(--accent)"/>
+        </g>
+        <circle cx="150" cy="123" r="4.5" fill="var(--accent)"/>
+        <text x="173" y="26" id="vin"></text>
+        <text x="173" y="230" id="ground"></text>
+        <g text-anchor="end"><text x="126" y="69" id="upper"></text><text x="126" y="88" id="rt"></text>
+          <text x="126" y="168" id="lower"></text><text x="126" y="187" id="rb"></text></g>
+        <text x="242" y="76" id="cref"></text>
+        <text x="360" y="112" text-anchor="end" id="tap" class="tap"></text>
+        <g id="branch">
+          <path d="M271 123v30m-8 0h16v40h-16zM271 193v31m-14 0h28m-23 6h18m-12 6h6" stroke="currentColor" stroke-width="2" fill="none"/>
+          <text x="294" y="168" font-size="13">假设下拉</text><text x="294" y="187" id="rl"></text>
+        </g>
+      </svg>
+    </div>
+    <p id="pins"></p>
+    <div class="knobs">
+      <label>中点下拉<select id="load"></select></label>
+      <label>阻值偏差 · 上臂 / 下臂<select id="corner"></select></label>
+    </div>
+  </section>
+  <section class="meter" aria-label="中点电压对照">
+    <div class="display" aria-live="polite" aria-atomic="true">
+      <div class="line"><span>中点电压 · 解析计算</span><small id="reading"></small></div>
+      <div class="digits"><span id="volts"></span><span>V</span></div>
+      <div class="diff line">
+        <div><small>ngspice 仿真</small><b id="spice"></b></div>
+        <div><small>绝对差值</small><b id="delta"></b></div>
+        <div><small>相对标称空载</small><b id="drop"></b></div>
+      </div>
+    </div>
+    <div class="plot-area">
+      <div class="line"><h2>下拉阻值与中点电压</h2><small>当前公差角 · 点击柱条切换</small></div>
+      <div id="plot" role="group" aria-label="按下拉阻值递增排列，各柱从零伏起算"></div>
+      <div class="line axis"><span id="first"></span><span id="target"></span><span>空载</span></div>
+      <p id="explanation"></p>
+      <div class="line compare"><b id="headroom"></b><button id="swap"></button></div>
+    </div>
+  </section>
+</div>
+<section class="search">
+  <div class="line"><h2 id="searchTitle"></h2><small id="model"></small></div>
+  <p id="objective"></p>
+  <div id="steps" role="group" aria-label="切换到本次探测的最低电压工况"></div>
+</section>
+<details>
+  <summary>查看支路电流、功耗与仿真来源</summary>
+  <table><thead><tr><th>当前工况</th><th>解析计算</th><th>ngspice</th><th>绝对差值</th></tr></thead><tbody id="values"></tbody></table>
+  <p id="provenance"></p>
+</details>
+<footer>仅读取公开工程的局部连接。外端电压为假设，电容按直流开路，其他引脚按高阻处理。页面回放预先计算的仿真数据，无实物测量。结果不能判定真实反馈行为或整板风险。</footer>
+</main>
+<script id="divider-data" type="application/json">/*DIVIDER_DATA*/</script>
+<script>
+"use strict";
+/*EMBED_KEYS*/
+const $=id=>document.getElementById(id);
+const show=(id,value)=>{$(id).textContent=value};
+const data=JSON.parse($("divider-data").textContent);
+const ohms=r=>r===null?"空载":r>=1000000?+(r/1e6).toFixed(6)+" MΩ":r>=1000?+(r/1e3).toFixed(5)+" kΩ":+r.toFixed(4)+" Ω";
+const volts=v=>v.toFixed(6)+" V";
+const error=(x,y,factor=1)=>x===y?"0":(Math.abs(x-y)*factor).toExponential(2);
+const button=(id,text,action)=>{
+  const el=document.createElement("button");
+  el.textContent=text;
+  el.onclick=action;
+  $(id).append(el);
+  return el;
+};
+const active=(el,selected)=>el.setAttribute("aria-pressed",String(selected));
+let board,nominal,loads,calls;
+function selectBoard(b){
+  board=b;
+  for(const el of $("boards").children)active(el,el.textContent===b.name);
+  const {upper:u,lower:l,capacitors,other_pins:pins,trials}=b;
+  nominal=trials.find(t=>t.load_ohm===null&&t.corner==="nominal");
+  loads=Array.from(new Set(trials.map(t=>t.load_ohm))).sort((a,z)=>(a??Infinity)-(z??Infinity));
+  calls=(data.agent?.calls||[]).filter(c=>c.name===b.name);
+  show("question",b.net==="USB_VBUS"?"USB_VBUS 真有 5 V 吗？":b.net+" 的中点电压是多少？");
+  show("subtitle","假设输入 "+u.volts+" V，"+ohms(u.ohm)+" 与 "+ohms(l.ohm)+" 分压，标称空载 "+nominal.mid_v.toFixed(3)+" V。");
+  show("source",b.name+" · "+b.pages+" 页原理图");
+  show("upper",u.ref);show("lower",l.ref);show("tap",b.net);
+  show("vin",u.net);show("ground",l.net+"  0 V");
+  show("cref",capacitors.join(" / "));
+  $("cap").style.display=capacitors.length?"":"none";
+  show("pins",pins.map(p=>p.ref+"."+p.number+(p.pin&&p.pin!==p.number?" "+p.pin:"")).join("、")+" 按高阻处理"+(capacitors.length?" · "+capacitors.join("、")+" 直流开路":""));
+  $("load").replaceChildren(...loads.map((r,i)=>new Option(ohms(r),i)));
+  const offsets=(sign,r)=>(sign>0?"+":"−")+r.tolerance_pct+"%";
+  const corners=Array.from(new Set(trials.map(t=>t.corner)));
+  $("corner").replaceChildren(...corners.map(c=>{
+    const [x,y]=c.split("/");
+    return new Option(c==="nominal"?"标称阻值":offsets(x,u)+" / "+offsets(y,l),c);
+  }));
+  show("first",ohms(loads[0]));
+  show("target","虚线 · 95% 门槛 "+volts(nominal.mid_v*.95));
+  $("plot").replaceChildren();
+  for(const r of loads)button("plot","",()=>choose(r,$("corner").value));
+  renderSteps();
+  choose(null,"nominal");
+}
+function renderSteps(){
+  show("searchTitle",calls.length?"Codex 如何找到下拉阻值下限？":"穷举对照 · 下拉阻值下限");
+  show("model",calls.length?data.agent.requested_model+" · 本板 "+(loads.length-1)+" 档候选 · MCP 探测 "+calls.length+" 次":"未附 AI 探测记录");
+  show("objective","按标称空载的 95% 设演示门槛（非器件规格）。最差角反算下限 "+(board.limit.minimum_ohm/1000).toFixed(3)+" kΩ。"+(calls.length?"Codex 自主选档，穷举复核后":"穷举后")+"最低合格档为 "+ohms(board.minimum_ohm)+"，相邻的 "+ohms(board.rejected_ohm)+" 未达到门槛。");
+  $("steps").replaceChildren();
+  const points=calls.length?calls:[board.minimum_ohm,board.rejected_ohm].map(load_ohm=>{
+    const min_v=worst(load_ohm).mid_v;
+    return {load_ohm,min_v,ok:min_v>=nominal.mid_v*.95};
+  });
+  for(const [i,c] of points.entries()){
+    const el=button("steps","",()=>{
+      choose(c.load_ohm,worst(c.load_ohm).corner);
+      const meter=document.querySelector(".meter");
+      if(meter.getBoundingClientRect().top<0)meter.scrollIntoView({block:"start"});
+    });
+    el.dataset.index=loads.indexOf(c.load_ohm);
+    const title=document.createElement("b"),value=document.createElement("small");
+    title.textContent=(calls.length?String(i+1).padStart(2,"0")+"  ·  ":"")+ohms(c.load_ohm);
+    value.textContent=volts(c.min_v)+" · "+(c.ok?"达到":"低于");
+    if(!c.ok)value.className="below";
+    el.append(title,value);
+  }
+}
+function worst(load){
+  return board.trials.filter(t=>t.load_ohm===load).reduce((a,b)=>a.mid_v<b.mid_v?a:b);
+}
+function choose(load,corner){
+  $("load").value=loads.indexOf(load);
+  $("corner").value=corner;
+  render();
+}
+function render(){
+  const index=Number($("load").value),load=loads[index],corner=$("corner").value;
+  const points=loads.map(r=>board.trials.find(t=>t.load_ohm===r&&t.corner===corner));
+  const t=points[index],ref=nominal.mid_v;
+  show("rt",ohms(t.upper_ohm));show("rb",ohms(t.lower_ohm));show("rl",ohms(load));
+  $("branch").classList.toggle("open",load===null);
+  show("drawingTitle",board.upper.net+" 经 "+board.upper.ref+" 接至 "+board.net+"，再经 "+board.lower.ref+" 接地，"+ohms(load));
+  show("reading",ohms(load)+" · "+$("corner").selectedOptions[0].text);
+  show("volts",t.mid_v.toFixed(6));
+  show("spice",volts(t.spice.mid_v));
+  show("delta",error(t.mid_v,t.spice.mid_v)+" V");
+  show("drop",((t.mid_v/ref-1)*100).toFixed(4)+"%");
+  const scale=90/Math.max(ref,...points.map(p=>p.mid_v));
+  $("plot").style.setProperty("--target",ref*.95*scale+"%");
+  for(const [i,el] of Array.from($("plot").children).entries()){
+    const p=points[i];
+    el.style.setProperty("--v",p.mid_v*scale+"%");
+    el.title=ohms(p.load_ohm)+" · "+volts(p.mid_v);
+    el.setAttribute("aria-label",el.title);
+    active(el,i===index);
+  }
+  for(const el of $("steps").children)active(el,+el.dataset.index===index&&corner===worst(load).corner);
+  const rb=t.lower_ohm,eq=load===null?rb:rb*load/(rb+load);
+  const hint=load===null?"空载时，下臂仅有 "+board.lower.ref+"。":"下拉与 "+board.lower.ref+" 并联，下臂等效为 "+ohms(eq)+"。";
+  show("explanation",hint+"中点分得输入电压的 "+(100*t.mid_v/board.upper.volts).toFixed(2)+"%。");
+  const margin=(t.mid_v-ref*.95)*1000;
+  const offset=Math.abs(margin)<1?(Math.abs(margin)*1000).toFixed(2)+" µV":Math.abs(margin).toFixed(2)+" mV";
+  show("headroom",margin===0?"恰好达到演示门槛":(margin>0?"高于":"低于")+"演示门槛 "+offset);
+  $("headroom").classList.toggle("below",margin<0);
+  show("swap",load===null?"试加 100 kΩ 下拉":"撤去下拉");
+  $("swap").onclick=()=>choose(load===null?100000:null,corner);
+  $("values").replaceChildren();
+  const metrics=[["中点 V","mid_v"],[board.upper.ref+" µA","upper_a"],[board.lower.ref+" µA","lower_a"],[board.upper.ref+" µW","upper_w"],[board.lower.ref+" µW","lower_w"]];
+  for(const [name,key] of metrics){
+    const factor=key==="mid_v"?1:1e6;
+    const row=$("values").insertRow(),head=document.createElement("th");
+    head.textContent=name;
+    row.append(head);
+    for(const text of [(t[key]*factor).toFixed(6),(t.spice[key]*factor).toFixed(6),error(t[key],t.spice[key],factor)])row.insertCell().textContent=text;
+  }
+  show("provenance",board.name+" 提取 "+board.candidates+" 组候选，其中 "+board.passive+" 组无其他引脚。本例共 "+board.trials.length+" 个工况。全套案例最大中点绝对差 "+data.errors.mid_v.toExponential(2)+" V。差值按舍入前的数据计算。仿真网表 SHA-256 "+data.spice.deck_sha256);
+}
+$("load").onchange=$("corner").onchange=render;
+show("version",data.spice.version+" · 仿真回放 · 无实测");
+for(const b of data.boards)button("boards",b.name,()=>selectBoard(b));
+selectBoard(data.boards.find(b=>b.name==="RA6E2")||data.boards[0]);
+</script>
+</body>
+</html>

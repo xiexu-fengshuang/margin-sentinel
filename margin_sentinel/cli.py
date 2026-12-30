@@ -152,6 +152,39 @@ def _cmd_options(args: argparse.Namespace) -> int:
     return 0
 
 
+def _divider_payload(args: argparse.Namespace) -> dict:
+    from . import dividers, spice
+
+    data = dividers.screen(args.report)
+    payload = {"ok": True, "model": "ideal_dc_divider", "measured": False, "writeback": False, **data}
+    if args.net is None:
+        if args.rail or args.load_ohm or args.assume_high_z or args.ngspice or args.min_v is not None:
+            raise ValueError("select a divider with --net before specifying trial inputs or --ngspice")
+    else:
+        try:
+            loads = [float(raw) for raw in args.load_ohm or []]
+        except ValueError as exc:
+            raise ValueError("--load-ohm expects a numeric resistance in ohms") from exc
+        exp = dividers.trial(data["candidates"], args.net, _parse_rails(args.rail), loads,
+                             args.assume_high_z, args.min_v)
+        payload["experiment"] = exp
+        if args.ngspice:
+            cases = dividers.spice_cases(exp)
+            run = spice.simulate(cases, args.ngspice)
+            run["max_abs_error"] = spice.compare(cases, exp["trials"], run["results"])
+            payload["ngspice"] = run
+    return payload
+
+
+def _cmd_dividers(args: argparse.Namespace) -> int:
+    try:
+        payload = _divider_payload(args)
+    except (KeyError, IndexError, TypeError, AttributeError, ArithmeticError) as exc:
+        raise ValueError(f"invalid divider snapshot: {exc}") from exc
+    print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
+    return 0
+
+
 def _cmd_locate(args: argparse.Namespace) -> int:
     result = locate(Path(args.report), args.ref, args.session, unit=args.unit, binary=args.eda_binary,
                     user=args.eda_user, display=args.display)
@@ -312,6 +345,18 @@ def build_parser() -> argparse.ArgumentParser:
                             help="exit 1 on proven DC conflicts involving missing rails, 2 if analysis is incomplete")
     priorities.add_argument("--out", default="reports")
     priorities.set_defaults(func=_cmd_triage)
+
+    divider = sub.add_parser("dividers", allow_abbrev=False, help="list DC divider candidates or run a read-only ideal model")
+    divider.add_argument("--report", required=True, type=Path, help="verified .study.json or .study.html from scan --review")
+    divider.add_argument("--net", help="exact midpoint net for a hypothetical trial; omit to list candidates")
+    divider.add_argument("--rail", action="append", metavar="NET=VOLT", help="trial voltage for either outer net, repeatable")
+    divider.add_argument("--load-ohm", action="append", metavar="OHMS",
+                         help="add a midpoint-to-low load alongside the open-circuit baseline; repeat for separate trials")
+    divider.add_argument("--min-v", type=float, help="derive a load resistance floor for a minimum midpoint voltage")
+    divider.add_argument("--assume-high-z", action="store_true",
+                         help="assume external midpoint pins draw no current in the trial")
+    divider.add_argument("--ngspice", type=Path, help="path to a trusted ngspice console executable for DC comparison")
+    divider.set_defaults(func=_cmd_dividers)
 
     compare = sub.add_parser("options", help="compare every subset of a study's proposed rating changes")
     compare.add_argument("--report", required=True, help="frozen .study.json or .study.html with 1–8 candidate parts")

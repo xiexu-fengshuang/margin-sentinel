@@ -451,3 +451,27 @@ def test_public_workbench_evidence_matches_cli_and_bounds():
     for key, proposals, resolved in [("basic_trial", 6, 20), ("draft_trial", 22, 110)]:
         assert sum(x[key]["proposed"] for x in rows.values()) == proposals
         assert sum(x[key]["resolved"] for x in rows.values()) == resolved
+
+
+def test_divider_trial_is_read_only_and_bound_to_current_snapshot():
+    session = Session()
+    session.request("scan", {"revision": session.revision, "files": files(ROOT/"examples/divider/bench.enet")})
+    before = session.request("state", {})
+    args = {"revision": session.revision, "net": "USB_VBUS", "rails": {"+5V": 5, "GND": 0},
+            "load_ohm": 100000, "min_v": 3, "assume_high_z": True}
+    result = json.loads(session.request("divider", args)[1])["experiment"]
+    assert result["trials"][5]["mid_v"] == pytest.approx(100/33)
+    assert result["load_limit"]["corner"] == "+1/-1" and result["mapped_v"] is None
+    for change in ({"assume_high_z": False}, {"assume_high_z": 1}, {"net": "other"}, {"rails": {}},
+                   {"rails": {"+5V": 5, "GND": None}}, {"ngspice": "not-allowed"}, {"min_v": -10},
+                   {"load_ohm": 0}, {"load_ohm": float("inf")}, {"load_ohm": True}):
+        with pytest.raises(ValueError):
+            session.request("divider", {**args, **change})
+    assert before == session.request("state", {})
+    session.request("apply", {"revision": session.revision, "edits": {"USB_VBUS": edit(3.2)}})
+    with pytest.raises(ValueError, match="更新"):
+        session.request("divider", args)
+    args["revision"] = session.revision
+    followup = json.loads(session.request("divider", args)[1])["experiment"]
+    assert followup["mapped_v"] == 3.2
+    assert followup["trials"][5]["delta_from_mapped_v"] == pytest.approx(100/33 - 3.2)

@@ -1,6 +1,6 @@
 # 裕量哨兵 v0.9.0 验收记录
 
-2026-12-30 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,049 项通过，无跳过。非 e2e 为 1043 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
+2026-12-30 在 Windows、Python 3.12.10 和 JLCEDA Pro 4.1.128 上实测 1,070 项通过，无跳过。非 e2e 为 1064 passed, 6 deselected。[四个独立测试案例与预期值](JUDGE_CASES.md) · [参赛视频逐帧核对](../demo/contest-evidence.json) · [工程演示运行证据](../demo/walkthrough-evidence.json) · [工况复验](STUDY.md)
 
 ### v0.6.0 验收背景
 
@@ -113,8 +113,11 @@
 | A96 | 候选位号逐项试算 | [两份工况对照](OPTIONS.md)。`tests/test_options.py` 从独立导出的计划逐一重算，两份合成报告与自建 EDA 报告共 18 个组合。浏览器检查 16 种组合、下载及 48 次单项变更预览。 | 通过 |
 | A97 | Codex 自选工具调用 | [实测记录](codex-trial.json)保存 6 次 MCP 调用和 4 个选择。`python scripts/codex_trial.py` 离线重新执行并与 16 种组合核对。 | 实测与离线重放通过 |
 | A98 | 手册短时条件 | [回归测试](../tests/test_supply_scope.py)核对章节标题、折行、编号脚注。仅允许脉冲的限值不能直接用于直流判定。 | 通过 |
+| A99 | 公开工程分压支路 | [四个工程重新导出](DIVIDERS.md)。151 个候选中选取四条支路。工作台与 CLI 在 260 个工况的结果一致，外部引脚需明确高阻假设，试算不影响原判定。 | 通过 |
+| A100 | 模型自主探测与负载下限 | [14 次工具调用](divider-agent.json)按原参数重放，四个结果均有实探的相邻失败档。另核对 48 个候选与连续反算边界。 | 通过 |
+| A101 | 独立仿真对照 | [ngspice 47 记录](divider-spice.json)与解析计算逐项核对 1,300 个量。验证 [SPICE 网表](../demo/dividers.cir)、异常输出、缺行、超差和页面交互。仅限理想分压直流工作点。 | 通过 |
 
-`python scripts/quickcheck.py` 还会重放两项 Codex 实测、对比候选页、重算导出的最少改动组合。它执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
+`python scripts/quickcheck.py` 还会重放三项 Codex 实测、对比候选页、重算导出的最少改动组合。它执行视频中的六组校验、引脚实验、工作范围对照、中点电压推导、七电容复算、MCP 会话、四模型对照和手册抽取回放。`--live` 重新导出自建测试工程。[公开工程复验](BOARD_BENCHMARK.md)单独执行。自动化测试中的模型回答主要为模拟输入或本地回放。六条厂商运行记录保留原始日期。
 
 ### v0.8.0 增量验收
 
