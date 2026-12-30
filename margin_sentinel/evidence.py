@@ -9,6 +9,12 @@ from .normalize import Component, RatingInputError, parse_positive_rating
 
 _TRANSIENT = re.compile(
     r"overload|short[- ]?time|puls(?:e|ed)|withstand|surge|transient|\bESD\b|过载|过负荷|脉冲|浪涌|瞬态|静电", re.I)
+_TIME_LIMIT = re.compile(
+    r"\b(?:duration|peak|spike|impulse|non[- ]?repetitive|duty\s+cycle|rms|ac)\b|"
+    r"\d(?:\.\d+)?\s*(?:[pnµμum]?s(?:ec(?:onds?)?)?|minutes?|hours?)\b|"
+    r"\d\s*(?:纳秒|微秒|毫秒|秒|分钟|小时)|峰值|峰峰|尖峰|占空比|交流|短时", re.I)
+_NOTE = re.compile(r"(?:[(（\[]\s*(?:(?:note|注)\s*)?(\d{1,3})\s*[)）\]]|(?:\bnote|注)\s*(\d{1,3})(?!\d))", re.I)
+_CONTINUATION = re.compile(r"^(?:[(（\[]|for\b|t\s*[<≤=]|[<≤]|最长|持续时间|限时)", re.I)
 _OPERATING = re.compile(
     r"\b(?:recommended\s+)?operating\s+(?:conditions?|range|parameters?|voltage)\b|"
     r"\b(?:typical|electrical)\s+characteristics\b|\btyp(?:ical)?\b|"
@@ -66,13 +72,36 @@ def _reason(text: str) -> str:
     return ""
 
 
+def _time_annotations(rows: list[str]) -> set[int]:
+    """Link explicit time restrictions to the cited row, preserving source line numbers."""
+    limited, notes = set(), set()
+    for n, raw in enumerate(rows, 1):
+        line = raw.strip()
+        if not (_TRANSIENT.search(line) or _TIME_LIMIT.search(line)):
+            continue
+        if _UNIT.search(line) or _RATINGS.search(line):
+            limited.add(n)
+        note = _NOTE.match(line)
+        if note:
+            notes.add(note[1] or note[2])
+        elif n > 1 and _CONTINUATION.match(line) and not _UNIT.search(line):
+            # A wrapped "(max. 10 ms)" can qualify the preceding rating.
+            # A new voltage row or an unrelated numbered note cannot.
+            limited.add(n - 1)
+    if notes:
+        for n, raw in enumerate(rows, 1):
+            if any((m[1] or m[2]) in notes for m in _NOTE.finditer(raw)):
+                limited.add(n)
+    return limited
+
+
 def _section(line: str, previous: tuple[int, str] | None, n: int) -> tuple[int, str] | None:
     # Restrict context to short heading-like lines. A whole row of min/typ/max
     # column labels is not a new section.
     if len(line) > 100 or _UNIT.search(line) or not line:
         return previous
     if _RATINGS.search(line):
-        return n, ""
+        return n, _reason(line)
     if re.fullmatch(r"(?i)(?:[\d .#()\-]+)?(?:typ(?:ical)?\.?|典型值)", line):
         return previous
     if re.search(r"(?:最小值?|min\.?).*(?:典型|typ).*(?:最大值?|max\.?)", line, re.I):
@@ -80,6 +109,13 @@ def _section(line: str, previous: tuple[int, str] | None, n: int) -> tuple[int, 
     if reason := _reason(line):
         return n, reason
     return previous
+
+
+def _row_issue(line: str, match: re.Match, heading: tuple[int, str] | None,
+               n: int, timed: set[int]) -> str:
+    if n in timed or (heading and heading[0] in timed):
+        return "transient_not_continuous"
+    return _reason(line) or (heading[1] if heading else "") or _token_issue(line, match)
 
 
 def match_rating(text: str, value: float, field: str, stated_section: str) -> dict:
@@ -90,7 +126,9 @@ def match_rating(text: str, value: float, field: str, stated_section: str) -> di
     """
     heading = None
     fallback = None
-    for n, row in enumerate(text.splitlines(), 1):
+    rows = text.splitlines()
+    timed = _time_annotations(rows)
+    for n, row in enumerate(rows, 1):
         line = row.strip()
         heading = _section(line, heading, n)
         for match in _QUANTITY[field].finditer(line):
@@ -100,8 +138,7 @@ def match_rating(text: str, value: float, field: str, stated_section: str) -> di
                 continue
             if parsed is None or not math.isclose(parsed, value, rel_tol=1e-12):
                 continue
-            reason = (_reason(stated_section) or _reason(line)
-                      or (heading[1] if heading else "") or _token_issue(line, match))
+            reason = _reason(stated_section) or _row_issue(line, match, heading, n, timed)
             entry = {"line": n, "section_line": heading[0] if heading else None, "reason": reason,
                      "match": "rating_context" if heading or _RATINGS.search(line) else "quantity_only"}
             if reason:

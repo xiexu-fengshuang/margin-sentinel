@@ -9,7 +9,7 @@ import hashlib
 import math
 import re
 
-from .evidence import _QUANTITY, _RATINGS, _reason, _section, _token_issue, match_rating
+from .evidence import _QUANTITY, _RATINGS, _TIME_LIMIT, _row_issue, _section, _time_annotations, match_rating
 from .llm import EXTRACTION_PROMPT
 from .normalize import RatingInputError, parse_positive_rating
 
@@ -31,10 +31,6 @@ QUESTION = (
 
 # Some manufacturers put a pulse width or working condition in a VIN row
 # under an absolute-rating heading. Such a row cannot set a DC supply limit.
-_TIME_LIMIT = re.compile(
-    r"\b(?:duration|peak|spike|impulse|non[- ]?repetitive|duty\s+cycle|rms|ac)\b|"
-    r"\d(?:\.\d+)?\s*(?:[pnµμum]?s(?:ec(?:onds?)?)?|minutes?|hours?)\b|"
-    r"\d\s*(?:纳秒|微秒|毫秒|秒|分钟|小时)|峰值|峰峰|尖峰|占空比|交流|短时", re.I)
 _WORKING = re.compile(
     r"\b(?:operating|working|recommended|nominal|normal|test(?:ed)?|minimum|min\.?)\b|"
     r"工作电压|正常工作|测试|试验|建议|推荐|最小|最低", re.I)
@@ -78,6 +74,7 @@ def candidates(text: str) -> list[dict]:
     """Keep all parsable voltage tokens. Never pass validation results to the model."""
     result = []
     rows = text.splitlines()
+    timed = _time_annotations(rows)
     heading = None
     for number, raw in enumerate(rows, 1):
         line = raw.strip()
@@ -90,7 +87,7 @@ def candidates(text: str) -> list[dict]:
                 continue
             if value is None:
                 continue
-            issue = _reason(line) or (heading[1] if heading else "") or _token_issue(line, match)
+            issue = _row_issue(line, match, heading, number, timed)
             issue = issue or _supply_issue(line, section)
             if not issue and match_rating(text, value, FIELD, section)["line"] != number:
                 issue = "ambiguous_evidence_line"

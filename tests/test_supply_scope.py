@@ -13,6 +13,7 @@ from margin_sentinel.normalize import Component
 from margin_sentinel.pipeline import _apply_extraction, scan_netlist
 from margin_sentinel.recheck import read_review, recheck
 from margin_sentinel.rules import evaluate
+from margin_sentinel.supply import candidates
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE = ROOT / "examples/supply"
@@ -160,3 +161,38 @@ def test_offline_recheck_revalidates_polarity(tmp_path):
     run = read_review(Path(updated["study"]["json"]))["original"]["runs"][0]
     row = next(r for r in run["findings"] if r["designator"] == "U1")
     assert row["unknown_reason"] == "unconfirmed_supply" and row["ratio"] is None
+
+
+@pytest.mark.parametrize("text", [
+    "Absolute Maximum Ratings (pulse only)\nVIN 12 V",
+    "极限参数（浪涌）\nVIN 12 V",
+    "Absolute Maximum Ratings\nVIN 12 V\n(max. 10 ms)",
+    "绝对最大额定值\nVIN 12 V\n（最长 30 微秒）",
+    "Absolute Maximum Ratings\nVIN (1) 12 V\nVOUT 4 V\n(1) Pulse duration 10 ms max",
+    "Absolute Maximum Ratings [3]\nVIN 12 V\nNote 3: 1 ms only",
+    "极限参数\nVIN 12 V（注2）\n注2：限时 10 毫秒",
+])
+def test_time_restriction_outside_the_value_row_rejects_both_paths(text):
+    assert candidates(text)[0]["issue"] == "transient_not_continuous"
+    comp, outcome = extraction(text)
+    assert comp.voltage_limit_v is None
+    assert outcome["rejected"] == {FIELD: "transient_not_continuous"}
+
+
+def test_referenced_pulse_note_does_not_apply_to_adjacent_dc_value():
+    text = HEADING + "\nVIN 12 V (1)\nVIN 3.6 V (10)\n(1) 10 ms only\n(10) Continuous"
+    first, second = candidates(text)
+    assert (first["issue"], second["issue"]) == ("transient_not_continuous", "")
+    part = Component("device", "U1", kind="ic", pins={"1": "5V", "2": "GND"},
+                     pin_names={"1": "VIN", "2": "GND"})
+    result = _apply_extraction(part, {FIELD: 3.6}, datasheet_text=text)
+    assert result["source_lines"] == {FIELD: 3}
+    finding, = evaluate({"device": part}, load_config(None))
+    assert finding["severity"] == "violation"
+
+
+def test_wrapped_pulse_limit_never_clears_host_check(tmp_path):
+    result = scan_one(tmp_path, HEADING + "\nVIN 12 V (1)\n(1) Pulse duration 10 ms max")
+    assert result["report"]["summary"]["by_severity"]["unknown"] == 10
+    trace, = read_review(Path(result["study"]["html"]))["extractions"]
+    assert not trace["applied"] and trace["rejected"] == {FIELD: "transient_not_continuous"}
