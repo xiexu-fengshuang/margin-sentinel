@@ -454,7 +454,21 @@ function checkVideoPlayer(){
   player.window.document.dispatchEvent(new player.window.KeyboardEvent("keydown",{key:"Escape"}));
   assert.equal(theater.getAttribute("aria-pressed"),"false");
   assert(!find("#watch").classList.contains("wide") && clip.started);
-  for(const [key,base,chapters] of [["contest","contest",[0,17,26,52,67,97,107,113]],
+  // Check the actual destination of each experiment, including the selected board or solver call.
+  const contestReplay=new Map([
+    [62,"demo/agent.html#focused"],
+    [67,"demo/lab-notes.html"],
+    [73,"demo/lab-notes.html#H610/base"],
+    [78,"demo/lab-notes.html#H610/rise"],
+    [83,"demo/divider-lab.html"],
+    [88,"demo/lab-notes.html#step-3"],
+    [93,"demo/lab-notes.html#step-4"],
+    [97,"demo/lab-notes.html#step-5"],
+    [102,"demo/lab-notes.html#step-8"],
+    [107,"demo/lab-notes.html#step-6"],
+    [113,"#practice"]
+  ]);
+  for(const [key,base,chapters] of [["contest","contest",[0,17,26,52,67,83,107,113]],
                                    ["main","walkthrough",[0,27,33,59,73,89,103]],
                                    ["agent","agent",[0,9,19,25,30,35,40,49]]]){
     find("[data-film="+key+"]").click();
@@ -491,8 +505,10 @@ function checkVideoPlayer(){
       assert(!link.hidden && link.querySelector("strong").textContent.length>0);
       if(dest.startsWith("#"))assert(find(dest));
       else assert(dest.startsWith("demo/")&&fs.existsSync(dest.split("#")[0]),dest);
-      if(key==="contest"&&at===62)assert.equal(dest,"demo/agent.html#focused");
-      if(key==="contest"&&at===73)assert.equal(dest,"demo/agent.html#priority/VLOGIC");
+      if(key==="contest"&&contestReplay.has(at)){
+        assert.equal(dest,contestReplay.get(at),"contest replay at "+at+" s");
+        contestReplay.delete(at);
+      }
       assert.equal(find('.transcript [aria-current="true"]'),button);
       assert.equal(Number(find('.segments:not([hidden]) [aria-current="true"]').dataset.at),
         chapters.filter(t=>t<=at).pop());
@@ -501,6 +517,7 @@ function checkVideoPlayer(){
     clip.dispatchEvent(new player.window.Event("timeupdate"));
     assert.equal(find('.transcript [aria-current="true"]'),cues[0]);
   }
+  assert.deepEqual([...contestReplay.keys()],[],"missing contest replay cues");
   player.window.close();
 }
 checkVideoPlayer();

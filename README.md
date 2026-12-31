@@ -933,6 +933,13 @@ py -3.12 scripts/run_offline.py
 
 2026-12-31 在 Windows 11 x64、Python 3.12.10、JLCEDA Pro 4.1.128 上执行 `python -m pytest -ra`，**1088 passed，无跳过**。其中 6 项在真实编辑器上执行。单独运行 `python -m pytest -m "not e2e"` 为 1082 passed, 6 deselected。
 
+在本机运行与 CI 相同的七组界面检查，需要 Node.js 22、Chrome 和下面两项测试依赖。它们会核对参赛片章节、逐句字幕、每个实验的复验链接，以及浏览器中的输入和导出。普通用户使用离线包无需安装这些依赖。
+
+```sh
+npm install --prefix demo/out/test-ui --ignore-scripts --no-audit --no-fund jsdom@26.1.0 playwright-core@1.57.0
+node scripts/test_ui.cjs
+```
+
 GitHub Actions 在 Ubuntu 和 Windows 的 Python 3.10 / 3.12 上测试无 EDA 路径。Windows 实机测试需显式设置 `MARGIN_EDA_BINARY`，Linux 需要命令行和显示服务。
 
 验收对照见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
