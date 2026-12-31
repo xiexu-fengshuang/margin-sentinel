@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>四板审查记录 · 裕量哨兵</title>
+<style>
+/*UI_THEME*/
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.wrap{width:min(1080px,94%);margin:auto}
+nav,.line,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.line{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);margin:16px 0 24px;gap:20px}
+button{font-size:15px;padding:8px 14px;background:white;border:1px solid #b9c8c5;color:var(--ink);font-weight:550}
+button:hover{background:var(--tint-active)}
+button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+nav button,nav button[aria-pressed=true]{border-radius:0;padding:12px 0;color:var(--muted);border:0;border-bottom:3px solid transparent;background:transparent}
+nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,34px);margin-bottom:8px}
+h2{font-size:20px}
+p,small,footer{color:var(--muted)}
+.panel,details{background:white;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:20px 0}
+.pad,details{padding:20px 24px}
+.dial{background:var(--navy);color:white;padding:24px 28px;min-width:0}
+.dial p,.dial small{color:#c5d7d3}
+.dial h2{color:var(--mint);font-weight:500}
+.reading{font:600 clamp(35px,4vw,50px)/1.35 var(--mono);letter-spacing:-.045em;display:block;margin:8px 0 6px}
+.muted{color:var(--muted);font-size:14px}
+.red{color:var(--red)}
+.green{color:var(--accent)}
+.dial .green{color:var(--mint)}
+.dial .red{color:#ffbaa9}
+.cols{display:grid;grid-template-columns:40% 1fr;align-items:stretch}
+.rule{border-bottom:1px solid var(--line)}
+.choices{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.choices button{text-align:left;padding:10px 13px}
+.choices span{display:block;font:600 18px/1.5 var(--mono)}
+.choices small{display:block;font-size:13px}
+.choices button[aria-pressed=true] small{color:white}
+.rows{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 14px;margin:15px 0}
+.rows b{font:600 17px/1.6 var(--mono);text-align:right}
+.track{height:12px;background:#e6eeec;position:relative}
+.track i{display:block;height:100%;background:var(--accent)}
+.track i.bad{background:#b44638}
+.track u{display:block;position:absolute;top:-5px;height:22px;border-right:2px solid #112728}
+.facts{display:flex;gap:25px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
+.facts b{display:block;font:600 19px/1.6 var(--mono)}
+#cost{margin-top:14px}
+#proof{font-family:var(--mono);font-size:13px;margin-top:12px}
+.trace{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.trace button{font-size:14px;padding:10px 5px}
+.foot{margin:22px 0 48px;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:12px 0;text-align:right}
+td,th{padding:9px 7px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+td{font-family:var(--mono)}
+summary{font-weight:600}
+#refs{font:600 18px/1.8 var(--mono)}
+#capNote{margin-top:18px}
+@media(max-width:790px){
+ .cols{grid-template-columns:1fr}
+ .pad,details,.dial{padding:16px}
+ .trace{grid-template-columns:1fr 1fr}
+ .choices{grid-template-columns:1fr}
+ .choices button{display:flex;gap:5px;justify-content:space-between;align-items:center}
+ .facts{gap:14px}
+ .facts b,.rows b{font-size:15px}
+ .rows{gap:8px}
+ nav{gap:14px}
+ nav button{font-size:14px}
+ .controls button{padding:7px 10px;font-size:14px}
+ td,th{padding:7px 2px;font-size:12px}
+ .scroll{overflow:auto}
+}
+</style></head>
+<body>
+<header><div class="wrap"><span class="wordmark"><!--BRAND--><small>四板审查记录</small></span><span class="edition">JLCEDA Pro 4.1.128　/　离线回放</span></div></header>
+<main class="wrap">
+<nav><button id="to-cap">01　电容降额</button><button id="to-loop">02　Codex 与仿真</button></nav>
+<section id="cap">
+<h1>5 V 供电离临界线有多远？</h1>
+<p id="coverage"></p>
+<div id="bank-card" class="panel">
+ <div class="line pad rule"><h2>+5V_DUAL　/　对地电容</h2><div class="controls"><button id="h610">H610</button><button id="x86">X86-PC</button></div></div>
+ <div class="cols">
+  <div class="dial"><h2 id="capTitle"></h2><b class="reading" id="capUse"></b><p id="capFraction"></p><p id="capMargin"></p></div>
+  <div class="pad">
+    <div class="controls"><button id="base">标称 5 V</button><button id="rise">上偏 5%　5.25 V</button></div>
+    <div id="capChart" class="rows"></div>
+    <h2 id="changed"></h2><div id="refs"></div>
+  </div>
+ </div>
+</div>
+<p id="capNote">黑线为 80% 降额临界线。本组最先触线的电容额定耐压均为 6.3 V。网名给出标称假设，5% 是本次测试设定。这里的临界提示需要核实实际供电偏差、纹波和器件规格。</p>
+<details><summary>核对四板统计与变化位号</summary>
+<div class="scroll"><table><thead><tr><th>工程</th><th>筛选范围</th><th>原建议</th><th>加引脚互证</th><th>转临界</th></tr></thead><tbody id="totals"></tbody></table></div>
+<p id="changes"></p>
+<p>仅统计两端接普通 GND 与另一条网络、容量与耐压明确的电容。工作台关闭按网名自动取值。新增建议要求网名和至少两个不同编号的供电引脚一致，存在证据冲突就保留待确认。所有试算都与原报告分开。</p>
+</details>
+</section>
+<section id="loop" hidden>
+<h1>保住中点电压，要多耗多少电？</h1>
+<p>Codex 先让 ngspice 对四条支路各做一次基线仿真，再选择两臂等比例缩放的档位。固定 100 kΩ 下拉，在满足电压和功率条件的档位中，尽可能保留较大的电阻。</p>
+<div id="trial-card" class="panel">
+ <div class="line pad rule"><h2 id="net"></h2><div id="boards" class="controls"></div></div>
+ <div class="cols" aria-live="polite">
+  <div class="dial"><h2 id="call"></h2><b class="reading" id="minimum"></b><p id="gap"></p><p id="arms"></p></div>
+  <div class="pad"><h2 id="goal"></h2><div id="chart" class="rows"></div>
+  <div class="facts"><div>标称输入功率<b id="power"></b></div><div>标称电流<b id="current"></b></div><div>相对原功耗<b id="factor"></b></div></div></div>
+ </div>
+ <div class="pad"><div class="choices" id="choices"></div></div>
+</div>
+<p id="cost"></p>
+<details id="run"><summary>查看全部 MCP 调用和所选档的五个 ngspice 工作点</summary>
+<div class="trace" id="trace"></div>
+<div class="scroll"><table><thead><tr><th>上 / 下偏差</th><th>中点 V</th><th>上臂 μA</th><th>下臂 μA</th><th>上臂 μW</th><th>下臂 μW</th></tr></thead><tbody id="points"></tbody></table></div>
+<p id="proof"></p>
+</details>
+<p>所有输入均为假设。中点其他引脚按高阻处理，电容在直流下开路。95% 是演示门槛。试验比较 12 个理想阻值比例，检查两臂功耗与额定值。输入功率包含下拉。未模拟芯片反馈、偏置、动态或真实选料，不能据此直接修改电路。</p>
+</section>
+<footer class="foot">复验命令　<code>python scripts/quickcheck.py</code>　·　原始记录见 docs/bank-review.json 和 docs/closed-loop.json</footer>
+</main>
+<script type="application/json" id="record">/*AUDIT_RECORD*/</script>
+<script>
+const $=id=>document.getElementById(id),put=(id,v)=>$(id).textContent=v;
+const {banks,summary,record,boards}=JSON.parse($("record").textContent);
+const on=(el,b)=>el.setAttribute("aria-pressed",String(b));
+const make=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e};
+const fmt=(v,n=3)=>v.toFixed(n);
+function row(id,list){
+ const tr=$(id).insertRow();
+ for(const item of list)tr.insertCell().textContent=item;
+}
+function bar(id,label,value,target,max,display,bad){
+ const track=make("div","");track.className="track";
+ const fill=make("i",""),mark=make("u","");
+ if(bad)fill.className="bad";
+ fill.style.width=(100*value/max)+"%";mark.style.left=(100*target/max)+"%";
+ track.append(fill,mark);$(id).append(make("span",label),track,make("b",display));
+}
+function jump(hash){if(location.hash==="#"+hash)render();else location.hash=hash}
+put("coverage","四板共筛出 "+summary.eligible+" 颗接地电容。结合供电引脚后，可条件试算的由 "+summary.before+" 颗增至 "+summary.after+" 颗。上偏 5% 时，"+summary.changed+" 颗转入临界。");
+const changed=[];
+for(const [name,b] of Object.entries(banks.cases)){
+ row("totals",[name,b.eligible,b.before,b.after,b.changed]);
+ for(const g of b.active)if(g.changed.length)changed.push(name+" "+g.net+"　"+g.changed.map(r=>r.ref).join("、"));
+}
+put("changes",changed.join("。")+"。");
+function showBank(name,rise){
+ const group=banks.cases[name].active.find(g=>g.net==="+5V_DUAL");
+ const v=rise?group.high_v:group.v,limit=group.changed[0].rating_v;
+ const ratio=v/limit,threshold=group.critical_v;
+ on($("h610"),name==="H610");on($("x86"),name==="X86-PC");
+ on($("base"),!rise);on($("rise"),rise);
+ $("base").onclick=()=>jump(name+"/base");$("rise").onclick=()=>jump(name+"/rise");
+ $("h610").onclick=()=>jump("H610/"+(rise?"rise":"base"));
+ $("x86").onclick=()=>jump("X86-PC/"+(rise?"rise":"base"));
+ put("capTitle",name+"　/　最高耐压占用");put("capUse",fmt(100*ratio,2)+"%");
+ $("capUse").className="reading "+(v>=threshold?"red":"green");
+ put("capFraction",fmt(v,2)+" V　÷　"+limit+" V");
+ put("capMargin",(v>=threshold?"高出临界线 ":"距临界线 ")+Math.round(Math.abs(v-threshold)*1000)+" mV");
+ $("capChart").replaceChildren();
+ bar("capChart","供电",v,threshold,limit,fmt(v,2)+" V",v>=threshold);
+ bar("capChart","临界",threshold,threshold,limit,fmt(threshold,2)+" V",false);
+ put("changed",rise?group.count+" 颗中有 "+group.changed.length+" 颗转入临界":"最先触线的 "+group.changed.length+" 颗电容");
+ put("refs",group.changed.map(r=>r.ref).join("　"));
+}
+const calls=record.calls;
+const select=i=>jump("step-"+(i+1));
+for(const [i,c] of calls.entries()){
+ const b=make("button",(i+1)+"　"+c.name+"　"+c.scale_pct+"%");
+ b.onclick=()=>select(i);$("trace").append(b);
+}
+for(const name of Object.keys(boards)){
+ const b=make("button",name);
+ b.onclick=()=>select(calls.findIndex(c=>c.name===name&&c.scale_pct===record.answer[name]));$("boards").append(b);
+}
+function showCall(i){
+ const c=calls[i],name=c.name,base=calls.find(t=>t.name===name);
+ const board=boards[name],target=c.target_v;
+ for(const b of $("boards").children)on(b,b.textContent===name);
+ for(const [j,b] of Array.from($("trace").children).entries())on(b,j===i);
+ put("net",board.divider.net+"　/　"+board.input_v+" V 输入");
+ put("call","第 "+(i+1)+" 次仿真　·　"+c.scale_pct+"% 阻值");
+ put("minimum",fmt(c.min_v,6)+" V");$("minimum").className="reading "+(c.ok?"green":"red");
+ put("gap","最差角"+(c.min_v>=target?"高于":"低于")+"门槛 "+fmt(Math.abs(c.min_v-target)*1e3)+" mV");
+ put("arms","上臂 "+c.upper_ohm+" Ω　/　下臂 "+c.lower_ohm+" Ω");
+ put("goal","目标 ≥ "+fmt(target,6)+" V　·　空载标称的 95%");
+ $("chart").replaceChildren();
+ for(const [label,val] of [["原阻值",base.min_v],["所选档",c.min_v]]){
+  bar("chart",label,val,target,target*1.12,fmt(val,6)+" V",val<target);
+ }
+ put("power",fmt(c.nominal_w*1e3)+" mW");put("current",fmt(c.nominal_a*1e6,2)+" μA");
+ put("factor",fmt(c.nominal_w/base.nominal_w,2)+" ×");
+ $("choices").replaceChildren();
+ for(const [j,r] of calls.entries())if(r.name===name){
+  const b=make("button","");on(b,j===i);b.dataset.step=j+1;
+  b.append(make("span",r.scale_pct+"%"),make("small","第 "+(j+1)+" 次 · "+(r.ok?"满足条件":"未满足")));
+  b.onclick=()=>select(j);$("choices").append(b);
+ }
+ const best=record.answer[name];
+ put("cost",name+" 的最低耗电可行档为原阻值的 "+best+"%。"+(best===100?"原阻值已满足条件。":"模型还测试了相邻的更大阻值，点击上方记录可核对差值。")+"黑线表示电压门槛。");
+ $("points").replaceChildren();
+ c.spice.results.forEach((r,j)=>row("points",[["标称","− / −","− / +","+ / −","+ / +"][j],fmt(r.mid_v,6),...["upper_a","lower_a","upper_w","lower_w"].map(k=>fmt(r[k]*1e6))]));
+ put("proof",record.requested_model+"　/　"+c.spice.version+"　/　网表 SHA-256 "+c.spice.deck_sha256);
+}
+function render(){
+ const key=location.hash.slice(1),match=/^step-([1-8])$/.exec(key),loop=!!match;
+ on($("to-loop"),loop);on($("to-cap"),!loop);$("loop").hidden=!loop;$("cap").hidden=loop;
+ if(loop)showCall(Number(match[1])-1);
+ else showBank(key.startsWith("X86-PC/")?"X86-PC":"H610",key.endsWith("/rise"));
+}
+$("to-cap").onclick=()=>jump("H610/base");$("to-loop").onclick=()=>jump("step-4");
+addEventListener("hashchange",render);render();
+</script>
+</body></html>

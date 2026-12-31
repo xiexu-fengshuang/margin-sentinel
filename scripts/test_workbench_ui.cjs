@@ -168,6 +168,81 @@ async function run(){
     await act("#clear");
     assert.equal(await find("#divider-result").textContent(),"");
     assert.equal(await find("#divider-net option").count(),0);
+    // Group comparisons use suggestions without adopting them as review inputs.
+    const bankFile=path.join(root,"examples/banks/bench.enet");
+    await page.setInputFiles("#netlist",bankFile);
+    await act("#scan");
+    const beforeBanks=await find(".tile b").allTextContents();
+    await click("#banks > summary");
+    assert.match(await find("#bank-count").textContent(),/2 组.*1 组可试算/);
+    assert.match(await find("#bank-name").textContent(),/重点组.*\+5V_DUAL.*GND/);
+    assert.match(await find("#bank-levels").textContent(),/5 V.*5\.25 V.*5\.04 V/);
+    assert.match(await find("#bank-margin").textContent(),/C1.*超出.*0\.21 V.*1 颗/);
+    assert.match(await find("#bank-source").textContent(),/网名建议/);
+    assert.match(await find("#bank-note").textContent(),/\+5%.*假设.*不写回/);
+    const bankRows=find("#bank-rows tr");
+    assert.equal(await bankRows.count(),2);
+    assert.match(await bankRows.first().textContent(),/C1.*6\.3 V.*通过.*临界.*83\.3/);
+    assert.match(await bankRows.last().textContent(),/C2.*16 V.*通过.*通过/);
+    await fit();
+    await find("#bank-net").selectOption({label:"VCCCORE"});
+    assert.match(await find("#bank-levels").textContent(),/待核对.*未试算.*2 V/);
+    assert.equal(await find("#bank-rows progress").count(),0);
+    await find("#bank-search").fill("not-found");
+    assert(await find("#bank-result").isHidden());
+    assert.equal(await bankRows.count(),0);
+    await find("#bank-search").fill("c3");
+    assert.equal(await find("#bank-net option").count(),1);
+    assert.match(await find("#bank-name").textContent(),/VCCCORE/);
+    await click("#bank-priority");
+    await click("#bank-focus");
+    const bankRail=find('[data-net="+5V_DUAL"] .unit input');
+    assert(await bankRail.evaluate(e=>e===document.activeElement));
+    assert.equal(await bankRail.inputValue(),"");
+    assert.deepEqual(await find(".tile b").allTextContents(),beforeBanks);
+    await bankRail.fill("4.5");await act("#apply");
+    assert(!(await find("#banks").evaluate(e=>e.open)));
+    await click("#banks > summary");
+    assert.match(await find("#bank-source").textContent(),/配置或补录/);
+    assert.match(await find("#bank-levels").textContent(),/4\.5 V.*4\.725 V/);
+    await act("#clear");
+    assert.equal(await find("#bank-net option").count(),0);
+    assert.equal(await find("#bank-source").textContent(),"");
+    // Long pin evidence, special names, and a group spanning two pages.
+    const banks=JSON.parse(readFileSync(bankFile)),parts=banks.components;
+    const unusual="</summary><img src=x onerror=alert(1)>";
+    parts.cap3.pinInfoMap["1"].net=unusual;
+    for(const c of [parts.cap1,parts.cap2])c.pinInfoMap["1"].net="+VCC5";
+    for(let i=4;i<=11;i++){
+      const copy=JSON.parse(JSON.stringify(parts.cap2));copy.props.Designator="C"+i;
+      parts["cap"+i]=copy;
+    }
+    const pinInfoMap={};
+    for(let i=1;i<=43;i++)pinInfoMap[i]={number:String(i),name:"VCC5V",net:"+VCC5"};
+    parts.chip={props:{Designator:"U8",Type:"IC"},pinInfoMap};
+    await page.setInputFiles("#netlist",{name:"多引脚.enet",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(banks))});
+    await act("#scan");await click("#banks > summary");
+    assert.match(await find("#bank-source").textContent(),/网名与多个供电引脚相符/);
+    assert.match(await find("#bank-pins summary").textContent(),/43/);
+    assert(await find("#bank-pins p").isHidden());
+    await click("#bank-pins summary");await visible("#bank-pins p");await fit();
+    assert.equal(await bankRows.count(),8);
+    await click("#bank-pages button:last-child");assert.equal(await bankRows.count(),2);
+    await find("#bank-search").fill("c9");
+    assert((await find("#bank-rows th").allTextContents()).includes("C9"));
+    await find("#bank-search").fill("img");
+    assert((await find("#bank-name").textContent()).includes(unusual));
+    assert.equal(await find("#banks img,#bank-pins").count(),0);
+    await fit();await act("#clear");
+    assert.equal(await find("#bank-search").inputValue(),"");
+    assert.equal(await bankRows.count(),0);
+    await page.setInputFiles("#netlist",bankFile);
+    await page.setInputFiles("#config",{name:"no-voltage.json",mimeType:"application/json",
+      buffer:Buffer.from(JSON.stringify({checks:{voltage:false}}))});
+    await act("#scan");
+    assert(await find("#banks").isHidden());
+    assert.equal(await find("#bank-net option").count(),0);
+    await act("#clear");
     // Similar catalogue codes and references must not accidentally match by substring.
     const gaps=JSON.parse(readFileSync(path.join(root,"margin_sentinel/workbench.enet")));
     const components=gaps.components;
@@ -210,7 +285,7 @@ async function run(){
     await fit();await act("#stop");await visible("#ended");
     if(child.exitCode===null)await once(child,"exit");
     assert.equal(child.exitCode,0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-    console.log("OK: Chrome "+browser.version()+", local import, edits, conflicts, pending checks, rating filters, download replay, six widths, no external page requests");
+    console.log("OK: Chrome "+browser.version()+", local import, edits, conflicts, pending checks, rating filters, capacitor banks, download replay, six widths, no external page requests");
   }finally{
     if(browser)await browser.close();
     if(child.exitCode===null)child.kill();

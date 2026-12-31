@@ -105,7 +105,7 @@ def run_live(model):
     return run_investigation(model, __file__, PROMPT, SCHEMA, SPEC, call_record, valid_answer, CASES)
 
 
-def run_investigation(model, script, prompt, schema, spec, record_call, validate_answer, reports):
+def run_investigation(model, script, prompt, schema, spec, record_call, validate_answer, reports, *, server_args=()):
     """Run one dedicated MCP server. Verify every completed event against local calculations."""
     tool = spec["name"]
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}", model), "invalid model identifier")
@@ -113,7 +113,7 @@ def run_investigation(model, script, prompt, schema, spec, record_call, validate
         folder = Path(temp)
         (folder/"schema.json").write_text(json.dumps(schema), encoding="utf-8")
         cmd = exec_args(model)
-        config = {"command": sys.executable, "args": ["-u", "-S", str(Path(script).resolve()), "--serve"],
+        config = {"command": sys.executable, "args": ["-u", "-S", str(Path(script).resolve()), "--serve", *server_args],
                   "required": True, "enabled_tools": [tool]}
         for name, value in config.items():
             cmd.extend(["-c", f"mcp_servers.margin.{name}=" + json.dumps(value, ensure_ascii=False)])

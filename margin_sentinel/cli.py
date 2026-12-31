@@ -176,6 +176,17 @@ def _divider_payload(args: argparse.Namespace) -> dict:
     return payload
 
 
+def _cmd_banks(args: argparse.Namespace) -> int:
+    from .banks import from_report
+
+    try:
+        data = from_report(args.report, args.rise_pct)
+    except (KeyError, IndexError, TypeError, AttributeError, ArithmeticError) as exc:
+        raise ValueError(f"invalid capacitor bank snapshot: {exc}") from exc
+    print(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False))
+    return 0
+
+
 def _cmd_dividers(args: argparse.Namespace) -> int:
     try:
         payload = _divider_payload(args)
@@ -345,6 +356,11 @@ def build_parser() -> argparse.ArgumentParser:
                             help="exit 1 on proven DC conflicts involving missing rails, 2 if analysis is incomplete")
     priorities.add_argument("--out", default="reports")
     priorities.set_defaults(func=_cmd_triage)
+
+    banks = sub.add_parser("banks", allow_abbrev=False, help="screen grounded capacitor groups without writing voltages")
+    banks.add_argument("--report", required=True, type=Path, help="verified .study.json or .study.html")
+    banks.add_argument("--rise-pct", type=float, default=5, help="increase voltage magnitude by 0–100 percent")
+    banks.set_defaults(func=_cmd_banks)
 
     divider = sub.add_parser("dividers", allow_abbrev=False, help="list DC divider candidates or run a read-only ideal model")
     divider.add_argument("--report", required=True, type=Path, help="verified .study.json or .study.html from scan --review")

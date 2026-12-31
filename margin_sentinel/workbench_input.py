@@ -54,7 +54,7 @@ def project_review(project: Path, *, config_path: Path | None = None, board: str
         bom = next(netlist.parent.glob("*_bom.csv"), None)
         if bom is not None:
             hashes["bom"] = sha(bom.read_bytes())
-        base = Snapshot.read(Path(result["study"]["json"]), draft["rails"])
+        base = Snapshot.read(Path(result["study"]["json"]), draft["rails"], draft["conflicts"])
         source = {"name": result["report"]["project"]["name"], "eda": result["report"]["eda"]["version"],
                   **result["study"]["schematic"]}
         return Review.start(base, config, draft, hashes, project=source)

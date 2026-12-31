@@ -162,8 +162,32 @@ module.exports = async function capture(browser, directory) {
     await click("[data-round=retry]");
     assert.match(await get("#facts"), /6 V · 第 10 行/);
     assert.match(await get("#result"), /2 项违规/);
+    await ui.setViewportSize({width:1052,height:2400});
+    await ui.goto(pathToFileURL(path.resolve("demo/lab-notes.html")).href);
+    await ui.evaluate(()=>document.fonts.ready);
+    const notes=JSON.parse(await getTextData());
+    async function getTextData(){return first("#record").textContent()}
+    assert.deepEqual(notes.record,JSON.parse(fs.readFileSync("docs/closed-loop.json","utf8")));
+    assert.deepEqual(notes.banks,JSON.parse(fs.readFileSync("docs/bank-review.json","utf8")));
+    const bankTargets={rise:"#rise",base:"#base"};
+    assert.equal(await get("#capUse"),"79.37%");
+    await shot("bankBase","#bank-card","#bank-card",bankTargets);
+    await click("#rise");
+    await first("#rise[aria-pressed=true]").waitFor();
+    assert.equal(await get("#capUse"),"83.33%");
+    assert.match(await get("#changed"),/10 颗中有 5 颗/);
+    await shot("bankRise","#bank-card","#bank-card",bankTargets);
+    await click("#to-loop");
+    const choices={before:"[data-step='4']",after:"[data-step='5']",neighbor:"[data-step='8']"};
+    for(const [key,item,minimum] of [["before","runBase","3.009146"],["after","runWin","3.186365"],["neighbor","runNear","3.161943"]]){
+      await click(choices[key]);
+      await first(choices[key]+"[aria-pressed=true]").waitFor();
+      assert.equal(await get("#minimum"),minimum+" V");
+      await shot(item,"#trial-card","#trial-card",choices);
+    }
     assert.deepEqual(failures, []);
     const data = {
+      audit: {calls:notes.record.calls,summary:notes.summary,answer:notes.record.answer,banks:notes.banks.cases},
       shots, threshold, sources: payload.source_rows, attempts: d.priority.choices,
       original: events.original.focus.connected_checks.examples,
       candidate: events.candidate.focus.connected_checks.examples,

@@ -135,12 +135,13 @@ def test_contest_cut_matches_sources_caption_file_and_full_frame_counts():
     # Both the live reports and the production sources are bound to this edit.
     sources = proof["sources_lf"]
     assert {"demo/film/add_sound.py", "demo/film/plates.cjs", "demo/film/resistor.py", "demo/film/sheet.py",
+            "demo/lab-notes.html", "docs/bank-review.json", "docs/closed-loop.json",
             "demo/marginal.study.html", "docs/agent-session.json"} <= sources.keys()
     for filename, digest in sources.items():
         data = (ROOT / filename).read_bytes().replace(b"\r\n", b"\n")
         assert hashlib.sha256(data).hexdigest() == digest, filename
 
-    assert [p["at_s"] for p in proof["shots"]] == [0, 5, 17, 26, 32, 52, 97, 107, 113]
+    assert [p["at_s"] for p in proof["shots"]] == [0, 5, 17, 26, 32, 52, 67, 83, 97, 107, 113]
     cues = (DEMO / "contest.srt").read_text(encoding="utf-8").strip().split("\n\n")
     spans = proof["subtitle_spans"]
     assert len(spans) == len(cues)

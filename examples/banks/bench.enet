@@ -1,0 +1,66 @@
+{
+  "version": "2.0.0",
+  "projectId": "synthetic-capacitor-banks",
+  "components": {
+    "cap1": {
+      "props": {
+        "Designator": "C1",
+        "Type": "多层陶瓷电容",
+        "Value": "10uF",
+        "Voltage Rating": "6.3V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "+5V_DUAL"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "cap2": {
+      "props": {
+        "Designator": "C2",
+        "Type": "多层陶瓷电容",
+        "Value": "10uF",
+        "Voltage Rating": "16V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "+5V_DUAL"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "cap3": {
+      "props": {
+        "Designator": "C3",
+        "Type": "多层陶瓷电容",
+        "Value": "10uF",
+        "Voltage Rating": "2.5V"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "VCCCORE"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    }
+  }
+}

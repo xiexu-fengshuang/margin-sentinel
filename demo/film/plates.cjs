@@ -123,7 +123,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
     shade(0,0,1160,0,[[0,"#071c1ced"],[.65,"#081b1bb6"],[1,"#07171600"]]);
     shade(0,777,0,1080,[[0,"#0000"],[.79,"#070706df"],[1,"#070706ee"]]);
     logo(112,141);
-    type("已实现    /    公差复算、图纸定位、手册核验",115,246,36,{color:"#a8e6cf",weight:490});
+    type("已实现    /    审查、图纸定位、AI 仿真复核",115,246,36,{color:"#a8e6cf",weight:490});
     title("本机复验",109,404,83,{color:snow,weight:630});
     type("下载源码 ZIP，解压后打开 index.html",115,503,42,{color:snow,weight:450});
     fade(step(t,113.18,113.8),()=>{
@@ -307,187 +307,136 @@ module.exports = async function install({data, boards, matrix, cues}) {
     if(start<mark)line(978+748*start,baseline[idx]+31,978+748*mark,baseline[idx]+31,accent,5);
   }
 
-  function priority() {
-    head("05","先补哪一路","合成网表    /    电压均为假设");
-    title("两路各能补齐四项检查",108,292,84);
-    const p=step(t,69.22,70.22);
-    const y=lerp(524,747,p);
-    const rows=[data.attempts[1],data.attempts[0]];
-    for(const [i,row] of rows.entries()){
-      const cy=524+i*223;
-      const color=ink;
-      line(116,cy-106,1804,cy-106,"#c5d2cf",2);
-      num(row.net,116,cy+37,98,{weight:490,color});
-      num(row.assumed_volts+" V",805,cy+33,75,{weight:450,color,align:"right"});
-      for(let j=0;j<row.sole;j++)dot(970+j*74,cy,17,color,3.5);
-      type(i?"宿主按约定改选":"模型提议",1804,cy+25,57,
-        {weight:500,align:"right",color:(i?p:1-p)>.5?accent:graphite});
-    }
-    const x=1288;
-    line(x-34,y,x+34,y,accent,5);
-    line(x+15,y-17,x+34,y,accent,5);line(x+15,y+17,x+34,y,accent,5);
-  }
-
-  function probe() {
-    const bus=t>=78.35;
-    head("05","单独补录","每次从同一份初审开始");
-    const x=111, y=237;
-    const marks=plate(bus?"bus":"logic",x,y,1172);
-    const a=point(marks.logic,.48,.66), b=point(marks.bus,.48,.66);
-    fade(step(t,73,73.38)*(1-step(t,79,79.53)),()=>mouse(glide(a,b,step(t,77.48,78.29)),78.35));
-    const color=bus?accent:ink;
-    type(bus?"BUS      52 V":"VLOGIC      5 V",1382,367,57,{font:number,weight:510});
-    num(bus?"2":"4",1366,623,246,{weight:430,color});
-    title(bus?"项违规":"项通过",1535,617,75,{weight:620,color});
-    type("另有 5 项待确认",1384,753,45,{color:graphite,weight:430});
-  }
-
-
-  function parts() {
-    const candidate=t>=88;
-    head("06",t>=93?"分别判定":candidate?"换料假设":"原方案",
-      t>=93?"九项检查    /    各取最坏工况":"合成网表    /    BUS  52 V    ·    仅画两支路",true);
-    if(t>=93) {
-      const rows=[
-        [data.bySeverity,"原方案",data.bySeverity.violation+" 项违规",ember],
-        [data.proposal,"候选方案",data.proposal.pass+" 项通过",snow]
-      ];
-      for(const [i,[s,name,result,c]] of rows.entries()){
-        const y=365+i*329;
-        type(name,118,y+20,65,{weight:510,color:snow});
-        const total=s.pass+s.critical+s.violation;
-        for(let j=0;j<total;j++){
-          const x=574+j*82, a=93+.04*j+.15*i;
-          fade(step(t,a,a+.34),()=>{
-            if(j<s.violation){
-              line(x-20,y-20,x+20,y+20,ember,7);
-              line(x-20,y+20,x+20,y-20,ember,7);
-            }else if(j<s.violation+s.critical){
-              ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.strokeStyle="#ddb974";
-              ctx.lineWidth=5;ctx.strokeRect(-17,-17,34,34);ctx.restore();
-            }else dot(x,y,21,snow,5);
-          });
-        }
-        title(result,1805,y+30,82,{weight:610,align:"right",color:c});
+  const audit=data.audit, calls=audit.calls;
+  function bankReview(){
+    if(t<73) {
+      head("05","电容组审查","四个公开工程    /    71 页    ·    供电假设");
+      type("可试算的接地电容",112,273,45,{color:graphite});
+      const s=audit.summary,progress=step(t,69.28,70.2);
+      num(s.before,104,477,152,{weight:430,spacing:-5});
+      type("→",417,468,74,{color:graphite});
+      num(s.after,552,477,152,{color:"#086654",weight:500,spacing:-5});
+      for(const [i,[name,g]] of Object.entries(audit.banks).sort((a,b)=>b[1].after-a[1].after).entries()){
+        const y=273+i*155;
+        type(name,946,y,40,{weight:550});
+        num(g.before+"  →  "+g.after,1806,y,42,{align:"right"});
+        box(947,y+29,860,16,"#d8e3e0");
+        box(947,y+29,860*g.before/90,16,"#8a9b99");
+        box(947+860*g.before/90,y+29,860*(g.after-g.before)*progress/90,16,"#086654");
       }
-      type("另有 1 项临界、6 项通过",1517,484,35,{color:soft,align:"center"});
-      line(116,546,1805,546,"#66675f");
+      line(115,559,819,559,"#b1bfba");
+      type("网名  +  多个供电引脚互证",115,667,43,{weight:550});
+      type("共筛选 "+s.eligible+" 颗，原判定保留",115,749,37,{color:graphite});
       return;
     }
-    const x1=294,x2=675, top=319,bottom=704;
-    const p=step(t,83,83.74);
-    num("BUS",113,249,52,{color:snow});num("52 V",800,251,62,{align:"right",color:snow});
-    line(122,top,800,top,snow,4);dot(122,top,10,snow);
-    num("GND",113,795,42,{color:soft});
-    line(122,bottom,800,bottom,snow,4);dot(122,bottom,10,snow);
-    const active=candidate?snow:ember;
-    const mid=505;
-    for(const [i,x] of [x1,x2].entries()){
-      const d=i?82:18;
-      dot(x,top,10,snow);dot(x,bottom,10,snow);
-      line(x,top,x,lerp(top,mid-d,p),snow,4);
-      line(x,bottom,x,lerp(bottom,mid+d,p),snow,4);
-      fade(step(t,83.42,83.87),()=>{
-        if(i){
-          ctx.strokeStyle=active;ctx.lineWidth=6;ctx.strokeRect(x-33,mid-d,66,2*d);
-        }else{
-          for(const k of [-d,d])line(x-69,mid+k,x+69,mid+k,active,7);
-        }
-        num(i?"R1":"C1",x+98,mid+17,49,{color:active,weight:550});
+    head("05","电容组审查","H610    /    供电偏差试算");
+    const key=t>=78.36?"bankRise":"bankBase";
+    const marks=plate(key,112,223,1696);
+    const start=point(marks.base,.55,.72),end=point(marks.rise,.70,.7);
+    fade(step(t,76.68,77.05)*(1-step(t,78.81,79.32)),()=>
+      mouse(glide(start,end,step(t,77.16,78.27)),78.36));
+  }
+
+  function simReview(){
+    head("06","负载试验","Codex    /    ngspice 47    ·    理想直流模型",true);
+    if(t<88){
+      const a=138,x=474,x2=807,m=495,top=248,bt=761;
+      const trace=(x0,y0,x1,y1,color=snow)=>line(x0,y0,x1,y1,color,4);
+      num("+5 V",a,top+12,47,{color:snow});num("GND",a,bt+13,47,{color:snow});
+      trace(278,top,x,top);trace(278,bt,x,bt);trace(x,top,x,bt);
+      for(const [y,label] of [[381,"15 kΩ"],[620,"30 kΩ"]]){
+        box(x-28,y-64,56,128,snow);box(x-24,y-60,48,120,dark);
+        num(label,x-59,y+15,45,{align:"right",color:snow});
+      }
+      dot(x,m,9,snow);
+      const p=step(t,83.22,83.82);
+      trace(x,m,lerp(x,x2,p),m,"#a8e6cf");
+      fade(p,()=>{
+        trace(x2,m,x2,bt,"#a8e6cf");trace(x,bt,x2,bt,"#a8e6cf");
+        box(x2-28,556,56,128,"#a8e6cf");box(x2-24,560,48,120,dark);
+        num("100 kΩ",x2,461,44,{align:"center",color:"#a8e6cf"});
+      });
+      type("RA6E2    /    USB_VBUS",1010,320,47,{color:soft});
+      type("保留空载电压的",1010,461,61,{color:snow,weight:550});
+      num("95%",996,676,209,{color:"#a8e6cf",weight:465});
+      type("演示目标   ·   标称与四个公差角",1010,784,40,{color:soft});
+      return;
+    }
+    for(const [j,[txt,x]] of [["原阻值",113],["最差角",968],["目标下限",1440],["结果",1803]].entries())
+      type(txt,x,254,35,{color:soft,align:j?"right":"left"});
+    line(113,295,1805,295,"#72938b");
+    for(const [i,c] of calls.slice(0,4).entries()){
+      const y=399+i*142;
+      fade(step(t,88+i*.25,88.44+i*.25),()=>{
+        num(c.name,112,y,60,{color:snow});
+        num(c.min_v.toFixed(4)+" V",968,y,58,{color:snow,align:"right"});
+        num(c.target_v.toFixed(4)+" V",1440,y,58,{color:soft,align:"right"});
+        type(c.ok?"达到":"不足",1803,y,49,{align:"right",color:c.ok?"#a8e6cf":ember});
       });
     }
-    const selected=candidate?data.candidate:data.original;
-    for (const [i,id] of ["voltage:filter","power:bleed"].entries()) {
-      const entry=selected.find(r=>r.id===id);
-      const y=292+i*333;
-      type(i?"R1    功率":"C1    耐压",1012,y,49,{color:snow});
-      const k=candidate ? .8+.2*step(t,88,88.5):step(t,83+i*.13,83.68+i*.13);
-      function pair(row,a,tone) {
-        fade(a,()=>{
-          num(row.limit,1011,y+171,74,{color:snow,weight:410});
-          num(row.ratio_text,1814,y+171,123,{color:tone,align:"right",spacing:-4});
-        });
+  }
+
+  function decision(){
+    const key=t<97?"runBase":t<102?"runWin":t<104.58?"runNear":"runWin";
+    head("07","两臂同步缩放","RA6E2    /    MCP 调用记录回放");
+    const marks=plate(key,124,164,1672);
+    const press=(a,b,when)=>{
+      fade(step(t,when-1.55,when-1.28)*(1-step(t,when+.28,when+.67)),()=>
+        mouse(glide(point(marks[a]),point(marks[b]),step(t,when-1.23,when-.06)),when));
+    };
+    press("before","after",97);
+    press("after","neighbor",102);
+    press("neighbor","after",104.58);
+  }
+
+  function conclusion(){
+    head("08","独立复核","四个公开工程    /    12 档 × 5 工况");
+    type("Codex 发起仿真",115,310,48,{color:graphite});
+    num(calls.length,105,566,232,{spacing:-5});
+    type("次",270,560,62);
+    type("程序另行穷举 48 个方案",115,704,45,{weight:540});
+    type("按电压、额定功率和电流核对",115,782,36,{color:graphite});
+    for(const [i,c] of calls.slice(0,4).entries()){
+      const y=346+i*143,ans=audit.answer[c.name];
+      if(!i){
+        type("工程",884,235,35,{color:graphite});
+        type("模型选档",1515,235,35,{align:"right",color:graphite});
+        type("穷举",1802,235,35,{align:"right",color:graphite});
       }
-      pair(entry,k,active);
+      line(884,y-72,1802,y-72,"#c9d6d2");
+      num(c.name,884,y+10,52);
+      num(ans+"%",1515,y+10,54,{align:"right"});
+      fade(step(t,107.12+i*.12,107.56+i*.12),()=>type("一致",1802,y+6,43,{align:"right",weight:550,color:"#086654"}));
     }
-    line(1012,543,1805,543,"#686960");
   }
-
-  function models() {
-    const second=t>=102, complete=matrix[second?"retry":"baseline"].complete;
-    head("07","四模型复核",second?"第二轮    /    仅在弃答后换序":"第一轮    /    弃答即停");
-    type("流程完成数",118,314,47,{color:graphite});
-    num(complete,95,645,355,{weight:430,spacing:-13});
-    num("/ 4",323,642,155,{weight:350,color:graphite});
-    type(second?"第 10 行确认为 6 V":"LFM 未选择原文行",118,786,45,{weight:440});
-    const names=["LFM2.5","Granite 4.0","Qwen2.5","SmolLM2"];
-    const sizes=["1.2B","1B","1.5B","1.7B"];
-    for (const [j,name] of names.entries()){
-      const y=319+j*158, bad=!second&&j===0;
-      line(798,y-90,1805,y-90,"#bbb8ae",2);
-      num(name,799,y+12,63,{weight:490});
-      num(sizes[j],1266,y+10,46,{weight:420,color:graphite});
-      type(bad?"弃答":j===0?"复核后完成":"完成",1806,y+9,47,
-        {weight:520,align:"right",color:bad?accent:ink});
-    }
-    const confirm=step(t,102,103.2);
-    if(second)line(1562,365,1562+244*confirm,365,accent,4);
-  }
-
-  function pages(){
-    head("08","公开工程复验","嘉立创 EDA 专业版    4.1.128");
-    const sum=key=>boards.cases.reduce((n,b)=>n+key(b),0);
-    const fmt=v=>v.toLocaleString("en-US");
-    num(sum(b=>b.pages),90,501,322,{weight:435,spacing:-20});
-    title("页",433,494,89);
-    type(fmt(sum(b=>b.components))+" 个器件",117,649,49);
-    type("抽查 "+sum(b=>b.live_selections)+" 处器件定位",116,756,45,{color:graphite});
-    const x=[725,1242,1505,1802];
-    function row(cols,y,heading=false,bold=false){
-      for(const [j,s] of cols.entries()){
-        const options={align:j?"right":"left",weight:bold?610:heading?470:460,color:heading?graphite:ink};
-        if(heading)type(s,x[j],y,37,options);else num(s,x[j],y,54,options);
-      }
-    }
-    row(["工程","页数","检查项","初始待确认"],265,true);
-    line(725,299,1804,299,ink,3);
-    for(const [i,r] of boards.cases.entries()){
-      const y=378+102*i;
-      fade(step(t,107+i*.10,107.4+i*.10),()=>row([r.case,r.pages,fmt(r.checks),fmt(r.before.unknown)],y));
-    }
-    line(725,736,1804,736,ink,3);
-    row(["合计",sum(b=>b.pages),fmt(sum(b=>b.checks)),fmt(sum(b=>b.before.unknown))],828,false,true);
-  }
-
   function renderScene(){
     if(t<17)tolerance();
     else if(t<26)trial();
     else if(t<52)project();
     else if(t<57)unmapped();
     else if(t<67)sourceCheck();
-    else if(t<73)priority();
-    else if(t<83)probe();
-    else if(t<97)parts();
-    else if(t<107)models();
-    else pages();
+    else if(t<83)bankReview();
+    else if(t<93)simReview();
+    else if(t<107)decision();
+    else conclusion();
   }
 
   const cuts=[
     // Timeline positions are the first clean frames, so a chapter jump never lands on a dissolve.
     [5,13],[13.88,7],[17,8],[26,15],[32,11],[36,10],[52,13],[57,11],
-    [67,8],[73,8],[83,14],[93,8],[97,11],[107,8],[113,16]
+    [67,8],[73,8],[83,14],[88,8],[93,11],[107,8],[113,16]
   ];
   const buffer=document.createElement("canvas");
   buffer.width=W;buffer.height=H;
   const memory=buffer.getContext("2d");
-  const reversed=s=>s<5||s>=26&&s<32||s>=52&&s<57||s>=83&&s<97||s>=113;
+  const reversed=s=>s<5||s>=26&&s<32||s>=52&&s<57||s>=83&&s<93||s>=113;
 
   async function picture(frame,opacity=1) {
     const cover=frame<0;
     t=Math.max(0,frame/25);
     const sheet=t>=26&&t<32;
     const photo=t<5||t>=113;
-    const night=t>=52&&t<57||t>=83&&t<97;
+    const night=t>=52&&t<57||t>=83&&t<93;
     box(0,0,W,H,night?dark:paper);
     if(photo) {
       const openingShot=t<5;
@@ -545,7 +494,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
       const p=step(x,0,1);
       // Move the edge of a page across changes of stock. Each side keeps its
       // original contrast, including the same unobscured line of captions.
-      if([52,57,83,97].includes(end)) {
+      if([52,57,83,93].includes(end)) {
         await picture(frame);
         caption(inverse);
         memory.drawImage(canvas,0,0);
@@ -562,7 +511,7 @@ module.exports = async function install({data, boards, matrix, cues}) {
       }
       // Stagger replacement from top to bottom on report pages. Common type,
       // buttons and the current 49 V reading stay registered without a blank frame.
-      const report=!inverse&&!reversed(end)||end===93;
+      const report=!inverse&&!reversed(end);
       await picture(frame,report?1:1-step(x,.09,.56));
       memory.drawImage(canvas,0,0);
       await picture(next,report?1:step(x,.44,.91));

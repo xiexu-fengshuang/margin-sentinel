@@ -178,10 +178,32 @@ footer{padding-block:17px 22px;border-top:1px solid var(--line);font-size:12px}
 .lookup kbd{position:absolute;right:9px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;font:13px/1.4 var(--mono);pointer-events:none}
 #search:not(:placeholder-shown),#search:focus{padding-right:10px}
 /* Next checks, grouped by their first unresolved input. */
-#followup,#divider{margin:0 19px 14px;border:1px solid var(--line);border-radius:5px;font-size:13px}
-:is(#followup,#divider) summary{padding:10px 13px;color:var(--accent);background:var(--soft);border-radius:5px;font-weight:600}
-:is(#followup,#divider) summary span{margin-left:10px;font-weight:400;color:var(--muted)}
-:is(#followup,#divider) summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#followup,#divider,#banks{margin:0 19px 14px;border:1px solid var(--line);border-radius:5px;font-size:13px}
+:is(#followup,#divider,#banks)>summary{padding:10px 13px;color:var(--accent);background:var(--soft);border-radius:5px;font-weight:600}
+:is(#followup,#divider,#banks)>summary span{margin-left:10px;font-weight:400;color:var(--muted)}
+:is(#followup,#divider,#banks) summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#bank-body,#bank-result{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#bank-body{padding:12px 14px}
+.bank-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.bank-tools>*{min-width:0;padding:6px 9px;font-size:13px}
+#bank-net,#bank-name,#bank-rows th{font:600 14px/1.5 var(--mono)}
+#bank-focus,#bank-priority{color:var(--accent)}
+#bank-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 13px;background:var(--soft);border-radius:4px}
+#bank-levels b{font:600 18px/1.45 var(--mono);color:var(--ink)}
+#bank-levels small{font-size:12px}
+#bank-margin{font-weight:550}
+#bank-source summary{color:var(--accent);margin-top:6px}
+#bank-source p{margin-top:4px;max-height:10em;overflow:auto}
+#banks table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+#banks :is(th,td){padding:7px 4px;border-bottom:1px solid var(--line)}
+#banks thead th{font-weight:500;color:var(--muted)}
+#banks thead th:nth-child(4){width:25%}
+#bank-rows .state{font-size:12px;gap:5px}
+#bank-rows progress{display:block;height:4px;width:100%;margin-top:3px;appearance:none;border:none;background:var(--line);accent-color:var(--bar)}
+#bank-rows progress::-webkit-progress-bar{background:var(--line)}
+#bank-rows progress::-webkit-progress-value{background:var(--bar)}
+#bank-rows progress::-moz-progress-bar{background:var(--bar)}
+#bank-pages{border:0;padding:0}
 #divider-body{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #divider-body label{min-width:0}
 #divider-net,#divider-body input[type=text]{display:block;width:100%;margin-top:4px;padding:6px 8px;font-family:var(--mono)}
@@ -331,7 +353,20 @@ dialog::backdrop{background:#0a1e20aa}
  .list-top .line{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr)}
  #search{max-width:none;padding-right:10px}
  .lookup kbd{display:none}
- .callout,#active-filter,#followup,#divider{margin-inline:14px}
+ .callout,#active-filter,#followup,#divider,#banks{margin-inline:14px}
+ .bank-tools{grid-template-columns:minmax(0,1fr) auto}
+ #bank-search{grid-column:1/-1}
+ #bank-levels{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 10px}
+ #bank-levels div:last-child{grid-column:1/-1}
+ #bank-levels b{font-size:16px}
+ #banks thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #bank-rows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 7px;padding:9px 0;border-top:1px solid var(--line)}
+ #bank-rows :is(th,td){padding:0;border:0}
+ #bank-rows td:before{content:attr(data-label);display:block;font-size:12px;color:var(--muted)}
+ #bank-rows td:nth-child(4){grid-area:1/2}
+ #bank-rows td:nth-child(4):before{display:none}
+ #bank-rows td:last-child{grid-column:1/-1}
+ #bank-rows td:last-child:before{display:inline;margin-right:8px}
  .divider-grid{gap:8px}
  .labels{display:none}
  .finding .table-line{grid-template-columns:minmax(72px,1.25fr) minmax(62px,1fr) auto 12px;grid-template-rows:auto auto;gap:6px 9px;padding:11px 13px}
@@ -468,6 +503,29 @@ dialog::backdrop{background:#0a1e20aa}
        <div id="rating-groups"></div><div class="between paging" id="rating-pages"></div>
       </div>
       <small>下载复验包可取得 pending.json，包含本次全部待确认项，不受筛选影响。</small>
+     </div>
+    </details>
+    <details id="banks" hidden>
+     <summary>电容组审查<span id="bank-count"></span></summary>
+     <div id="bank-body">
+      <div class="bank-tools">
+       <input type="search" id="bank-search" placeholder="搜索网名或位号" aria-label="搜索电容组的网名或位号" autocomplete="off">
+       <select id="bank-net" aria-label="按网络切换电容组"></select>
+       <button type="button" id="bank-priority" class="compact">回到重点组</button>
+      </div>
+      <p id="bank-empty" class="muted" hidden>没有匹配的电容组。</p>
+      <div id="bank-result" hidden>
+       <div class="between"><b id="bank-name"></b><button type="button" id="bank-focus" class="compact">核对电压</button></div>
+       <div id="bank-levels"></div>
+       <p id="bank-margin" role="status"></p>
+       <table aria-label="组内电容试算明细">
+        <thead><tr><th>位号</th><th>临界点</th><th>限值</th><th>标称 → 高端</th><th>高端占用</th></tr></thead>
+        <tbody id="bank-rows"></tbody>
+       </table>
+       <div class="between paging" id="bank-pages" hidden></div>
+       <div class="muted" id="bank-source"></div>
+      </div>
+      <small id="bank-note"></small>
      </div>
     </details>
     <details id="divider" hidden>
@@ -634,6 +692,7 @@ function wipe(){
   pending.clear();priorities=intervals=disputes=railOrder=expanded=related=task=null;
   $("followup").open=false;
   renderDividers([]);
+  renderBanks(null);
   for(const id of ["todo-count","reasons","voltage-plan","rating-groups","rating-pages"])$(id).replaceChildren();
   for(const id of ["filter-summary","overview","findings","rails","conflicts","meta","brief","project","best","warnings","announce","related","pending","net-pages","pages"])$(id).replaceChildren();
   $("net-search").value=$("search").value="";resetFiles();
@@ -886,6 +945,93 @@ function ratingGroups(index){
   }
   pager("rating-pages",groups.length,index,size,ratingGroups);
 }
+function renderBanks(data){
+  const groups=data?.groups||[],panel=$("banks");
+  panel.open=false;panel.hidden=!groups.length;
+  $("bank-search").value="";
+  $("bank-count").textContent=groups.length?groups.length+" 组 · "+groups.filter(g=>g.voltage_v!==null).length+" 组可试算":"";
+  $("bank-note").textContent=groups.length?"标称与幅值 +"+fmt(data.rise_pct)+"% 的高端工况均为假设，高端占用按幅值与限值之比计算。建议不写回原判定。":"";
+  filterBanks(groups);
+}
+function filterBanks(groups){
+  const query=$("bank-search").value.trim().toLowerCase(),select=$("bank-net");
+  const matches=value=>value.toLowerCase().includes(query);
+  select.replaceChildren();
+  for(const [i,g] of groups.entries()){
+    if(query&&!matches(g.net)&&!g.rows.some(r=>matches(r.ref))&&!g.pins.some(p=>matches(p.ref)))continue;
+    select.add(new Option(g.net,String(i)));
+  }
+  select.disabled=!select.options.length;
+  $("bank-empty").hidden=!groups.length||!select.disabled;
+  showBank(groups[select.value]);
+}
+const bankVolts=v=>Number.isFinite(v)?fmt(v)+" V":"—";
+function showBank(g){
+  for(const key of ["name","levels","margin","rows","pages","source"])$("bank-"+key).replaceChildren();
+  $("bank-result").hidden=!g;
+  if(!g)return;
+  const first=$("bank-net").value==="0",known=g.voltage_v!==null&&g.high_v!==null;
+  $("bank-name").textContent=(first?"重点组 · ":"")+g.net+" / "+g.reference+" · "+g.rows.length+" 颗";
+  const levels=[["标称假设",known?bankVolts(g.voltage_v):"待核对"],
+    ["高端幅值",known?bankVolts(Math.abs(g.high_v)):"未试算"],
+    g.critical_v===null?["组内最低限值",bankVolts(g.limit_v)]:["首个临界点",bankVolts(g.critical_v)]];
+  for(const [label,value] of levels){
+    const item=el("div");
+    item.append(el("small","",label),el("b","",value));$("bank-levels").append(item);
+  }
+  const refs=g.rows.filter(r=>g.critical_v!==null&&r.critical_v===g.critical_v).map(r=>r.ref);
+  const firstRefs=refs.length?refs.slice(0,3).join("、")+(refs.length>3?" 等":"")+" 最先到达临界点。":"";
+  const info=[];
+  if(firstRefs)info.push(firstRefs);
+  if(known){
+    if(g.critical_v!==null){
+      const headroom=g.critical_v-Math.abs(g.high_v);
+      info.push(headroom===0?"高端恰好到达临界点。":(headroom>0?"高端距临界点尚有 ":"高端超出临界点 ")+bankVolts(Math.abs(headroom))+"。");
+    }
+    info.push("相比标称，"+g.changed+" 颗判定变化。");
+  }else info.push("缺少可用电压，仅列出各器件的临界点和限值。");
+  $("bank-margin").textContent=info.join("");
+  const pins=g.pins.map(p=>p.ref+"."+p.number+(p.pin&&p.pin!==p.number?" "+p.pin:""));
+  const source=$("bank-source");
+  source.textContent="电压依据 · "+(g.source||"未提供");
+  if(pins.length)source.append("　"+pins.slice(0,3).join("、")+(pins.length>3?" 等":""));
+  if(pins.length>3){
+    const details=el("details");
+    details.id="bank-pins";
+    details.append(el("summary","","查看全部 "+pins.length+" 个供电引脚"),el("p","",pins.join("、")));
+    source.append(details);
+  }
+  const query=$("bank-search").value.trim().toLowerCase();
+  const index=query?g.rows.findIndex(r=>r.ref.toLowerCase()===query):-1;
+  const size=8;
+  function rows(pageIndex){
+    const body=$("bank-rows");
+    body.replaceChildren();
+    for(const r of g.rows.slice(pageIndex*size,(pageIndex+1)*size)){
+      const row=body.insertRow(),head=el("th","",r.ref);
+      head.scope="row";row.append(head);
+      for(const [name,value] of [["临界点",r.critical_v],["限值",r.limit_v]]){
+        const cell=row.insertCell();cell.dataset.label=name;cell.textContent=bankVolts(value);
+      }
+      const status=row.insertCell(),ratio=row.insertCell();
+      ratio.dataset.label="高端占用";
+      if(!known){status.textContent="待核对";ratio.textContent="—";continue}
+      status.className=ratio.className=r.high;
+      status.append(labels[r.nominal]+" → ",el("span","state",labels[r.high]));
+      ratio.textContent=Number.isFinite(r.ratio)?+(r.ratio*100).toFixed(2)+"%":"—";
+      if(Number.isFinite(r.ratio)){
+        const bar=el("progress");bar.value=Math.min(1,r.ratio);bar.setAttribute("aria-hidden","true");
+        ratio.append(bar);
+      }
+    }
+    pager("bank-pages",g.rows.length,pageIndex,size,rows);
+  }
+  rows(index<0?0:Math.floor(index/size));
+}
+$("bank-search").oninput=()=>filterBanks(review.banks.groups);
+$("bank-net").onchange=()=>showBank(review.banks.groups[$("bank-net").value]);
+$("bank-priority").onclick=()=>{$("bank-search").value="";filterBanks(review.banks.groups)};
+$("bank-focus").onclick=()=>focusRail(review.banks.groups[$("bank-net").value].net);
 function renderDividers(rows){
   const panel=$("divider"),select=$("divider-net");
   panel.open=false;panel.hidden=!rows.length;
@@ -1132,6 +1278,7 @@ function render(){
   $("brief").textContent=src.components+" 个器件　/　"+src.net_count+" 条网络　/　"+review.summary.total+" 项检查　·　网表 "+src.sha256.netlist.slice(0,10);
   renderFollowup();
   renderDividers(review.dividers||[]);
+  renderBanks(review.banks);
   if(src.project)$("brief").textContent+="　·　"+src.project.pages+" 页原理图，"+src.project.targets+" 个可定位器件。下载包含图纸。";
   const warnings=src.warnings.slice(0,3);
   if(src.warnings.length>3)warnings.push("另有 "+(src.warnings.length-3)+" 条提示，见输入依据。");

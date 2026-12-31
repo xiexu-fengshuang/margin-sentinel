@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from . import __version__
+from .banks import screen as screen_banks
 from .config import DEFAULT_CONFIG, _finite_number, _unique_fields
 from .dividers import candidates as divider_candidates, trial as divider_trial
 from .netlist import read_bom, read_netlist
@@ -95,7 +96,7 @@ class Snapshot:
     view: dict
 
     @classmethod
-    def read(cls, path: Path, drafts: dict) -> Snapshot:
+    def read(cls, path: Path, drafts: dict, disputes=()) -> Snapshot:
         """Use the same report, severity labels, constraints and ranking as the CLI."""
         raw = path.read_bytes()
         data = json.loads(raw)
@@ -140,6 +141,7 @@ class Snapshot:
                    for key, count in details["unresolved_by_reason"].items()]
         view = {
             "review_sha256": data["review_sha256"], "summary": result["summary"],
+            "banks": screen_banks(data, drafts=drafts, disputed={x["net"] for x in disputes}),
             "dividers": divider_candidates(data),
             "checks": rows, "priorities": data["priorities"], "best": result["rail_plan"]["best"],
             "followup": {"reasons": sorted(reasons, key=lambda r: -r["checks"]),
@@ -224,7 +226,7 @@ class Review:
             report = scan_netlist(netlist, bom=bom, config_path=path, review=True, out_dir=out,
                                   display_path=netlist.name, llm_mode="none")
             draft = infer_rails(raw, DEFAULT_CONFIG, domain_hints=True)
-            base = Snapshot.read(Path(report["study"]["json"]), draft["rails"])
+            base = Snapshot.read(Path(report["study"]["json"]), draft["rails"], draft["conflicts"])
         return cls.start(base, config, draft, {k: sha(v) for k, v in inputs.items()}, sample=sample)
 
     @classmethod
@@ -259,7 +261,7 @@ class Review:
                 report = out / "base.study.json"
                 report.write_bytes(self.base.raw)
                 updated = recheck(report, out, rails=rails)
-                current = Snapshot.read(Path(updated["study"]["json"]), self.source["drafts"])
+                current = Snapshot.read(Path(updated["study"]["json"]), self.source["drafts"], self.source["disputes"])
         return Review(self.base, current, self.source, self.config, choices, self.nets)
 
     def drawings(self, check_id: str) -> list:
@@ -284,6 +286,7 @@ class Review:
             "base.study.json": self.base.raw, "base.study.html": self.base.html,
             "triage.html": self.current.sheet, "settings.json": encode(self.config),
             "pending.json": encode(self.current.pending()),
+            "banks.json": encode(self.current.view["banks"]),
             "evidence.json": encode({
                 "version": __version__, "source": self.source, "edits": self.edits,
                 "review_sha256": self.current.view["review_sha256"],
@@ -294,6 +297,7 @@ class Review:
                 "base.study.html 是初次审查。triage.html 列出本次结果的缺项、压差阈值与必要条件。\n"
                 "pending.json 按本次报告列出待确认项、主要原因、料号分组与优先核对的网络。"
                 "覆盖数只统计可补齐所缺电压的检查，不代表通过数。\n"
+                "banks.json 列出电容组和幅值上偏试算。建议未自动写入判定。\n"
                 "证据与输入摘要见 evidence.json。settings.json 是初次扫描设置，网名推测不会自动生效。\n"
                 "报告包含器件、网名和填写的备注，请按工程资料保管。文件摘要用于核对内容，不能证明来源。\n"
                 "所有输入按假设工况处理，复算不能替代实物验证和工程签核。\n")

@@ -32,15 +32,15 @@ const cues=[
   [52,"如果电压没填呢？这份合成网表缺三路电压，九项待确认。"],
   [57,"Qwen 误把推荐上限当成绝对极限。工具拒绝采用 5.5 V。"],
   [62,"改请模型选行。工具核对章节和引脚，从第 10 行读出极限 6 V。"],
-  [67,"两路同分。模型选 VLOGIC，宿主优先查假设电压较高的 BUS。"],
-  [73,"先试模型选的 VLOGIC。只补这一路，四项通过。"],
-  [78,"回到同一份初审，只补 BUS，就查出两项违规。"],
-  [83,"补齐其余假设电压，越限的是 C1 的耐压和 R1 的功率。"],
-  [88,"试把 R1 换成 500 mW 的电阻，C1 和 D1 的耐压改为 80 V。"],
-  [93,"候选方案九项通过，原方案的两项违规仍然保留。"],
-  [97,"换个模型也能完成吗？首轮 LFM 弃答，其余三个完成。"],
-  [102,"只在弃答后交换选项再问一次，第二轮四个模型都完成了。"],
-  [107,"已扫描四个公开工程，共 71 页。实机抽查了八处器件定位。"],
+  [67,"引脚与网名互证，可试算的接地电容从 110 颗增至 183 颗。"],
+  [73,"看 H610 主板。假设供电 5 V，距 80% 临界线只剩 40 mV。"],
+  [78,"试把电压上调 5%。这组十颗电容里，五颗转入临界。"],
+  [83,"再给四条分压支路各加 100 kΩ 下拉，外接引脚按高阻处理。"],
+  [88,"Codex 调用 ngspice。两条支路低于空载标称值的 95%。"],
+  [93,"看 RA6E2。原阻值下，最差角只有 3.009 V。"],
+  [97,"模型把两臂阻值都缩到 39%，最差角回升到 3.186 V。"],
+  [102,"相邻的 47% 档不够。选 39% 时，标称输入功率变为 2.33 倍。"],
+  [107,"八次仿真后，程序独立穷举 48 个方案，四个选档全部一致。"],
   [113,"仅核对设定的直流工况。示例电压未实测，投板前仍需人工复核。"],
 ];
 const boards=read("docs/board-benchmark.json");
@@ -115,11 +115,12 @@ const fixedFiles=[
   "demo/corners.study.html","demo/thresholds.html","demo/marginal.study.html","demo/walkthrough-evidence.json",
   "demo/agent.html","demo/agents.html","docs/agent-session.json","docs/board-benchmark.json",
   "demo/film/studio.py","demo/film/resistor.py","demo/film/sheet.py","demo/film/capture.cjs",
-  "demo/film/plates.cjs","demo/record_contest.cjs"
+  "demo/lab-notes.html","docs/bank-review.json","docs/closed-loop.json","docs/divider-boards.json",
+  "scripts/lab_notes.html","demo/film/plates.cjs","demo/record_contest.cjs"
 ];
 const queue=[
   ["open",0,5],["tolerance",5,12],["trial",17,9],["sheet",26,6],["selection",32,20],
-  ["agent",52,45],["matrix",97,10],["boards",107,6],["end",113,7]
+  ["source",52,15],["banks",67,16],["simulation",83,14],["decision",97,10],["checks",107,6],["end",113,7]
 ];
 function runFF(params) {
   const r=spawnSync(ff,["-hide_banner","-xerror","-nostdin","-y",...params],

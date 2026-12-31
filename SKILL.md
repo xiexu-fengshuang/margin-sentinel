@@ -87,6 +87,8 @@ Exit codes: `0` normal, `1` when `--fail-on` is triggered, `2` on environment/pi
 
 ## Interactive local review
 
+To screen ground-referenced capacitor groups, run `python -m margin_sentinel.cli banks --report FILE.study.json --rise-pct 5`. Explain each voltage source, keep unresolved rails open, and label the rise as an assumption. A critical warning alone does not imply a rating violation. See [capacitor groups](docs/BANKS.md). For a bounded model and ngspice experiment, run `python scripts/closed_loop.py` offline. Keep the 100 kΩ load and 95% target explicitly hypothetical. See [experiment scope](docs/CLOSED_LOOP.md).
+
 For a hands-on review, run `python -m margin_sentinel.cli workbench` with Python 3.10+.
 Optionally pass an exported `.enet` and `--bom`, or a local `.eprj3` directory with a CLI-capable editor.
 The workbench uses a temporary loopback session. Keep its URL private. Names are suggestions only.

@@ -16,9 +16,14 @@
     "demo/film/studio.py": "5c5a2f32fe1e2a62519024b732bf90f814bba2acf48d17d035dc825daf2fdf00",
     "demo/film/resistor.py": "1de549f8c6f6a403d142d036bd262f4dce3b524c5d4d395e25e47fc534f4e8d2",
     "demo/film/sheet.py": "68eed283b3d1b8beb07d51600782d323e954b68548b9e4d4188571597f037067",
-    "demo/film/capture.cjs": "4626dc4239e69c3d5f6c80257717b0dfa897e35342b7b25737a76598a986d352",
-    "demo/film/plates.cjs": "cf3bc392eb870ee9ef35e38362ed9bcc57e9c6dd0d9c943880cc18b28fa04c2a",
-    "demo/record_contest.cjs": "9ccd1286b8339b788666fa27bcb037557a27d90d9c5689a8f0c3142701c45375",
+    "demo/film/capture.cjs": "0c12fe62b2390c40b1adaa53048e31f429763d923717078b38a617df81abcd41",
+    "demo/lab-notes.html": "51da7060e4d66377ab11099762c2382a7fef219a9ba6c929461c1dbca1d6e827",
+    "docs/bank-review.json": "e6be830683a4d007bfa7f6c29efedfff957c48ac487803c7f5dacb9a4f7bef26",
+    "docs/closed-loop.json": "4419862ccaf028a48c1375929051c21b359ed1006b56130913d3004f933fce1f",
+    "docs/divider-boards.json": "0e0a4f0b0f492be0a8791e5be2e02addca34f6f4867cd7b73d8c20a8a2d44ca2",
+    "scripts/lab_notes.html": "c2fefce568116eef8424ce3c1268ebca6c865ad7a89f4fe2db2c97c68fb7fb45",
+    "demo/film/plates.cjs": "c8bf17d112a86fce03a33694b66ba7a4bedf0718bd4e7d51ed969b6fa926ec2d",
+    "demo/record_contest.cjs": "ca4bd389f0a77bc50924562f7e71a69ef476c86e43ac2a0b6ae6697ffe9ccd7b",
     "demo/film/add_sound.py": "45ed97e7f2d20f268606d59a77476b828e6e308dcb4eb34d890b49d9d03cf5e1"
   },
   "archive_only": [
@@ -28,12 +33,12 @@
   "sha256": {
     "main": "124427028afad1de0560a44b61da380ecded3e3ee59f61f88c4713ebf49727ee",
     "agent": "3a4d89e2d111b58ce8144e7388d78bed1b0ab0abe5c91f00716f1276147e0646",
-    "contest": "9f8dbf303c2f8229a5366698e8ba2b4b70fc46493f017af3dffac972814bde87",
+    "contest": "cd36820f7a818965ec04393595f6b3c3a98ee4b3f2036cf5bc80b70a4bdd104e",
     "cover": "b8212754f987a158c345bd7f9128dec5b293d3c9bb981fdfaac084dee2d7e1bc",
-    "srt_lf": "d3574adee9da7ff3a140864ffd322f0198c57c7e8fc9dd794ce9535aeb36d3cc",
-    "silent_master": "61f8c94f0612a3dfc5e2c3ea5c04f36f4455b05d2b592303cd6af9d7b87d96c5",
-    "video_packets": "b0d6dce0a36421ab13de564f10758d19171f0f96d5c5809b4bcbfdb2ca0ef52b",
-    "audio_packets": "34d33a76fad08379d84e0dda21f02ed6cc336b50c6499cb6e2ee08b18f2d1dd7"
+    "srt_lf": "4541ec388caa1281db087e0638da1417916d8ae4f300b08c229cc54404a3b7b0",
+    "silent_master": "e1a8b99bf6307f29926b1597fbaae6b284d08dc0a18cbdfbeef3c435f80894b1",
+    "video_packets": "e5a72e7837274a5c44df9e8f3789dd96344e10f18c01410d490c145e3e476600",
+    "audio_packets": "d83928149f32b1197e66763dec1882e50287bba4497e806db312290564eb3065"
   },
   "reference": "Lossless composed PNG frames, converted to limited-range BT.709 YUV420p before SSIM",
   "picture": [
@@ -66,16 +71,16 @@
       "at_s": 52,
       "length_s": 45,
       "frames": 1125,
-      "min_ssim": 0.998949,
-      "mean_ssim": 0.999838
+      "min_ssim": 0.998694,
+      "mean_ssim": 0.999823
     },
     {
       "source": "closing",
       "at_s": 97,
       "length_s": 23,
       "frames": 575,
-      "min_ssim": 0.99284,
-      "mean_ssim": 0.997854
+      "min_ssim": 0.992835,
+      "mean_ssim": 0.997873
     }
   ],
   "shots": [
@@ -120,36 +125,52 @@
       "mean_ssim": 0.999669
     },
     {
-      "source": "agent",
+      "source": "source",
       "at_s": 52,
-      "length_s": 45,
-      "frames": 1125,
-      "min_ssim": 0.998949,
-      "mean_ssim": 0.999838
+      "length_s": 15,
+      "frames": 375,
+      "min_ssim": 0.999328,
+      "mean_ssim": 0.99985
     },
     {
-      "source": "matrix",
+      "source": "banks",
+      "at_s": 67,
+      "length_s": 16,
+      "frames": 400,
+      "min_ssim": 0.998694,
+      "mean_ssim": 0.999829
+    },
+    {
+      "source": "simulation",
+      "at_s": 83,
+      "length_s": 14,
+      "frames": 350,
+      "min_ssim": 0.999497,
+      "mean_ssim": 0.999788
+    },
+    {
+      "source": "decision",
       "at_s": 97,
       "length_s": 10,
       "frames": 250,
-      "min_ssim": 0.99943,
-      "mean_ssim": 0.999824
+      "min_ssim": 0.999285,
+      "mean_ssim": 0.999797
     },
     {
-      "source": "boards",
+      "source": "checks",
       "at_s": 107,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.993285,
-      "mean_ssim": 0.999316
+      "min_ssim": 0.993262,
+      "mean_ssim": 0.999438
     },
     {
       "source": "end",
       "at_s": 113,
       "length_s": 7,
       "frames": 175,
-      "min_ssim": 0.99284,
-      "mean_ssim": 0.993788
+      "min_ssim": 0.992835,
+      "mean_ssim": 0.993785
     }
   ],
   "captions": {
@@ -157,8 +178,8 @@
     "at_s": 0,
     "length_s": 120,
     "frames": 3000,
-    "min_ssim": 0.993483,
-    "mean_ssim": 0.999247
+    "min_ssim": 0.992865,
+    "mean_ssim": 0.999243
   },
   "subtitle_spans": [
     {
@@ -262,88 +283,88 @@
       "at_s": 62,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999423,
-      "mean_ssim": 0.999716
+      "min_ssim": 0.999549,
+      "mean_ssim": 0.999717
     },
     {
       "source": "cue14",
       "at_s": 67,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.999455,
-      "mean_ssim": 0.999701
+      "min_ssim": 0.999558,
+      "mean_ssim": 0.999729
     },
     {
       "source": "cue15",
       "at_s": 73,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999778,
-      "mean_ssim": 0.999778
+      "min_ssim": 0.999741,
+      "mean_ssim": 0.999741
     },
     {
       "source": "cue16",
       "at_s": 78,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.998817,
-      "mean_ssim": 0.999727
+      "min_ssim": 0.998594,
+      "mean_ssim": 0.999703
     },
     {
       "source": "cue17",
       "at_s": 83,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.999754,
-      "mean_ssim": 0.999758
+      "min_ssim": 0.999723,
+      "mean_ssim": 0.999725
     },
     {
       "source": "cue18",
       "at_s": 88,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.997974,
-      "mean_ssim": 0.999746
+      "min_ssim": 0.998465,
+      "mean_ssim": 0.99968
     },
     {
       "source": "cue19",
       "at_s": 93,
       "length_s": 4,
       "frames": 100,
-      "min_ssim": 0.998588,
-      "mean_ssim": 0.999694
+      "min_ssim": 0.999781,
+      "mean_ssim": 0.999781
     },
     {
       "source": "cue20",
       "at_s": 97,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.99975,
-      "mean_ssim": 0.99975
+      "min_ssim": 0.99971,
+      "mean_ssim": 0.999712
     },
     {
       "source": "cue21",
       "at_s": 102,
       "length_s": 5,
       "frames": 125,
-      "min_ssim": 0.99954,
-      "mean_ssim": 0.99971
+      "min_ssim": 0.999544,
+      "mean_ssim": 0.999715
     },
     {
       "source": "cue22",
       "at_s": 107,
       "length_s": 6,
       "frames": 150,
-      "min_ssim": 0.993483,
-      "mean_ssim": 0.999251
+      "min_ssim": 0.992865,
+      "mean_ssim": 0.999237
     },
     {
       "source": "cue23",
       "at_s": 113,
       "length_s": 7,
       "frames": 175,
-      "min_ssim": 0.99553,
-      "mean_ssim": 0.996216
+      "min_ssim": 0.995548,
+      "mean_ssim": 0.996222
     }
   ],
   "sound": {

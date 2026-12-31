@@ -281,15 +281,15 @@ body:has(#inspect[open]){overflow:hidden}
     <button type="button" data-cue="52"><time>00:52</time><span>如果电压没填呢？这份合成网表缺三路电压，九项待确认。</span></button>
     <button type="button" data-cue="57"><time>00:57</time><span>Qwen 误把推荐上限当成绝对极限。工具拒绝采用 5.5 V。</span></button>
     <button type="button" data-cue="62"><time>01:02</time><span>改请模型选行。工具核对章节和引脚，从第 10 行读出极限 6 V。</span></button>
-    <button type="button" data-cue="67"><time>01:07</time><span>两路同分。模型选 VLOGIC，宿主优先查假设电压较高的 BUS。</span></button>
-    <button type="button" data-cue="73"><time>01:13</time><span>先试模型选的 VLOGIC。只补这一路，四项通过。</span></button>
-    <button type="button" data-cue="78"><time>01:18</time><span>回到同一份初审，只补 BUS，就查出两项违规。</span></button>
-    <button type="button" data-cue="83"><time>01:23</time><span>补齐其余假设电压，越限的是 C1 的耐压和 R1 的功率。</span></button>
-    <button type="button" data-cue="88"><time>01:28</time><span>试把 R1 换成 500 mW 的电阻，C1 和 D1 的耐压改为 80 V。</span></button>
-    <button type="button" data-cue="93"><time>01:33</time><span>候选方案九项通过，原方案的两项违规仍然保留。</span></button>
-    <button type="button" data-cue="97"><time>01:37</time><span>换个模型也能完成吗？首轮 LFM 弃答，其余三个完成。</span></button>
-    <button type="button" data-cue="102"><time>01:42</time><span>只在弃答后交换选项再问一次，第二轮四个模型都完成了。</span></button>
-    <button type="button" data-cue="107"><time>01:47</time><span>已扫描四个公开工程，共 71 页。实机抽查了八处器件定位。</span></button>
+    <button type="button" data-cue="67"><time>01:07</time><span>引脚与网名互证，可试算的接地电容从 110 颗增至 183 颗。</span></button>
+    <button type="button" data-cue="73"><time>01:13</time><span>看 H610 主板。假设供电 5 V，距 80% 临界线只剩 40 mV。</span></button>
+    <button type="button" data-cue="78"><time>01:18</time><span>试把电压上调 5%。这组十颗电容里，五颗转入临界。</span></button>
+    <button type="button" data-cue="83"><time>01:23</time><span>再给四条分压支路各加 100 kΩ 下拉，外接引脚按高阻处理。</span></button>
+    <button type="button" data-cue="88"><time>01:28</time><span>Codex 调用 ngspice。两条支路低于空载标称值的 95%。</span></button>
+    <button type="button" data-cue="93"><time>01:33</time><span>看 RA6E2。原阻值下，最差角只有 3.009 V。</span></button>
+    <button type="button" data-cue="97"><time>01:37</time><span>模型把两臂阻值都缩到 39%，最差角回升到 3.186 V。</span></button>
+    <button type="button" data-cue="102"><time>01:42</time><span>相邻的 47% 档不够。选 39% 时，标称输入功率变为 2.33 倍。</span></button>
+    <button type="button" data-cue="107"><time>01:47</time><span>八次仿真后，程序独立穷举 48 个方案，四个选档全部一致。</span></button>
     <button type="button" data-cue="113"><time>01:53</time><span>仅核对设定的直流工况。示例电压未实测，投板前仍需人工复核。</span></button>
    </div>
    <div class="transcript" data-lines="main" hidden>
@@ -330,8 +330,8 @@ body:has(#inspect[open]){overflow:hidden}
   <div class="segments" data-chapters="contest" role="group" aria-label="跳到参赛版章节">
    <button data-at="0" type="button">公差</button><button data-at="17" type="button">试算</button>
    <button data-at="26" type="button">原理图</button><button data-at="52" type="button">手册</button>
-   <button data-at="67" type="button">补录</button><button data-at="97" type="button">四模型</button>
-   <button data-at="107" type="button">四板</button><button data-at="113" type="button">复验</button>
+   <button data-at="67" type="button">电容组</button><button data-at="83" type="button">仿真</button>
+   <button data-at="107" type="button">穷举</button><button data-at="113" type="button">复验</button>
   </div>
   <div class="segments" data-chapters="main" role="group" aria-label="跳到工程演示章节" hidden>
    <button data-at="0" type="button">公差</button><button data-at="27" type="button">反算</button>
@@ -402,6 +402,12 @@ body:has(#inspect[open]){overflow:hidden}
 <section class="models" id="agent">
 <h2>Agent 实测</h2>
 <div class="sheet">
+<a class="extra" id="notes" href="demo/lab-notes.html">
+ <div><span class="num">参赛片　/　四板审查 · Codex 与 ngspice 47</span>
+ <h3>保住电压，要多耗多少电？</h3>
+ <p>看 H610 主板的五颗电容为何转入临界，再回放 Codex 的八次仿真，核对 39% 和 47% 两档的电压与功耗。</p></div>
+ <b>回放仿真记录 ↗</b>
+</a>
 <a class="extra" id="dividers" href="demo/divider-lab.html">
  <div><span class="num">四个公开工程　/　Codex 自主探测 14 次 · ngspice 对照 260 个工况</span>
  <h3>USB_VBUS 真有 5 V 吗？</h3>
@@ -555,13 +561,15 @@ const reviewLinks={
   [52,"demo/review.study.html","核对九项待确认"],
   [57,"demo/agent.html#direct","核对 5.5 V 的出处"],
   [62,"demo/agent.html#focused","回查手册第 10 行"],
-  [67,"demo/agent.html#priority","比较两条同分网络"],
-  [73,"demo/agent.html#priority/VLOGIC","只填 VLOGIC 的 5 V"],
-  [78,"demo/agent.html#priority/BUS","只填 BUS 的 52 V"],
-  [83,"demo/agent.html#original","查看两条越限支路"],
-  [88,"demo/agent.html#candidate","对照换料前后的判定"],
-  [97,"demo/agents.html","对照四个模型的两轮结果"],
-  [107,"#boards","查看公开工程复验记录"],
+  [67,"demo/lab-notes.html","核对四板电容组统计"],
+  [73,"demo/lab-notes.html#H610/base","查看标称 5 V 的余量"],
+  [78,"demo/lab-notes.html#H610/rise","查看五颗转入临界的电容"],
+  [83,"demo/divider-lab.html","试加 100 kΩ 下拉"],
+  [88,"demo/lab-notes.html#step-3","核对 EDA-Pager 的原阻值"],
+  [93,"demo/lab-notes.html#step-4","核对 RA6E2 的原阻值"],
+  [97,"demo/lab-notes.html#step-5","查看 39% 档的功耗"],
+  [102,"demo/lab-notes.html#step-8","复验相邻的 47% 档"],
+  [107,"demo/lab-notes.html#step-6","逐板查看仿真记录"],
   [113,"#practice","拖动 BUS 电压，亲手试算"]
  ],
  main:[

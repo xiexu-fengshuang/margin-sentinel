@@ -19,6 +19,7 @@ from scripts.bridge_example import CASES, sweep
 from scripts.divider_lab import check_page as check_dividers
 from scripts.codex_trial import TRACE as CODEX_TRIAL, verify as verify_trial
 from scripts.verify_codex import SAVED as CODEX_RATING, verify as verify_rating
+from scripts.lab_notes import check_page as check_notes
 from scripts.model_lab import check_page
 from scripts.paired_example import paired_runs
 
@@ -314,6 +315,8 @@ def check(out: Path, *, live=False, work_root=None):
     print("+    Conditional retry   |   86 saved replies   |   18/24 supported ratings, 0 misapplied")
     evidence["dividers"] = check_dividers()
     print("+    Divider replay   |  ", evidence["dividers"])
+    evidence["notes"] = check_notes()
+    print("+    Capacitor groups and closed-loop replay   |  ", evidence["notes"])
     evidence["lab"] = check_page()
     require(evidence["lab"] == {"samples": 10, "models": 4, "calls": 304, "applied": 19, "positive_other": 36},
             "local model evidence changed")

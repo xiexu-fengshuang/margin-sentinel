@@ -1,0 +1,406 @@
+{
+  "eda": "4.1.128.eafc08c8",
+  "viewer_commit": "6afb7258e8e46bd636240e8113a48a883f9488f8",
+  "pager_archive_sha256": "05aa4c54600f99ffe4b257c8b66545d6b06ec5393e3f8ae71b4f3f86101fb93e",
+  "rise_pct": 5,
+  "cases": {
+    "RA6E2": {
+      "pages": 1,
+      "checks": 44,
+      "groups": 8,
+      "eligible": 15,
+      "before": 9,
+      "after": 9,
+      "changed": 0,
+      "active": [
+        {
+          "net": "3V3",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 8.0,
+          "count": 7,
+          "pin_count": 0,
+          "source": "器件属性建议",
+          "changed": []
+        },
+        {
+          "net": "+5V",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 8.0,
+          "count": 2,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        }
+      ]
+    },
+    "X86-PC": {
+      "pages": 35,
+      "checks": 1537,
+      "groups": 98,
+      "eligible": 301,
+      "before": 46,
+      "after": 82,
+      "changed": 2,
+      "active": [
+        {
+          "net": "+5V_DUAL",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 5.04,
+          "count": 11,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": [
+            {
+              "ref": "C245",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            },
+            {
+              "ref": "CC1",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            }
+          ]
+        },
+        {
+          "net": "VCC3_3",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 5.04,
+          "count": 15,
+          "pin_count": 13,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "+3V3_DUAL",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 5.04,
+          "count": 13,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCCPRIM_P82V",
+          "v": 0.82,
+          "high_v": 0.861,
+          "critical_v": 5.04,
+          "count": 12,
+          "pin_count": 43,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "+VCC1P05_PROC",
+          "v": 1.05,
+          "high_v": 1.1025,
+          "critical_v": 5.04,
+          "count": 5,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCCPRIM_1P8V",
+          "v": 1.8,
+          "high_v": 1.89,
+          "critical_v": 5.04,
+          "count": 5,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "VCC12",
+          "v": 12.0,
+          "high_v": 12.6,
+          "critical_v": 12.8,
+          "count": 5,
+          "pin_count": 2,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "+3V3_AUX",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 5.04,
+          "count": 4,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCC1P8_PROC",
+          "v": 1.8,
+          "high_v": 1.89,
+          "critical_v": 5.04,
+          "count": 4,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "VCC5",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 12.8,
+          "count": 4,
+          "pin_count": 5,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "+5V_STBY",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 12.8,
+          "count": 2,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCCPRIM_1P05V",
+          "v": 1.05,
+          "high_v": 1.1025,
+          "critical_v": 5.04,
+          "count": 2,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        }
+      ]
+    },
+    "H610": {
+      "pages": 34,
+      "checks": 1534,
+      "groups": 102,
+      "eligible": 310,
+      "before": 44,
+      "after": 81,
+      "changed": 8,
+      "active": [
+        {
+          "net": "+5V_DUAL",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 5.04,
+          "count": 10,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": [
+            {
+              "ref": "C245",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            },
+            {
+              "ref": "CC1",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            },
+            {
+              "ref": "ECT10",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            },
+            {
+              "ref": "ECT7",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            },
+            {
+              "ref": "PCT23",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            }
+          ]
+        },
+        {
+          "net": "VCC5",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 5.04,
+          "count": 6,
+          "pin_count": 5,
+          "source": "网名与多个供电引脚相符",
+          "changed": [
+            {
+              "ref": "C492",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            },
+            {
+              "ref": "ECT11",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            }
+          ]
+        },
+        {
+          "net": "+5V_STBY",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 5.04,
+          "count": 2,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": [
+            {
+              "ref": "ECT6",
+              "rating_v": 6.3,
+              "nominal": "pass",
+              "high": "critical"
+            }
+          ]
+        },
+        {
+          "net": "+3V3_DUAL",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 5.04,
+          "count": 12,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCCPRIM_P82V",
+          "v": 0.82,
+          "high_v": 0.861,
+          "critical_v": 2.0,
+          "count": 12,
+          "pin_count": 43,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "VCC3_3",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 5.04,
+          "count": 12,
+          "pin_count": 4,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "VCC12",
+          "v": 12.0,
+          "high_v": 12.6,
+          "critical_v": 12.8,
+          "count": 7,
+          "pin_count": 2,
+          "source": "网名与多个供电引脚相符",
+          "changed": []
+        },
+        {
+          "net": "+VCC1P05_PROC",
+          "v": 1.05,
+          "high_v": 1.1025,
+          "critical_v": 5.04,
+          "count": 5,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCCPRIM_1P8V",
+          "v": 1.8,
+          "high_v": 1.89,
+          "critical_v": 5.04,
+          "count": 5,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+3V3_AUX",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 5.04,
+          "count": 4,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCC1P8_PROC",
+          "v": 1.8,
+          "high_v": 1.89,
+          "critical_v": 5.04,
+          "count": 4,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "+VCCPRIM_1P05V",
+          "v": 1.05,
+          "high_v": 1.1025,
+          "critical_v": 5.04,
+          "count": 2,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        }
+      ]
+    },
+    "EDA-Pager": {
+      "pages": 1,
+      "checks": 95,
+      "groups": 8,
+      "eligible": 16,
+      "before": 11,
+      "after": 11,
+      "changed": 0,
+      "active": [
+        {
+          "net": "+5V",
+          "v": 5.0,
+          "high_v": 5.25,
+          "critical_v": 20.0,
+          "count": 6,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        },
+        {
+          "net": "3.3V",
+          "v": 3.3,
+          "high_v": 3.465,
+          "critical_v": 20.0,
+          "count": 3,
+          "pin_count": 0,
+          "source": "器件属性建议",
+          "changed": []
+        },
+        {
+          "net": "+3.9V",
+          "v": 3.9,
+          "high_v": 4.095,
+          "critical_v": 28.0,
+          "count": 2,
+          "pin_count": 0,
+          "source": "网名建议",
+          "changed": []
+        }
+      ]
+    }
+  }
+}
