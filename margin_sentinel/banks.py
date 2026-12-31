@@ -8,15 +8,17 @@ from pathlib import Path
 
 from .config import DEFAULT_CONFIG
 from .rail_drafts import domain_voltage
-from .rail_pins import corroborate
+from .rail_pins import pin_review
 from .recheck import restore_components, verified_review
 from .rules import classify, named_rail, rail_voltage, voltage_critical_at
 
 
-def _proposal(net, cfg, draft, disputed, proof):
+def _proposal(net, cfg, draft, disputed, proof, conflict):
     v, source = rail_voltage(net, cfg)
     if source == "config rails":
         return v, "当前配置或补录"
+    if conflict:
+        return None, conflict
     if net in disputed:
         return None, "候选电压冲突，需核实"
     if draft is not None:
@@ -48,7 +50,7 @@ def screen(doc, *, rise_pct=5, drafts=None, disputed=(), use_pins=True):
     if not cfg["checks"].get("voltage", True):
         return result
     components = restore_components(doc["snapshot"])
-    evidence = corroborate(components) if use_pins else {}
+    evidence, blocked = pin_review(components, drafts) if use_pins else ({}, {})
     selected = defaultdict(list)
     for c in components.values():
         if c.kind != "capacitor" or len(c.pins) != 2:
@@ -63,7 +65,7 @@ def screen(doc, *, rise_pct=5, drafts=None, disputed=(), use_pins=True):
     ground, _ = rail_voltage("GND", cfg)
     for net, caps in selected.items():
         proof = evidence.get(net)
-        v, source = _proposal(net, cfg, drafts, disputed, proof)
+        v, source = _proposal(net, cfg, drafts, disputed, proof, blocked.get(net))
         if ground != 0:
             v, source = None, "GND 未固定为 0 V"
         elif v == 0:

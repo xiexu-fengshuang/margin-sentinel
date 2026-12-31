@@ -68,6 +68,29 @@ def test_conflict_and_unsupported_capacitor_do_not_count_as_screened():
             screen(doc, rise_pct=invalid)
 
 
+@pytest.mark.parametrize("extra", [None, "GND", "3.3V_3", "−5V"])
+def test_pin_conflict_blocks_property_fallback_in_both_panels(extra):
+    design = json.loads(NET.read_text(encoding="utf-8").replace("+5V_DUAL", "VCC5"))
+    parts = design["components"]
+    labels = ["5V_1", "5V_2"] + ([extra] if extra else [])
+    parts["supply"] = {"props": {"Designator": "U1", "Type": "IC"}, "pinInfoMap": {
+        str(i): {"number": str(i), "net": "VCC5", "name": label} for i, label in enumerate(labels, 1)}}
+    parts["output"] = {"props": {"Designator": "U2", "Type": "IC", "Output Voltage": "3.3V"},
+                       "pinInfoMap": {"1": {"number": "1", "net": "VCC5", "name": "VOUT"}}}
+    review = Review.load({"netlist": b64encode(json.dumps(design).encode()).decode()})
+    assert "VCC5" not in review.source["drafts"]
+    dispute, = review.source["disputes"]
+    assert dispute["net"] == "VCC5" and dispute["candidates"][0]["voltage_v"] == 3.3
+    assert "冲突" in dispute["reason"]
+    if extra:
+        assert "U1.3" in dispute["reason"] and extra in dispute["reason"]
+    assert review.base.view["banks"]["screened"] == 0
+    manual = review.apply({"VCC5": {"volts": 5, "note": "user-confirmed input"}})
+    assert manual.current.view["banks"]["screened"] == 2
+    assert manual.current.view["banks"]["groups"][0]["source"] == "当前配置或补录"
+    assert manual.apply({}).current.view["banks"]["screened"] == 0
+
+
 def test_cli_frozen_report_and_tamper_check(tmp_path, capsys):
     p = tmp_path/"a.study.json"
     p.write_bytes(load().base.raw)
@@ -98,3 +121,24 @@ def test_published_evidence():
             for r in g["changed"]:
                 assert r["nominal"] == "pass" and r["high"] == "critical"
                 assert abs(g["v"]) < .8*r["rating_v"] <= abs(g["high_v"]) < r["rating_v"]
+
+
+def test_offline_record_rejects_inconsistent_summaries():
+    from scripts.divider_cases import inputs
+    from scripts.lab_notes import bank_summary
+
+    def check(mutate, error):
+        data = json.loads((ROOT / "docs/bank-review.json").read_bytes())
+        mutate(data["cases"])
+        with pytest.raises(ValueError, match=error):
+            bank_summary(data, inputs())
+
+    def affected(cases):
+        return next(g for g in cases["H610"]["active"] if g["changed"])["changed"]
+
+    check(lambda c: c.pop("RA6E2"), "board set")
+    check(lambda c: c["H610"].update(changed=0), "capacitor count")
+    check(lambda c: c["H610"].update(before=999), "capacitor count")
+    check(lambda c: affected(c)[0].update(high="violation"), "critical transition")
+    check(lambda c: affected(c)[0].update(rating_v=16), "critical transition")
+    check(lambda c: affected(c)[0].update(ref=affected(c)[1]["ref"]), "critical transition")

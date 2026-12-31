@@ -236,6 +236,19 @@ async function run(){
     await fit();await act("#clear");
     assert.equal(await find("#bank-search").inputValue(),"");
     assert.equal(await bankRows.count(),0);
+    // A contradictory pin must not silently restore the competing VOUT suggestion.
+    pinInfoMap[44]={number:"44",name:"GND",net:"+VCC5"};
+    parts.reg={props:{Designator:"U9",Type:"IC","Output Voltage":"3.3V"},
+      pinInfoMap:{1:{number:"1",name:"VOUT",net:"+VCC5"}}};
+    await page.setInputFiles("#netlist",{name:"冲突.enet",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(banks))});
+    await act("#scan");await click("#banks > summary");
+    assert.match(await find("#bank-source").textContent(),/冲突.*U8\.44.*GND/);
+    await click("#bank-focus");
+    const rail=find('[data-net="+VCC5"]');
+    assert.match(await rail.locator(".proposal").textContent(),/冲突.*U8\.44.*GND/);
+    assert.equal(await rail.locator(".proposal button").count(),0);
+    assert(await rail.locator(".unit input").isEditable());
+    await act("#clear");
     await page.setInputFiles("#netlist",bankFile);
     await page.setInputFiles("#config",{name:"no-voltage.json",mimeType:"application/json",
       buffer:Buffer.from(JSON.stringify({checks:{voltage:false}}))});

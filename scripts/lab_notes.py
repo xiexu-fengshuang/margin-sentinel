@@ -14,21 +14,43 @@ from scripts.closed_loop import TRACE, verify
 from scripts.divider_cases import inputs
 
 
+def bank_summary(banks, boards):
+    """Verify the facts used by the film before rendering or overwriting the page."""
+    cases = banks["cases"]
+    if cases.keys() != boards.keys() or banks["rise_pct"] != 5:
+        raise ValueError("unexpected board set or supply scenario")
+    for name, board in cases.items():
+        if (board["checks"], board["pages"]) != (boards[name]["checks"], boards[name]["pages"]):
+            raise ValueError(f"board export differs: {name}")
+        active = board["active"]
+        if (not 0 <= board["before"] <= board["after"] <= board["eligible"]
+                or board["after"] != sum(g["count"] for g in active)
+                or board["changed"] != sum(len(g["changed"]) for g in active)
+                or len({g["net"] for g in active}) != len(active)):
+            raise ValueError(f"capacitor count differs: {name}")
+        refs = set()
+        for group in active:
+            if abs(group["high_v"] - group["v"]*1.05) > 1e-10:
+                raise ValueError(f"upper supply differs: {name}")
+            changes = group["changed"]
+            if not 0 <= len(changes) <= group["count"] or group["count"] <= 0:
+                raise ValueError(f"group count differs: {name}")
+            for item in changes:
+                rating = item["rating_v"]
+                if (not item["ref"] or item["ref"] in refs
+                        or (item["nominal"], item["high"]) != ("pass", "critical")
+                        or not abs(group["v"]) < .8*rating <= abs(group["high_v"]) < rating):
+                    raise ValueError(f"invalid critical transition: {name} {item['ref']}")
+                refs.add(item["ref"])
+    return {k: sum(b[k] for b in cases.values()) for k in ("before", "after", "eligible", "changed")}
+
+
 def check_page(write=False):
     record = json.loads(TRACE.read_bytes())
     result = verify(record)
     banks = json.loads((ROOT/"docs/bank-review.json").read_bytes())
     boards = inputs()
-    summary = {k: sum(b[k] for b in banks["cases"].values())
-               for k in ("before", "after", "eligible", "changed")}
-    for name, board in banks["cases"].items():
-        if (board["checks"], board["pages"]) != (boards[name]["checks"], boards[name]["pages"]):
-            raise ValueError(f"board export differs: {name}")
-        if board["after"] != sum(g["count"] for g in board["active"]):
-            raise ValueError("capacitor count differs")
-        for group in board["active"]:
-            if abs(group["high_v"] - group["v"]*(1+banks["rise_pct"]/100)) > 1e-10:
-                raise ValueError("upper supply differs")
+    summary = bank_summary(banks, boards)
     data = {"banks": banks, "record": record, "summary": summary, "boards": boards}
     safe = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     source = page_template(Path(__file__).with_suffix(".html"))

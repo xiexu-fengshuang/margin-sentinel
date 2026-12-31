@@ -28,6 +28,9 @@ ASSETS = [
     "index.html", "workbench.cmd", "LICENSE", "scripts/quickcheck.py", "scripts/bridge_example.py",
     "demo/lab-notes.html", "scripts/lab_notes.py", "scripts/lab_notes.html", "scripts/closed_loop.py",
     "docs/bank-review.json", "docs/closed-loop.json", "docs/CLOSED_LOOP.md", "examples/banks/bench.enet",
+    "docs/BANKS.md", "docs/WORKBENCH.md", "docs/BOARD_BENCHMARK.md", "configs/eda-pager.json",
+    "scripts/benchmark_banks.py", "scripts/benchmark_boards.py", "scripts/import_pager.py",
+    "tests/test_banks.py", "tests/test_rail_pins.py", "tests/test_closed_loop.py",
     "scripts/divider_lab.py", "scripts/divider_lab.html", "scripts/divider_cases.py", "scripts/divider_agent.py",
     "docs/divider-boards.json", "docs/divider-spice.json", "docs/divider-agent.json", "docs/DIVIDERS.md",
     "demo/divider-preview.png", "demo/divider-lab.html", "demo/dividers.cir", "examples/divider/bench.enet",
@@ -113,6 +116,8 @@ def collect(wheel: Path) -> dict[str, bytes]:
         "离线复验需要 Python 3.10 或更高版本。请在本目录运行 python scripts/quickcheck.py 。\n"
         "四个案例的独立命令、预期值和异常处理请用文本编辑器打开 docs/JUDGE_CASES.md 查看。\n"
         "打开 demo/lab-notes.html 核对四板接地电容及 Codex 驱动 ngspice 的八次实际仿真。\n"
+        "分组试算与选档的实验条件见 docs/BANKS.md 和 docs/CLOSED_LOOP.md。重放选档可运行 python scripts/closed_loop.py 。\n"
+        "如已安装 pytest，可选运行 python -m pytest tests 。仅包含引脚、接地电容和仿真选档的专项测试。\n"
         "打开 demo/divider-lab.html 切换四个公开工程的分压支路，核对 Codex 选档和 260 个 ngspice 工况。\n"
         "打开 demo/options.html 或 demo/options-corners.html 勾选位号，比较哪些改动可以消除违规。\n"
         "Codex 手册与选型实测可分别用 python scripts/verify_codex.py 和 python scripts/codex_trial.py 离线重放。\n"

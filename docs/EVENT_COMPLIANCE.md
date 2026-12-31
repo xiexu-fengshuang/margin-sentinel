@@ -44,7 +44,7 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 | 评委如何换自己的输入 | [本机审查台](WORKBENCH.md)支持打开网表和工程副本、按位号反查、改变电压并下载前后对照。四个公开工程补录前后共 6,420 行与 CLI 一致，4 份下载包复算一致 |
 | 是否解决真实工程问题 | 耐压/功率/电流降额、rail 映射、同网/零电位差/0Ω/多电源域保守判定、缺失参数单列、JSON+Markdown、`--fail-on` |
 | 工程完成度 | 19 个注册适配器和 5 种 HTTP 协议（含 Responses），另支持 Codex CLI、MCP stdio 服务器、离线网表模式、离线料号额定值缓存、配置校验、报告限值类型统计、脱敏、CI、wheel 打包 |
-| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 1082 passed, 6 deselected |
+| 可复现性 | `scripts/quickcheck.py`、`scripts/build_kit.py`、`scripts/run_cases.sh`、`scripts/fetch_real_case.sh`、`scripts/diff_reports.py`、`scripts/infer_rails.py`、`scripts/verify_matrix.py`、`margin_sentinel/topology.py`、`examples/offline`、`data/part_ratings`；本地实测 1087 passed, 6 deselected |
 | 模型接入与兼容性 | 厂商注册表 19 个适配器（15 家模型厂商 + 3 家推理服务商 + 1 个本地运行时）。另增 Responses 和 Codex CLI 两个入口。`margin-sentinel vendors` 可查；四家厂商适配器 + 本地 mock HTTP 测试；6 条真实 API 运行记录（均 `ok=true`，`voltage_max_v=6.0`，2026-12-05）：厂商模式 DeepSeek `deepseek-chat` 直连、Anthropic `claude-sonnet-4.5` 与 Google Gemini `gemini-3.1-pro` 经 `eazydata.org` 中转；OpenAI 兼容入口 `grok-4.7`、`gpt-5.6-terra`、`glm-5` 经 `eazydata.org/v1`（`vendor=openai`）。记录见 `docs/vendor-runs/`，自动汇总见 `docs/vendor-runs/SUMMARY.md`；`verify_vendor.py` / `verify_matrix.py` 一键记录与批量补跑 |
 | 真实性与边界 | 报告明确 `unknown` 不等于通过；LLM 抽取电流只作元数据、不参与判定，来源章节不符即拒绝；串联拓扑估算只在路径唯一、端点电压已知时给出，标 `estimated` 与 `assumptions`，配置优先；料号缓存带来源/抓取时间，非法或过期即跳过；README 21 条限制；公开工程报告脱敏；不宣称替代签核 |
 
@@ -76,7 +76,7 @@ v0.9.0 支持[未知电压的约束推导](BOUNDS.md)、[输入工作范围对�
 
 ## 5. 提交前检查清单
 
-- [x] Windows 实机 1,088 项全部通过，含 6 项 EDA e2e。独立执行非 e2e 为 1082 passed, 6 deselected。
+- [x] Windows 实机 1,093 项全部通过，含 6 项 EDA e2e。独立执行非 e2e 为 1087 passed, 6 deselected。
 - [x] 三个自建案例的预期结论已由 Windows 实机 `tests/test_e2e.py` 验证。Linux 另提供 `bash scripts/run_cases.sh`。
 - [x] 离线示例结论为 `fail total=8 violation=2 critical=1 unknown=2 pass=3`
 - [x] `margin-sentinel --version` 为 `0.9.0`

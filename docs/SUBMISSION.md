@@ -46,7 +46,7 @@
 | 原理图联动 | 完成 | [v0.9.0 报告](../demo/marginal.study.html) 支持风险与图纸双向查询。[定位说明](STUDY.md#原理图定位)包含 CLI、已有 EDA 会话和保密限制 |
 | MCP 服务器 | 完成 | `margin_sentinel/mcp_server.py`（零依赖 stdio，7 个工具）、`margin-sentinel-mcp`、`docs/MCP.md`、`tests/test_mcp_server.py`、`tests/test_triage.py` |
 | 厂商验证脚本与记录格式 | 完成 | `scripts/verify_vendor.py`、`docs/VENDOR_RUN.md`、`docs/vendor-runs/README.md` |
-| 单元 + 端到端 + 离线测试 | 完成 | Windows 1,088 项通过，含 6 项真实 EDA 端到端。独立运行非 e2e 为 1082 passed, 6 deselected |
+| 单元 + 端到端 + 离线测试 | 完成 | Windows 1,093 项通过，含 6 项真实 EDA 端到端。独立运行非 e2e 为 1087 passed, 6 deselected |
 | GitHub Actions | 按提交复跑 | [工作流记录](https://github.com/xiexu-fengshuang/margin-sentinel/actions/workflows/ci.yml)覆盖 Windows、Ubuntu 及 Python 3.10 / 3.12。结果以提交 SHA 对应的四个任务为准 |
 | 版本统一 | 完成 | `pyproject.toml`、`margin_sentinel/__init__.py`、`margin-sentinel --version` 均为 `0.9.0` |
 | 演示视频 | 完成 | [参赛版](../demo/margin-sentinel-contest.mp4)，120 秒、23 段字幕，AAC 立体声音效。保留[原工程演示](../demo/margin-sentinel-v0.9.mp4)，110 秒、19 段字幕。另有 [54 秒实测](../demo/margin-sentinel-agent.mp4)和 [11 段字幕](../demo/agent.srt)。均为 1080p、25 fps |
@@ -108,7 +108,7 @@ git clone https://github.com/xiexu-fengshuang/margin-sentinel.git
 cd margin-sentinel
 python3 -m pip install -e '.[dev]'
 python3 scripts/quickcheck.py
-python3 -m pytest -m "not e2e"    # 期望 1082 passed, 6 deselected
+python3 -m pytest -m "not e2e"    # 期望 1087 passed, 6 deselected
 bash scripts/run_cases.sh         # normal / marginal / violation
 python3 -m margin_sentinel.cli scan \
   --netlist examples/offline/demo.enet \

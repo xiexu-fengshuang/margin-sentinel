@@ -19,7 +19,8 @@ from .dividers import candidates as divider_candidates, trial as divider_trial
 from .netlist import read_bom, read_netlist
 from .pipeline import scan_netlist
 from .rail_drafts import draft_warnings, infer_rails
-from .recheck import recheck
+from .rail_pins import pin_review
+from .recheck import recheck, restore_components
 from .rules import UNKNOWN_REASON_LABEL
 from .triage import triage
 
@@ -235,12 +236,20 @@ class Review:
         data = json.loads(base.raw)
         nets = _net_names(data)
         configured = config.get("rails", {})
+        # The voltage editor and capacitor screen must reject the same competing proposals.
+        # A confirmed user value may still override a suggestion.
+        drafts, disputes = dict(draft["rails"]), list(draft["conflicts"])
+        if drafts:
+            _, blocked = pin_review(restore_components(data["snapshot"]), drafts)
+            for net in sorted(blocked.keys() & drafts.keys()):
+                disputes.append({"net": net, "candidates": [drafts.pop(net)], "reason": blocked[net]})
+                base.view["draft_warnings"].pop(net, None)
         source = {
             "sample": sample, "sha256": hashes, "project": project,
             "components": len(data["snapshot"]["components"]), "net_count": len(nets),
             "defaults": data["snapshot"]["defaults"],
             "configured": {k: v for k, v in configured.items() if k in nets},
-            "drafts": draft["rails"], "disputes": draft["conflicts"],
+            "drafts": drafts, "disputes": disputes,
             "warnings": data["warnings"] + draft["warnings"],
             "summary": base.view["summary"], "base_sha256": data["review_sha256"],
             "checks": {r["id"]: r["severity"] for r in base.view["checks"]},

@@ -796,7 +796,7 @@ function railCard(net){
   const extra=el("details"),cap=el("summary","","记录依据");
   extra.append(cap);
   const draft=own(src.drafts,net)?src.drafts[net]:null;
-  const conflicts=disputes.get(net);
+  const dispute=disputes.get(net),conflicts=dispute?.candidates;
   const hints=conflicts|| (draft?[draft]:[]);
   function refresh(){
     const invalid=!valid(v.value.trim())||(!v.value.trim()&&!!note.value);
@@ -811,7 +811,8 @@ function railCard(net){
   v.oninput=note.oninput=mark;
   v.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&!$("apply").disabled)$("apply").click()};
   if(conflicts){
-    box.append(el("div","proposal danger","依据冲突 · "+conflicts.map(c=>c.voltage_v+" V").join(" / ")+"，请核对"));
+    const message=dispute.reason||"依据冲突 · "+conflicts.map(c=>c.voltage_v+" V").join(" / ")+"，请核对";
+    box.append(el("div","proposal danger",message));
   }else if(draft){
     const p=el("div","proposal between"),val=draft.voltage_v;
     const caution=own(review.draft_warnings,net)?review.draft_warnings[net]:null;
@@ -1267,7 +1268,7 @@ function render(){
   pending.clear();expanded=new Set();
   priorities=new Map(review.priorities.map(x=>[x.net,x]));
   intervals=new Map(review.intervals.map(x=>[x.net,x]));
-  disputes=new Map(src.disputes.map(x=>[x.net,x.candidates]));
+  disputes=new Map(src.disputes.map(x=>[x.net,x]));
   const connected=new Set(review.nets);
   railOrder=[...new Set([...Object.keys(review.edits),...Object.keys(review.draft_warnings),...priorities.keys(),
     ...disputes.keys(),...Object.keys(src.drafts),...review.nets])].filter(n=>connected.has(n));

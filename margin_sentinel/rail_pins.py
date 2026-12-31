@@ -48,10 +48,10 @@ def _pin_vote(label: str, expected: float) -> bool | None:
     return None
 
 
-def corroborate(components: dict[str, Component]) -> dict[str, dict]:
-    """Return auditable suggestions only. Never use voltage ratings or modify components."""
+def pin_review(components: dict[str, Component], drafts=None) -> tuple[dict, dict]:
+    """Keep rejected evidence separate from absent evidence, even for a fallback draft."""
     votes = defaultdict(dict)
-    blocked = set()
+    blocked = {}
     for comp in components.values():
         if comp.kind not in {"ic", "connector", "module"}:
             continue
@@ -62,12 +62,21 @@ def corroborate(components: dict[str, Component]) -> dict[str, dict]:
             label = comp.pin_names.get(number) or ""
             vote = _pin_vote(label, volts)
             if vote is False:
-                blocked.add(net)
+                blocked.setdefault(net, f"供电引脚冲突，核对 {ref}.{number} 的标注 {label}")
             elif vote and ref and number.strip():
                 key = (ref.upper(), number.strip().upper())
                 votes[net][key] = {"ref": ref, "number": number, "pin": label}
-    return {
+    proofs = {
         net: {"voltage_v": _rail(net), "pins": [pins[k] for k in sorted(pins)]}
         for net, pins in sorted(votes.items())
         if net not in blocked and len({number for _, number in pins}) >= 2
     }
+    for net, proof in proofs.items():
+        if drafts and net in drafts and drafts[net]["voltage_v"] != proof["voltage_v"]:
+            blocked[net] = f"供电引脚支持 {proof['voltage_v']:g} V，与建议冲突"
+    return proofs, blocked
+
+
+def corroborate(components: dict[str, Component]) -> dict[str, dict]:
+    """Return only supported suggestions to callers without alternative voltage sources."""
+    return pin_review(components)[0]
